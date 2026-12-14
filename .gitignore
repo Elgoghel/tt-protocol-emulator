@@ -11,3 +11,8 @@ test/sim_build
 test/__pycache__/
 test/results.xml
 test/gate_level_netlist.v
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
