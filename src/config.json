@@ -10,7 +10,7 @@
     "flow": "SramClassic",
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
-      "+Odb.WriteVerilogHeader": "Project.CheckExtendedGrid"
+      "+Odb.RemovePDNObstructions": "Project.CheckExtendedGrid"
     }
   },
   "MACROS": {

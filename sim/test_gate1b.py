@@ -20,7 +20,10 @@ def test_pdn_and_signoff():
         assert cfg[flag], flag
     assert cfg["MAX_FANOUT_CONSTRAINT"] <= 8
     assert cfg["meta"]["flow"] == "SramClassic"
-    assert "Project.CheckExtendedGrid" in cfg["meta"]["substituting_steps"].values()
+    # After stripe insertion, before global placement leaves cells off row.
+    steps = cfg["meta"]["substituting_steps"]
+    assert steps["+OpenROAD.GeneratePDN"] == "Project.ExtendPowerStripes"
+    assert steps["+Odb.RemovePDNObstructions"] == "Project.CheckExtendedGrid"
     inst = cfg["MACROS"][CELL]["instances"]
     assert all(m["orientation"] == "FS" for m in inst.values())
     assert (round(1000*inst["sram1"]["location"][0]) -
