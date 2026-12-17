@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Lab · Protocol X-Ray</title>
+<style>
+:root{color-scheme:dark;--ink:#e7f1f6;--muted:#9eb0c2;--bg:#08101a;--panel:#101c2a;--line:#29394a;--a:#61efc3;--b:#89baff;--c:#fbc277}
+*{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:20px 32px 50px;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header,nav,.bar,.between{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header,.between{justify-content:space-between}header{border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-weight:750;letter-spacing:2px;font-size:14px}.brand svg{vertical-align:middle;margin-right:12px}
+button,input,select{border:1px solid var(--line);border-radius:7px;padding:9px 12px;background:#09131f;color:var(--ink);font:inherit;max-width:100%}button,select{cursor:pointer}button:hover,select:hover,input:hover{border-color:var(--a)}button[aria-pressed=true]{background:#193841;color:var(--a);border-color:#397264}input:focus,select:focus,button:focus-visible{outline:2px solid var(--b)}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-1.8px;line-height:1.1;margin:10px 0 14px}h2{font-size:19px;margin:0 0 13px}p{margin:6px 0 16px;color:var(--muted);max-width:86ch}.k,code,.mono,td{font:13px/1.55 Consolas,monospace}.k{letter-spacing:1.2px;color:var(--a);font-size:12px;text-transform:uppercase}.tag{border-radius:4px;background:#1a3042;padding:4px 8px;color:var(--b)}.hero{padding:30px 0 10px}.grid{display:grid;grid-template-columns:minmax(290px, .85fr) minmax(0,1.65fr);gap:18px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);padding:20px;border-radius:14px;margin-bottom:16px;min-width:0}
+label,small,th{color:var(--muted);font-size:13px}label{display:block;flex:1;min-width:90px}input,select{display:block;width:100%;margin-top:4px}input[type=range]{accent-color:var(--a);padding:0}
+table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{border-bottom:1px solid var(--line);padding:8px 6px}td select{padding:5px 4px;margin:0}.scroll{overflow:auto;max-height:445px}th{position:sticky;top:0;background:var(--panel);font-weight:500}#go{background:var(--a);color:#06241b;width:100%;font-weight:750;margin-top:15px}button:disabled{opacity:.6}.good{color:var(--a)}.warn{color:var(--c)}.blue{color:var(--b)}.log{border-left:1px solid #416878;padding-left:18px;margin:12px 0;list-style:none}.log li{margin:10px 0;position:relative}.log li:before{content:"";position:absolute;border-radius:50%;background:var(--a);width:7px;height:7px;top:8px;left:-22px}.log small{display:block}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:18px}.stat{padding:14px;background:#0b1723;border:1px solid var(--line);border-radius:10px}.stat b{display:block;font:600 20px/1.4 Consolas,monospace;color:var(--a)}canvas,svg#graph{display:block;width:100%;height:auto;background:#081420;border-radius:8px;margin:12px 0}summary{cursor:pointer;color:var(--b);padding:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#bed1e2}details{border-top:1px solid var(--line);margin-top:10px}.tabbar{margin-bottom:18px}.tabbar button{flex:auto}footer{color:var(--muted);font-size:12px;padding-top:12px}#matrix tr[data-id]{cursor:pointer}#matrix tr.active,#matrix tr[data-id]:hover{background:#173541}#matrix td:first-child{color:var(--a)}[hidden]{display:none!important}
+@media(max-width:840px){body{padding:14px}.grid{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:14px}button{font-size:13px}.scroll{max-height:330px}}
+</style></head>
+<body><header><div class="brand"><svg width="43" height="32" viewBox="0 0 43 32" aria-hidden="true"><path d="M1 23H9V8H18V23H27V8H36V23H42" fill="none" stroke="#61efc3" stroke-width="3"/></svg>SIGNAL LAB</div>
+<nav><button id="liveTab" aria-pressed="true">Live custom X-Ray</button><button id="proofTab" aria-pressed="false">Verified silicon evidence</button></nav></header>
+<main id="live"><div class="hero"><span class="k">01 / Interactive model</span><h1>Discover a hidden protocol</h1>
+<p>Choose a binary machine. The learner asks for input sequences and refines its hypothesis from counterexamples. This runs locally in JavaScript. The evidence tab holds the actual netlist captures.</p></div>
+<div class="grid"><div class="card"><div class="between"><h2>Mystery device</h2><button id="random">Shuffle</button></div>
+<div class="bar"><label>States<select id="count"></select></label><label>Baud<input id="baud" type="number" min="916" max="20000000" value="2000000"></label></div>
+<p></p><label>Hidden passing window · ps</label><div class="bar"><label>Minimum<input id="lo" type="number" min="0" value="3140"></label><label>Maximum<input id="hi" type="number" max="16666.7" value="11200"></label></div>
+<p></p><small>Start at S0. Each cell gives next state / output.</small>
+<table><thead><tr><th>State</th><th>Input 0</th><th>Input 1</th></tr></thead><tbody id="machine"></tbody></table>
+<button id="go">Run X-Ray ↗</button><div role="alert" class="warn" id="error"></div></div>
+<div><div class="card"><div class="between"><h2>Discovery sequence</h2><span class="tag mono" id="stage">Ready</span></div>
+<ol class="log" id="progress" aria-live="polite"></ol><div id="model"></div></div>
+<div class="card"><div class="between"><h2>Timing window</h2><small>256 commands · ideal channel</small></div><canvas id="eye" width="920" height="198"></canvas><div id="center" class="mono"></div></div></div></div>
+<details><summary>How the model works</summary><p>Lock uses 64 sampled training intervals at a nominal 60 MHz. Binary Mealy L* builds a closed, consistent observation table. The equivalence oracle searches the reachable product for the shortest disagreement. Witness words follow the chip layout with an illustrative EXT_SYNC event and a modeled clock truncated to 16 bits. The ideal noiseless window is swept independently of the learning queries. Custom runs never contact hardware.</p></details></main>
+<main id="evidence" hidden><div class="hero"><span class="k">02 / Recorded evidence</span><h1>Inside the routed design</h1><p id="origin"></p></div>
+<div id="stats" class="stats"></div><nav id="sections" class="tabbar"><button>Protocols</button><button>Targets D & E</button><button>Flight recorder</button><button>Mutations</button><button>Formal proofs</button></nav>
+<section class="card" id="body"></section></main>
+<footer>SG13CMOS5L · 4 × 512 × 32 SRAM · 8 KiB · Offline laboratory</footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+__ENGINE__
+__UI__
+</script></body></html>
