@@ -1,0 +1,3 @@
+The two Verilog files here are unchanged IHP functional models from IHP-GmbH/IHP-Open-PDK commit e73adb4045731ddec21634146d536380057f6a26 under ihp-sg13g2/libs.ref/sg13g2_sram/verilog. The CMOS5L SRAM library links there. Copyright IHP PDK Authors, Apache-2.0. Use -DFUNCTIONAL -DSIM.
+
+Power scripts, pdn_cfg.tcl, the adapted black box, Makefile and macro settings follow TinyTapeout/ttihp-cmos5l-sram-example commit 15ac9bc8560384d1ca7b24e5df0b7b82357d98db. The example uses 256×16. Here there are two 512×32 instances, with placement chosen for 8×4. The example's experimental power method extends Metal4 stripes. It defers selected PDN and Magic checks to later verification. Inspect stripe connectivity, IR drop, DRC, LVS, STA and Tiny Tapeout precheck before signoff.

@@ -25,7 +25,7 @@ from compiler.table_asm import (  # noqa: E402
     build_uart_tx_table,
 )
 
-OUT = ROOT / "src" / "table_rom.v"
+OUT = ROOT / "test" / "slice2" / "table_rom.v"
 UART_BIT_CYCLES = 16
 FAST_BIT_CYCLES = 8
 

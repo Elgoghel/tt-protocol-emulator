@@ -349,14 +349,16 @@ class Lane:
     # ------------------------------------------------------------ one cycle
     def step(self, pin_in):
         """Run one clock cycle. Returns the output pin after the clock edge."""
-        cycle = self.cycle
-
         if pin_in is None:
             pin_in = 1
             self.floating_inputs += 1
         else:
             pin_in = 1 if pin_in else 0
 
+        event = self._select_event(pin_in)
+        return self._execute(pin_in, event)
+
+    def _select_event(self, pin_in):
         last = self._last_in
         self._last_in = pin_in
         rise = pin_in and not last
@@ -386,6 +388,10 @@ class Lane:
             elif self._ext_sync and (mask & M_AUX):
                 event = E_EXT_SYNC
 
+        return event
+
+    def _execute(self, pin_in, event):
+        cycle = self.cycle
         self.state_visits[self.state] += 1
 
         if event == E_NONE:

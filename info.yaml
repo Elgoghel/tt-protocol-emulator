@@ -1,9 +1,9 @@
 # Tiny Tapeout project information
 project:
   title:        "Jane Street Protocol Emulator"
-  author:       ""      # Your name
+  author:       "Marwan Elgoghel"
   discord:      ""      # Your discord username (optional)
-  description:  "Table-driven protocol emulator lane with a UART loopback, 8x4 tiles, 60 MHz"
+  description:  "Two programmable timed Mealy lanes with first-mismatch capture"
   language:     "Verilog"
   clock_hz:     60000000
 
@@ -11,44 +11,38 @@ project:
   tiles: "8x4"
 
   # Top module name must start with "tt_um_" and be unique.
-  top_module:  "tt_um_protocol_emulator"
+  top_module:  "tt_um_transducer_top"
 
   # Source files are relative to ./src, one per line.
   source_files:
-    - "project.v"
+    - "rtl/tt_um_transducer_top.v"
     - "tt_lane.v"
-    - "table_rom.v"
+    - "sram_bb.v"
 
 pinout:
-  # Inputs
-  ui[0]: "TX data bit 0"
-  ui[1]: "TX data bit 1"
-  ui[2]: "TX data bit 2"
-  ui[3]: "TX data bit 3"
-  ui[4]: "TX data bit 4"
-  ui[5]: "TX data bit 5"
-  ui[6]: "TX data bit 6"
-  ui[7]: "TX data bit 7"
+  ui[0]: "Host byte bit 0"
+  ui[1]: "Host byte bit 1"
+  ui[2]: "Host byte bit 2"
+  ui[3]: "Host byte bit 3"
+  ui[4]: "Host byte bit 4"
+  ui[5]: "Host byte bit 5"
+  ui[6]: "Host byte bit 6"
+  ui[7]: "Host byte bit 7"
+  uo[0]: "Status or reply bit 0"
+  uo[1]: "Status or reply bit 1"
+  uo[2]: "Status or reply bit 2"
+  uo[3]: "Status or reply bit 3"
+  uo[4]: "Status or reply bit 4"
+  uo[5]: "Status or reply bit 5"
+  uo[6]: "Status or reply bit 6"
+  uo[7]: "Status or reply bit 7"
+  uio[0]: "Lane 0 I/O"
+  uio[1]: "Sample input 1"
+  uio[2]: "Lane 1 I/O"
+  uio[3]: "Frame select (active low)"
+  uio[4]: "Divergence IRQ"
+  uio[5]: "Sample input 3"
+  uio[6]: "Host command qualifier"
+  uio[7]: "Host byte valid"
 
-  # Outputs
-  uo[0]: "RX data bit 0"
-  uo[1]: "RX data bit 1"
-  uo[2]: "RX data bit 2"
-  uo[3]: "RX data bit 3"
-  uo[4]: "RX data bit 4"
-  uo[5]: "RX data bit 5"
-  uo[6]: "RX data bit 6"
-  uo[7]: "RX data bit 7"
-
-  # Bidirectional pins
-  uio[0]: "UART line (external bus, pull-up)"
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: "Error flag"
-  uio[4]: "RX valid"
-  uio[5]: "TX ready (FIFO not full)"
-  uio[6]: "RX pop"
-  uio[7]: "TX push"
-
-# Do not change!
 yaml_version: 6

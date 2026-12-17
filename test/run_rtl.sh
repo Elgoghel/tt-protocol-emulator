@@ -28,17 +28,17 @@ mkdir -p build
 # UART loopback, independent wire decode, and one injected bad stop.
 iverilog -g2012 -Wall \
     -o build/tb_slice2.vvp \
-    src/project.v src/tt_lane.v src/table_rom.v test/tb_slice2.v
+    test/slice2/project.v test/slice2/tt_lane.v test/slice2/table_rom.v test/tb_slice2.v
 
 # Full-duplex SPI Mode 0, two cross-wired lanes.
 iverilog -g2012 -Wall \
     -o build/tb_spi.vvp \
-    src/tt_lane.v src/table_rom.v test/tb_spi.v
+    test/slice2/tt_lane.v test/slice2/table_rom.v test/tb_spi.v
 
 # Open-drain with ACK and without ACK on one shared bus.
 iverilog -g2012 -Wall \
     -o build/tb_open_drain.vvp \
-    src/tt_lane.v src/table_rom.v test/tb_open_drain.v
+    test/slice2/tt_lane.v test/slice2/table_rom.v test/tb_open_drain.v
 
 "$VVP" build/tb_slice2.vvp
 "$VVP" build/tb_spi.vvp

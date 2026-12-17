@@ -1,20 +1,38 @@
-<!---
-
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
-
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
-
 ## How it works
 
-Explain how your project works
+Two programmable lanes share a synchronous 8-bit host bus. Each has a 512×32 IHP SRAM, two 8-byte FIFOs, independent TX and RX shift registers, a timer, a sticky error bit and a first-mismatch recorder. All tables load after reset. A full image for each lane removes stale entries. Use a pull-up for released wires.
+
+### Programming the chip
+
+Hold reset low over at least two rising clock edges. Drive ui with a byte, uio[7] with valid and uio[6] with command (1) or payload (0). Each valid rising edge transfers one byte. The high command nibble selects the operation. Bits 1 and 0 select lanes 1 and 0. Use one lane for a read. Multi-byte payloads are little endian. A command cancels any unfinished packet.
+
+| Command nibble | Payload | Effect |
+| --- | --- | --- |
+| 0 | none | Stop both lanes and release data pins. FIFO contents and witnesses clear on the next stopped clock. SRAM retains its image. |
+| 1 | none | Run both lanes. Cycle 0 is the first rising edge after GO. |
+| 2 | 3 bytes | While stopped, write lane configuration. A zero frame width is ignored. |
+| 3 | 6 bytes | While stopped, write a 9-bit address in two bytes then a 32-bit action. The last byte stages the write. The next rising edge commits it. |
+| 4 | 1 byte | Push TX on each selected lane when running and ready. A full FIFO ignores a push. |
+| 5 | none | Read and consume one valid RX byte. Check valid first. |
+| 6 | none | Show live status. |
+| 8 through B | none | Read witness byte 0 through 3. Read before STOP. |
+
+The output bus holds the last read until another command. Status from bit 7 down is run, any divergence, error 1, error 0, RX valid 1, RX valid 0, TX ready 1, TX ready 0.
+
+Configuration bits 4:0 select start state, 7:5 initial mask, 12:8 frame width (1–31), 13 MSB-first, 14 idle value, 15 idle high impedance, 16 drive enable, 17 shadow, 19:18 input selector (uio 0, 1, 2 or 5), 20 active-low frame select enable. Only the low byte crosses each FIFO. Lane outputs use uio[0] and uio[2]. Frame select on uio[3] asserts while an enabled lane is away from its initial state. Divergence IRQ on uio[4] is the OR of the sticky flags.
+
+Address bits 8:4 contain state, bit 3 the synchronized input level and bits 2:0 the event. The action encodes next state [31:27], error [26], pin command [25:23], reserved delay tap [22:18], reload [17:6], datapath operation [5:3] and next event mask [2:0]. See model/transducer_sim.py for the v3.1 opcode list. The delay tap has no physical effect here. Auxiliary glitch and external sync inputs are tied low.
+
+The input for transition selection passes through two flops. Issue captures this bit with the event and registers the SRAM ports. SRAM reads on the following clock. The action executes two edges after issue. Timers compensate for both cycles. Dependent actions need at least three clocks. Edges during a busy lookup are not queued. Never rely on observing every asynchronous transition.
+
+In shadow mode the lane cannot drive its output or select. The separate **synchronous** observation input must meet setup and hold at the compare edge. At execution the expected value reflects the new pin command. The comparator continues checking held values until release. A released open-drain 1 is unconstrained. The monitor cannot infer an external output enable from the wire voltage. The first mismatch stores cycle modulo 65536 [31:16], pre-action state [15:11], retiring event or NONE [10:8], expected [7], sampled [6] and six zero bits. Observation of agreement on tested samples is a bounded test.
 
 ## How to test
 
-Explain how to use your project
+Use Python 3.11 or newer with NumPy and pytest, plus Icarus Verilog. From the repository root run `python -m pytest -q sim` or `python -m sim.test_slice3_reprog`. The latter loads full images without re-elaboration and checks only chip ports. The SPI master fixture expects MISO stable at least four clocks before the rising SCLK edge because data is selected ahead of output retirement. Open-drain uses a custom byte and ACK format. The original Slice 2 fixtures in test/slice2 use immutable ROMs for regression only. The Tiny Tapeout cocotb smoke test loads reachable UART entries and loops back six bytes.
+
+Host helpers live in compiler/runtime.py. For UART loopback, program lane 0 with build_uart_tx_table(16), initial mask 4 and lane 1 with build_uart_rx_table(16), initial mask 2 and drive disabled. Select input 0 on both. Issue GO, pulse command 0x41 followed by a byte, poll status bit 3, then read with 0x52.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+Use a synchronous host, external pull-ups and appropriate level translation. Link uio[0] and uio[2] only when both are configured for open-drain use. Leave them separate for SPI. Hardware timing, physical layout and power delivery remain to be verified.

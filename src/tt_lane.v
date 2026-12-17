@@ -1,26 +1,19 @@
 `timescale 1ns / 1ps
 `default_nettype none
 
-// v3.1 Zero-Fetch Timed Mealy Lane, RTL port of model/transducer_sim.py.
-//
-// One lane per 512 x 32 action table. The table is combinational: table_addr
-// is the 9-bit address (state, pin_in, event) and table_data is the action
-// word. A NONE event does not read the table: state, mask and pin hold, and
-// only the timer decrements.
-//
-// The datapath has separate TX and RX shift registers. A single register
-// cannot carry full-duplex SPI because the lane's own TX shifts would destroy
-// the received bits. This split is documented in the model as an extension.
-
-module tt_lane #(
-    parameter [4:0] INIT_STATE    = 5'd0,
-    parameter [2:0] INIT_MASK     = 3'b100,
-    parameter [4:0] FRAME_BITS    = 5'd8,
-    parameter       MSB_FIRST     = 1'b0,
-    parameter       IDLE_PIN      = 1'b1,
-    parameter       IDLE_Z        = 1'b0,
-    parameter       PIN_OE_ENABLE = 1'b1
-) (
+// v3.1 timed Mealy engine. Synchronous SRAM contract:
+// issue at n, registered pins sampled by macro at n+1, retire at n+2.
+// Two busy cycles per action. One event can be accepted every three clocks.
+module tt_lane (
+    input wire run,
+    input wire [4:0] cfg_init_state, cfg_frame_bits,
+    input wire [2:0] cfg_init_mask,
+    input wire cfg_shift_msb_first, cfg_idle_pin, cfg_idle_z,
+    input wire cfg_drive, cfg_oracle_mode,
+    input wire observe, // synchronous monitor pad, never feeds SRAM
+    output reg divergence_flag,
+    output reg [31:0] witness,
+    output wire request, active,
     input  wire        clk,
     input  wire        rst_n,
 
@@ -66,7 +59,6 @@ module tt_lane #(
     localparam [2:0] PIN_DRIVE_CRC     = 3'd6;
     localparam [2:0] PIN_OPEN_DRAIN_TX = 3'd7;
 
-    localparam [2:0] OP_NOP            = 3'd0;
     localparam [2:0] OP_SHIFT_IN_DEC   = 3'd1;
     localparam [2:0] OP_SHIFT_OUT_DEC  = 3'd2;
     localparam [2:0] OP_PUSH_RX        = 3'd3;
@@ -114,32 +106,53 @@ module tt_lane #(
     reg [2:0] evt;
     always @* begin
         evt = E_NONE;
-        if (fall && (mask & M_PIN)) begin
+        if (fall && (|(mask & M_PIN))) begin
             evt = E_PIN_FALL;
-        end else if (rise && (mask & M_PIN)) begin
+        end else if (rise && (|(mask & M_PIN))) begin
             evt = E_PIN_RISE;
         end else if (bit_cnt == 5'd0) begin
-            if ((timer_next == 12'd0) && (mask & M_TIMER)) begin
+            if ((timer_next == 12'd0) && (|(mask & M_TIMER))) begin
                 evt = E_TIMER_LAST_BIT;
             end
         end else begin
-            if ((timer_next == 12'd0) && (mask & M_TIMER)) begin
+            if ((timer_next == 12'd0) && (|(mask & M_TIMER))) begin
                 evt = E_TIMER_EXPIRED;
             end
         end
 
         if (evt == E_NONE) begin
-            if (tx_ready && (mask & M_AUX)) begin
+            if (tx_ready && (|(mask & M_AUX))) begin
                 evt = E_FIFO_TX_READY;
-            end else if (glitch && (mask & M_AUX)) begin
+            end else if (glitch && (|(mask & M_AUX))) begin
                 evt = E_GLITCH_OR_SKEW;
-            end else if (ext_sync && (mask & M_AUX)) begin
+            end else if (ext_sync && (|(mask & M_AUX))) begin
                 evt = E_EXT_SYNC;
             end
         end
     end
 
+    // Capture the event and its pin together. A changing pin while the
+    // SRAM is busy must not change the shift bit or the witness event.
+    reg [1:0] pending;
+    reg [2:0] event_q;
+    reg sample_q;
+    wire retire = pending[1];
+    assign request = run && pending == 0 && evt != E_NONE;
     assign table_addr = {state, pin_in, evt};
+    assign active = run && state != cfg_init_state;
+    always @(posedge clk) begin
+        if (!run) begin
+            pending <= 0;
+            event_q <= 0;
+            sample_q <= 0;
+        end else begin
+            pending <= {pending[0],request};
+            if (request) begin
+                event_q <= evt;
+                sample_q <= pin_in;
+            end
+        end
+    end
 
     wire [4:0]  w_next_state = table_data[31:27];
     wire        w_err        = table_data[26];
@@ -149,21 +162,21 @@ module tt_lane #(
     wire [2:0]  w_op         = table_data[5:3];
     wire [2:0]  w_mask       = table_data[2:0];
 
-    wire [31:0] tx_shifted = MSB_FIRST
+    wire [31:0] tx_shifted = cfg_shift_msb_first
         ? {tx_shreg[30:0], 1'b0}
         : {1'b0, tx_shreg[31:1]};
-    wire [31:0] rx_shifted = MSB_FIRST
-        ? {rx_shreg[30:0], pin_in}
-        : {pin_in, rx_shreg[31:1]};
-    wire tx_bit = MSB_FIRST ? tx_shreg[FRAME_BITS - 1] : tx_shreg[0];
+    wire [31:0] rx_shifted = cfg_shift_msb_first
+        ? {rx_shreg[30:0], sample_q}
+        : {sample_q, rx_shreg[31:1]};
+    wire tx_bit = cfg_shift_msb_first ? tx_shreg[cfg_frame_bits - 1] : tx_shreg[0];
 
-    wire [31:0] frame_mask = (32'd1 << FRAME_BITS) - 32'd1;
-    wire [31:0] frame_rx_full = MSB_FIRST
+    wire [31:0] frame_mask = (32'd1 << cfg_frame_bits) - 32'd1;
+    wire [31:0] frame_rx_full = cfg_shift_msb_first
         ? (rx_shreg & frame_mask)
-        : ((rx_shreg >> (32 - FRAME_BITS)) & frame_mask);
-    wire [31:0] frame_rx_guarded_full = MSB_FIRST
+        : ((rx_shreg >> (32 - cfg_frame_bits)) & frame_mask);
+    wire [31:0] frame_rx_guarded_full = cfg_shift_msb_first
         ? ((rx_shifted >> 1) & frame_mask)
-        : ((rx_shifted >> (31 - FRAME_BITS)) & frame_mask);
+        : ((rx_shifted >> (31 - cfg_frame_bits)) & frame_mask);
     wire [7:0] frame_rx = frame_rx_full[7:0];
     wire [7:0] frame_rx_guarded = frame_rx_guarded_full[7:0];
 
@@ -219,7 +232,7 @@ module tt_lane #(
         tx_pop = 1'b0;
         rx_write = 1'b0;
         rx_wdata = 8'h00;
-        if (evt != E_NONE) begin
+        if (retire) begin
             case (w_op)
                 OP_PUSH_RX: begin
                     rx_write = 1'b1;
@@ -241,13 +254,13 @@ module tt_lane #(
         end
     end
 
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            state     <= INIT_STATE;
-            mask      <= INIT_MASK;
-            pin_v     <= IDLE_PIN;
-            pin_z     <= IDLE_Z;
-            last_in   <= IDLE_Z ? 1'b1 : IDLE_PIN;
+    always @(posedge clk) begin
+        if (!run || !rst_n) begin
+            state     <= cfg_init_state;
+            mask      <= cfg_init_mask;
+            pin_v     <= cfg_idle_pin;
+            pin_z     <= cfg_idle_z;
+            last_in   <= cfg_idle_z ? 1'b1 : cfg_idle_pin;
             timer     <= 12'd0;
             bit_cnt   <= 5'd0;
             tx_shreg  <= 32'd0;
@@ -291,18 +304,20 @@ module tt_lane #(
                 end
             endcase
 
-            if (evt == E_NONE) begin
-                // Hardware hold: no table read, no action, timer decrements.
+            if (!retire) begin
                 timer <= timer_next;
             end else begin
-                if (w_err) begin
+                if (w_err || (rx_write && rx_full) || (w_op == OP_POP_TX_LOAD && !tx_ready)) begin
                     err_q <= 1'b1;
                 end
                 state <= w_next_state;
                 mask  <= w_mask;
                 pin_v <= new_pin_v;
                 pin_z <= new_pin_z;
-                timer <= (w_reload != 12'd0) ? w_reload : timer_next;
+                // Count from the issue edge. A dependent action cannot
+                // retire less than three clocks after this one.
+                timer <= (w_reload == 0) ? timer_next :
+                         (w_reload > 2 ? w_reload - 12'd2 : 12'd0);
 
                 case (w_op)
                     OP_SHIFT_IN_DEC: begin
@@ -319,11 +334,11 @@ module tt_lane #(
                     end
                     OP_POP_TX_LOAD: begin
                         if (tx_ready) begin
-                            tx_shreg <= tx_mem[tx_rd];
+                            tx_shreg <= {24'b0,tx_mem[tx_rd]};
                         end
                     end
                     OP_LOAD_CNT: begin
-                        bit_cnt <= FRAME_BITS;
+                        bit_cnt <= cfg_frame_bits;
                     end
                     OP_SHIFT_IN_PUSH: begin
                         rx_shreg <= rx_shifted;
@@ -339,10 +354,35 @@ module tt_lane #(
     end
 
     assign pin_out  = pin_v;
-    assign pin_oe   = PIN_OE_ENABLE ? ~pin_z : 1'b0;
+    assign pin_oe   = run && cfg_drive && !cfg_oracle_mode && !pin_z;
     assign err_flag = err_q;
 
-    wire _unused = &{w_dtc_tap, 1'b0};
+    // Compare on the action edge and on every subsequent held cycle.
+    // A released open-drain line has no locally driven expected value.
+    reg [15:0] cycle_counter;
+    reg checking;
+    wire update = retire && w_pin_cmd != PIN_HOLD;
+    wire next_check = update ? !new_pin_z : checking;
+    wire expected = update ? new_pin_v : pin_v;
+    wire [2:0] checked_event = retire ? event_q : E_NONE;
+    always @(posedge clk) begin
+        if (!run || !rst_n) begin
+            cycle_counter <= 0;
+            checking <= 0;
+            divergence_flag <= 0;
+            witness <= 0;
+        end else begin
+            cycle_counter <= cycle_counter + 1'b1;
+            checking <= next_check;
+            if (cfg_oracle_mode && next_check && !divergence_flag &&
+                expected != observe) begin
+                divergence_flag <= 1;
+                witness <= {cycle_counter,state,checked_event,expected,observe,6'b0};
+            end
+        end
+    end
+
+    wire _unused = &{w_dtc_tap,frame_rx_full[31:8],frame_rx_guarded_full[31:8],1'b0};
 
 endmodule
 
