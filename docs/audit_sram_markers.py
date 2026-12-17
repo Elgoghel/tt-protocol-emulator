@@ -14,6 +14,7 @@ from zipfile import ZipFile
 import klayout.db as db
 
 BASELINE = "734f4ff71658ba72da3447c24bb0de0712e094efb43a07382aa9e839ac6046b2"
+GATE1C = "cb37313bad70aef7e35d0f79a4acb5c826119dc514c221f62107ecbdac3a9300"
 TOP = "tt_um_transducer_top"
 
 
@@ -25,7 +26,7 @@ def markers(text):
             rule = match[1]
         if line.strip().endswith("um"):
             coords = tuple(round(float(x[:-2])*1000) for x in line.split())
-            if rule not in ("M2.d", "M2.f", "M3.f") or len(coords) != 4:
+            if rule not in ("M2.d", "M2.e", "M2.f", "M3.f") or len(coords) != 4:
                 raise ValueError(f"Review new Magic marker {rule}: {line}")
             rows.append((rule, coords))
     count = int(re.search(r"\[INFO\] COUNT: (\d+)", text)[1])
@@ -49,6 +50,9 @@ def audit(archive):
         raise ValueError("Unexpected top or database unit")
     if digest == BASELINE and Counter(r for r, _ in rows) != {"M2.d": 10, "M2.f": 2, "M3.f": 9}:
         raise ValueError("Mismatched reference reports")
+    if digest == GATE1C and Counter(r for r, _ in rows) != {
+            "M2.d":10, "M2.e":1, "M2.f":4, "M3.f":6}:
+        raise ValueError("Mismatched Gate 1C reports")
     # Fixed FS macros at x=228.16, 947.52 um. The pin sequence is from
     # the IHP 512x32 LEF, mirrored around y=195.12 um in the design.
     pins = {}
@@ -73,6 +77,16 @@ def audit(archive):
                 if (box not in pins or uncovered or connected.count() != 1 or
                         connected.area() < 144000):
                     raise ValueError("Review pin area")
+            elif rule == "M2.e":
+                if digest != GATE1C or box != (645020,165700,645040,194600):
+                    raise ValueError("Review unexpected M2.e marker")
+                # Stronger local check than qualifying by width and run length.
+                # Include 1 um around the complete marker on all four sides.
+                local = region & probe.sized(1000)
+                pairs = local.space_check(240)
+                print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
+                if local.count() != 2 or not pairs.is_empty():
+                    raise ValueError("Review M2.e spacing")
             else:
                 hits = wide.interacting(probe.sized(600)).count()
                 print(rule, box, "wide neighbors", hits)
