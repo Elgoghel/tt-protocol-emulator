@@ -10,13 +10,15 @@ module tt_um_transducer_top (
     wire data = uio_in[7] && !uio_in[6];
     wire [3:0] op = ui_in[7:4];
     localparam STOP=4'h0, GO=4'h1, CONFIG=4'h2, WRITE=4'h3,
-               PUSH=4'h4, POP=4'h5, STATUS=4'h6;
+               PUSH=4'h4, POP=4'h5, STATUS=4'h6, CAM=4'h7, LINK=4'hc;
     reg run;
     reg [3:0] pending_op;
     reg [1:0] select_lane;
     reg [2:0] left;
     reg [39:0] payload;
     reg [21:0] cfg [0:1];
+    reg [5:0] link_cfg [0:1];
+    wire [1:0] lane_emit_sync;
     reg [7:0] reply;
     reg show_reply;
     wire [1:0] ready,valid,err,diverged,drive,pin,active,request;
@@ -28,6 +30,8 @@ module tt_um_transducer_top (
     assign uo_out = show_reply ? reply : status;
     wire last = data && left == 1;
     wire write = !run && last && pending_op == WRITE;
+    wire cam_write = !run && last && pending_op == CAM;
+    wire link_write = !run && last && pending_op == LINK;
     wire config_write = !run && last && pending_op == CONFIG;
     wire [21:0] new_cfg = {ui_in[5:0], payload[39:24]};
     wire push = run && last && pending_op == PUSH;
@@ -53,7 +57,8 @@ module tt_um_transducer_top (
                 STOP: run <= 0;
                 GO: run <= 1;
                 CONFIG: if (!run) left <= 3;
-                WRITE: if (!run) left <= 6;
+                LINK: if (!run) left <= 1;
+                WRITE,CAM: if (!run) left <= 6;
                 PUSH: if (run) left <= 1;
                 POP: begin
                     reply <= ui_in[1] ? rx[1] : rx[0];
@@ -105,6 +110,7 @@ module tt_um_transducer_top (
         (* async_reg = "true" *) reg meta, sampled;
         always @(posedge clk) begin
             if (!rst_n) begin
+                link_cfg[i] <= 0;
                 cfg[i] <= 22'h008800; // released output, width 8
                 men[i] <= 0;
                 wen[i] <= 0;
@@ -113,6 +119,7 @@ module tt_um_transducer_top (
                 meta <= 1;
                 sampled <= 1;
             end else begin
+                if (link_write && select_lane[i]) link_cfg[i] <= ui_in[5:0];
                 if (config_write && select_lane[i] && new_cfg[12:8] != 0)
                     cfg[i] <= new_cfg;
                 meta <= stimulus;
@@ -125,6 +132,10 @@ module tt_um_transducer_top (
         end
         tt_lane core (
             .clk(clk), .rst_n(rst_n), .run(run),
+            .cfg_fast(link_cfg[i][0]), .cfg_emit(link_cfg[i][1]),
+            .emit_sync(lane_emit_sync[i]), .cam_write(cam_write && select_lane[i]),
+            .cam_slot(payload[11:10]), .cam_valid_in(payload[9]),
+            .cam_key_in(payload[8:0]), .cam_word_in({ui_in,payload[39:16]}),
             .cfg_init_state(c[4:0]), .cfg_init_mask(c[7:5]),
             .cfg_frame_bits(c[12:8]), .cfg_shift_msb_first(c[13]),
             .cfg_idle_pin(c[14]), .cfg_idle_z(c[15]),
@@ -136,7 +147,7 @@ module tt_um_transducer_top (
             .tx_not_full(ready[i]), .rx_pop(pop[i]), .rx_data(rx[i]),
             .rx_valid(valid[i]), .err_flag(err[i]), .active(active[i]),
             .divergence_flag(diverged[i]), .witness(witness[i]),
-            .ext_sync(1'b0), .glitch(1'b0)
+            .ext_sync(|(lane_emit_sync & link_cfg[i][3:2])), .glitch(1'b0)
         );
     end endgenerate
 
@@ -163,6 +174,6 @@ module tt_um_transducer_top (
         end
     end
 `endif
-    wire _unused = &{ena,uio_in[4:3],payload[15:9],ui_in[3:2],1'b0};
+    wire _unused = &{ena,uio_in[4:3],payload[15:12],ui_in[3:2],1'b0};
 endmodule
 `default_nettype wire

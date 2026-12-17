@@ -3,9 +3,14 @@
 
 // v3.1 timed Mealy engine. Synchronous SRAM contract:
 // issue at n, registered pins sampled by macro at n+1, retire at n+2.
-// Two busy cycles per action. One event can be accepted every three clocks.
+// Demand misses occupy two busy cycles. CAM and tagged predictions retire inline.
 module tt_lane (
     input wire run,
+    input wire cfg_fast, cfg_emit, cam_write, cam_valid_in,
+    input wire [1:0] cam_slot,
+    input wire [8:0] cam_key_in,
+    input wire [31:0] cam_word_in,
+    output reg emit_sync,
     input wire [4:0] cfg_init_state, cfg_frame_bits,
     input wire [2:0] cfg_init_mask,
     input wire cfg_shift_msb_first, cfg_idle_pin, cfg_idle_z,
@@ -134,17 +139,18 @@ module tt_lane (
 
     // Event priority: oldest edge, live edge, TIMER_LAST_BIT, TIMER_EXPIRED,
     // FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC, NONE.
+    wire deadline = cfg_fast ? timer == 0 : timer_next == 0;
     reg [2:0] evt;
     always @* begin
         evt = E_NONE;
         if (queued || fresh) begin
             evt = edge_level ? E_PIN_RISE : E_PIN_FALL;
         end else if (bit_cnt == 5'd0) begin
-            if ((timer_next == 12'd0) && (|(mask & M_TIMER))) begin
+            if (deadline && (|(mask & M_TIMER))) begin
                 evt = E_TIMER_LAST_BIT;
             end
         end else begin
-            if ((timer_next == 12'd0) && (|(mask & M_TIMER))) begin
+            if (deadline && (|(mask & M_TIMER))) begin
                 evt = E_TIMER_EXPIRED;
             end
         end
@@ -164,38 +170,82 @@ module tt_lane (
     // SRAM is busy must not change the shift bit or the witness event.
     reg [2:0] event_q;
     reg sample_q;
-    wire retire = pending[1];
-    assign request = run && pending == 0 && evt != E_NONE;
-    assign table_addr = {state, edge_level, evt};
+    reg [3:0] cam_valid;
+    reg [8:0] cam_key [0:3];
+    reg [31:0] cam_word [0:3];
+    always @(posedge clk) begin
+        if (!rst_n) cam_valid <= 0;
+        else if (cam_write && !run) begin
+            cam_valid[cam_slot] <= cam_valid_in;
+            cam_key[cam_slot] <= cam_key_in;
+            cam_word[cam_slot] <= cam_word_in;
+        end
+    end
+    wire [8:0] key = {state,edge_level,evt};
+    wire issue = run && pending == 0 && evt != E_NONE;
+    wire [3:0] hit;
+    genvar k;
+    generate for (k=0;k<4;k=k+1) begin : entries
+        assign hit[k] = cam_valid[k] && cam_key[k] == key;
+    end endgenerate
+    wire cam_hit = issue && |hit;
+    wire [31:0] hot = hit[0] ? cam_word[0] : hit[1] ? cam_word[1] :
+                      hit[2] ? cam_word[2] : cam_word[3];
+
+    // A prediction never locks the port. Even a transient change kills its tag.
+    reg [1:0] spec;
+    reg [8:0] tag;
+    wire prefetch = run && cfg_fast && pending == 0 && mask[0] &&
+                    timer == 2 && evt == E_NONE;
+    wire spec_hit = issue && spec[1] && tag == key && timer == 0 && !cam_hit;
+    wire bypass = cam_hit || spec_hit;
+    wire demand = issue && !bypass;
+    wire retire = pending[1] || bypass;
+    wire [31:0] action = cam_hit ? hot : table_data;
+    wire sample_bit = bypass ? edge_level : sample_q;
+    assign request = demand || prefetch;
+    assign table_addr = prefetch ? {state,pin_in,bit_cnt == 0 ?
+                                    E_TIMER_LAST_BIT : E_TIMER_EXPIRED} : key;
+    always @(posedge clk) begin
+        if (!rst_n || !run) begin
+            spec <= 0;
+            tag <= 0;
+            emit_sync <= 0;
+        end else begin
+            emit_sync <= cfg_emit && retire;
+            spec <= {spec[0] && !issue && tag[3] == pin_in,prefetch};
+            if (prefetch) tag <= table_addr;
+        end
+    end
     assign active = run && state != cfg_init_state;
     always @(posedge clk) begin
-        if (!run) begin
+        if (!run || !rst_n) begin
             pending <= 0;
             event_q <= 0;
             sample_q <= 0;
         end else begin
-            pending <= {pending[0],request};
-            if (request) begin
+            pending <= {pending[0],demand};
+            if (demand) begin
                 event_q <= evt;
                 sample_q <= edge_level;
             end
         end
     end
 
-    wire [4:0]  w_next_state = table_data[31:27];
-    wire        w_err        = table_data[26];
-    wire [2:0]  w_pin_cmd    = table_data[25:23];
-    wire [4:0]  w_dtc_tap    = table_data[22:18];
-    wire [11:0] w_reload     = table_data[17:6];
-    wire [2:0]  w_op         = table_data[5:3];
-    wire [2:0]  w_mask       = table_data[2:0];
+    wire [4:0]  w_next_state = action[31:27];
+    wire        w_err        = action[26];
+    wire [2:0]  w_pin_cmd    = action[25:23];
+    wire [4:0]  w_dtc_tap    = action[22:18];
+    wire [11:0] w_reload     = action[17:6];
+    wire [2:0]  w_op         = action[5:3];
+    wire [2:0]  w_mask       = action[2:0];
 
     wire [31:0] tx_shifted = cfg_shift_msb_first
         ? {tx_shreg[30:0], 1'b0}
         : {1'b0, tx_shreg[31:1]};
     wire [31:0] rx_shifted = cfg_shift_msb_first
-        ? {rx_shreg[30:0], sample_q}
-        : {sample_q, rx_shreg[31:1]};
+        ? {rx_shreg[30:0], sample_bit}
+        : {sample_bit, rx_shreg[31:1]};
     wire tx_bit = cfg_shift_msb_first ? tx_shreg[cfg_frame_bits - 1] : tx_shreg[0];
 
     wire [31:0] frame_mask = (32'd1 << cfg_frame_bits) - 32'd1;
@@ -346,6 +396,7 @@ module tt_lane (
                 // Count from the issue edge. A dependent action cannot
                 // retire less than three clocks after this one.
                 timer <= (w_reload == 0) ? timer_next :
+                         cfg_fast ? w_reload - 12'd1 :
                          (w_reload > 2 ? w_reload - 12'd2 : 12'd0);
 
                 case (w_op)
@@ -393,7 +444,7 @@ module tt_lane (
     wire update = retire && w_pin_cmd != PIN_HOLD;
     wire next_check = update ? !new_pin_z : checking;
     wire expected = update ? new_pin_v : pin_v;
-    wire [2:0] checked_event = retire ? event_q : E_NONE;
+    wire [2:0] checked_event = bypass ? evt : pending[1] ? event_q : E_NONE;
     always @(posedge clk) begin
         if (!run || !rst_n) begin
             cycle_counter <= 0;
@@ -421,7 +472,7 @@ module tt_lane (
             assert(witness == $past(witness));
         end
         if (run && queued && pending == 0) begin
-            assert(request);
+            assert(request || cam_hit);
             assert(table_addr[3:0] == {edge_head,edge_head ? E_PIN_RISE : E_PIN_FALL});
         end
         if (past_valid && $past(run && rst_n && pending != 0 && fresh && !queued)) begin

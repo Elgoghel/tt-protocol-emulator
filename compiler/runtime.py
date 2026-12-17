@@ -10,6 +10,19 @@ def packet(op, lanes=0, payload=b''):
     return [(1, (op << 4) | lanes)] + [(0, b) for b in payload]
 
 
+def link(lanes, *, fast=False, emit=False, sources=0):
+    if not 0 <= sources <= 3:
+        raise ValueError("invalid source mask")
+    return packet(12, lanes, bytes([sources << 2 | int(emit) << 1 | int(fast)]))
+
+
+def hot_word(lanes, slot, key, word, valid=True):
+    if not (0 <= slot < 4 and 0 <= key < 512):
+        raise ValueError("bad CAM address")
+    header = slot << 10 | int(valid) << 9 | key
+    return packet(7, lanes, header.to_bytes(2, 'little') + word.to_bytes(4, 'little'))
+
+
 def write_word(lanes, address, word):
     if not 0 <= address < 512:
         raise ValueError("address must fit nine bits")

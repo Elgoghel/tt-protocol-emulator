@@ -358,12 +358,13 @@ class Lane:
         event = self._select_event(pin_in)
         return self._execute(pin_in, event)
 
-    def _select_event(self, pin_in):
+    def _select_event(self, pin_in, fast=False):
         last = self._last_in
         self._last_in = pin_in
         rise = pin_in and not last
         fall = last and not pin_in
 
+        due = self.timer <= (0 if fast else 1)
         if self.timer:
             self.timer -= 1
 
@@ -375,9 +376,9 @@ class Lane:
         elif rise and (mask & M_PIN):
             event = E_PIN_RISE
         elif self.bit_cnt == 0:
-            if self.timer == 0 and (mask & M_TIMER):
+            if due and (mask & M_TIMER):
                 event = E_TIMER_LAST_BIT
-        elif self.timer == 0 and (mask & M_TIMER):
+        elif due and (mask & M_TIMER):
             event = E_TIMER_EXPIRED
 
         if event == E_NONE:
@@ -400,7 +401,7 @@ class Lane:
                 queue.append((sample, event))
         return chosen if chosen is not None else (sample, event)
 
-    def _execute(self, pin_in, event):
+    def _execute(self, pin_in, event, word=None):
         cycle = self.cycle
         self.state_visits[self.state] += 1
 
@@ -411,7 +412,8 @@ class Lane:
             self.cycle = cycle + 1
             return self.pin_level
 
-        word = self.sram[(self.state << 4) | (pin_in << 3) | event]
+        if word is None:
+            word = self.sram[(self.state << 4) | (pin_in << 3) | event]
         next_state = (word >> 27) & 0x1F
         err_flag = (word >> 26) & 1
         pin_cmd = (word >> 23) & 0x7
