@@ -533,6 +533,11 @@ module tt_lane (
             if ($past(rst_n && run && retire && cfg_fast && w_reload!=0))
                 assert(timer==$past(w_reload)-1'b1);
             cover(cam_hit && spec[1] && tag==key);
+            if ($past(rst_n && run && retire && !clear_cov))
+                assert(cov_bitmap[$past(state)]);
+            if ($past(rst_n && run && retire && sweep[5] && sweep[4:0]==state))
+                assert(fine_command==$past({w_dtc_tap,3'b0}+fine_offset));
+            cover(spec_hit && cfg_fast);
             cover(spec_hit);
             cover(spec[0] && fresh && demand);
             cover(edge_count==2 && pop_edge && save_edge);

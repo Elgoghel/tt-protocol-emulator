@@ -56,6 +56,13 @@ module tt_codec(
         if(mode[1:0]==0) assert(dout==din && decoded==sense && valid && ready);
         if(past_valid && $past(rst_n && run && mode[7] && !tick))
             assert(sum==$past(sum));
+        if (!past_valid) assume(!rst_n);
+        if (past_valid && $past(!rst_n || !run || !mode[7]))
+            assert(sum==$past(initial_crc & mask) && !error);
+        if (past_valid && $past(rst_n && run && mode[7] && tick &&
+                                 (mode[6] ? valid : ready)))
+            assert(sum==$past((shifted ^ (mix ? polynomial : 16'b0)) & mask));
+        cover(past_valid && rst_n && run && tick && mode[7] && man && half && valid);
         cover(mode[7] && tick && mode[1:0]==0 && din && !sense);
         cover(past_valid && tick && insert && !ready && dout!=line);
     end

@@ -13,7 +13,7 @@ from sim.test_period_estimator import vectors as periods
 from sim.test_4lane_concurrent import vectors as four
 from sim.test_timed_spacing import spacing_vectors
 
-FILES=dict(zip(('top','lane','period'),RTL))
+FILES=dict(zip(('top','lane','period','codec'),RTL))
 # Labels, unique source tokens, replacement tokens.
 CATALOG={
 'lane':[
@@ -41,9 +41,9 @@ CATALOG={
 ],
 'top':[
  ('WEN unlocked','wire write = !run && last','wire write = last'),
- ('lane broadcast','write && select_lane[i];\n        wire stimulus','write;\n        wire stimulus'),
+ ('lane broadcast','wire wr = write && select_lane[i];','wire wr = write;'),
  ('wrong address',"wr ? payload[8:0]","wr ? payload[9:1]"),
- ('bad SRAM data','always @(posedge clk) wdata <= {ui_in,payload[39:16]}','always @(posedge clk) wdata <= {ui_in,payload[38:15]}'),
+ ('bad SRAM data','trace_word : {ui_in,payload[39:16]}','trace_word : {ui_in,payload[38:15]}'),
  ('stale halt','diverged[1] || mismatch[1];','diverged[1];'),
  ('budget overrun','steps < cfg_eq_budget','steps <= cfg_eq_budget'),
  ('invert feedback','(lfsr[0] ? cfg_lfsr_poly','(!lfsr[0] ? cfg_lfsr_poly'),
@@ -69,6 +69,69 @@ CATALOG={
 ]}
 
 
+CATALOG['codec']=[
+ ('NRZI inverted','din ? line : !line','din ? !line : line'),
+ ('no NRZI','nrzi=mode[1:0]==1','nrzi=0'),
+ ('Manchester wrong second','half ? !held','half ? held'),
+ ('no Manchester','man=mode[1:0]==2','man=0'),
+ ('unlatched Manchester','held<=din','held<=!din'),
+ ('RX half swapped','man ? first','man ? !first'),
+ ('decode toggles','sense==prev : man','sense!=prev : man'),
+ ('missing insert','stuff && tx_run==limit','stuff && tx_run>limit'),
+ ('early discard','stuff && rx_run==limit','stuff && rx_run>=limit-1'),
+ ('USB wrong threshold','mode[2]?6:5','mode[2]?5:5'),
+ ('CAN wrong threshold','mode[2]?6:5','mode[2]?6:6'),
+ ('stuff repeats','insert ? !line','insert ? line'),
+ ('no hold','!insert && !(man && half)','1'),
+ ('drop RAW','!discard && (!man || half)','!discard && half'),
+ ('bad CRC5',"16'h001f","16'h000f"),
+ ('bad CRC8',"16'h00ff","16'h007f"),
+ ('bad CRC15',"16'h7fff","16'h3fff"),
+ ('bad CRC16',"16'hffff","16'h7fff"),
+ ('wrong CRC seed','initial_crc & mask','~initial_crc & mask'),
+ ('wrong CRC direction','mode[5] ? sum>>1','!mode[5] ? sum>>1'),
+ ('wrong CRC feedback','mode[5] ? sum[0]','!mode[5] ? sum[0]'),
+ ('corrupt CRC polynomial','mix ? polynomial','mix ? ~polynomial'),
+ ('no serial feedback','datum ^ (mode','datum & (mode'),
+ ('no TX CRC','valid : ready','valid : 0'),
+ ('bad edge history','prev<=sense','prev<=!sense'),
+ ('no half toggle','half<=!half','half<=half'),
+ ('RX Manchester held','first<=sense','first<=0'),
+ ('initial line low','line<=1','line<=0'),
+ ('insert sets error','if (discard && sense==prev)','if (discard)'),
+ ('wrong USB reset','mode[2] && !dout','mode[2] && dout'),
+]
+CATALOG['lane'] += [
+ ('no bitmap','cov_bitmap[state]<=1','cov_bitmap[state]<=0'),
+ ('off by one bitmap','cov_bitmap[state]','cov_bitmap[state+1]'),
+ ('negated offset','? fine_offset','? -fine_offset'),
+ ('wrong sweep state','sweep[4:0]==state','sweep[4:0]!=state'),
+ ('ignore enable','sweep[5] &&','!sweep[5] &&'),
+ ('bad base command',"{w_dtc_tap,3'b0}","{w_dtc_tap,3'b1}"),
+]
+CATALOG['top'] += [
+ ('prefix reverse bit','prefix[used[5:0]]','prefix[~used[5:0]]'),
+ ('wrong prefix count','used<prefix_len','used<=prefix_len'),
+ ('wide disabled','wide<=ui_in[7]','wide<=0'),
+ ('Galois feedback',"32'h80200003","32'h80200002"),
+ ('wide wrong bit',' : random32[0]', ' : random32[1]'),
+ ('zero wide seed','random32<=seed32','random32<=0'),
+ ('ignore trace arm','34: trace_mode[i]<=ui_in[0]','34: trace_mode[i]<=0'),
+ ('trace overwrite','run && !frozen','run && 1'),
+ ('late freeze','frozen<=remaining==1','frozen<=remaining==0'),
+ ('missing trigger','trigger=|mismatch','trigger=0'),
+ ('stuck pointer',"ptr<=ptr+1'b1","ptr<=ptr"),
+ ('wrong trace data','trace_word={uio_in','trace_word={ui_in'),
+ ('bad trace read','index==19 && trace_mode','index==18 && trace_mode'),
+ ('wrong trace slot','recording[i] ? ptr','recording[i] ? ~ptr'),
+ ('lost trigger index','remaining<=post_depth','remaining<=post_depth+1'),
+ ('wrong trace tick',"cycle_low<=cycle_low+1'b1","cycle_low<=cycle_low-1'b1"),
+ ('wrong mode','35: mode<=ui_in','35: mode<=~ui_in'),
+ ('bad offset index','index==32','index==31'),
+ ('bad coverage bank','reply<=coverage[bank]','reply<=~coverage[bank]'),
+]
+
+
 def execute(cmd,wd):
     p=subprocess.run(cmd,cwd=wd,capture_output=True,text=True,timeout=150)
     return p.returncode,p.stdout+p.stderr
@@ -91,10 +154,10 @@ def experiment(job,base):
         rc,proof=execute(['sby','-f','-d','check',f'{unit}_formal.sby','quick'],d/'formal')
         fail=rc==2 and 'Assert failed' in proof and 'DONE (FAIL' in proof
         assert fail or (rc==0 and 'DONE (PASS' in proof),proof[-1400:]
-        benches={'period':['period'],'lane':['fast','four'],'top':['four','spacing','fast']}[unit]
+        benches={'period':['period'],'lane':['fast','four','up'],'top':['four','spacing','fast','up'],'codec':['up']}[unit]
         killed=[]
         for b in benches:
-            tb={'four':'pins','spacing':'pins'}.get(b,b)
+            tb={'four':'pins','spacing':'pins','up':'pins'}.get(b,b)
             fname={'period':'period.txt','fast':'fast.hex','pins':'pins.hex'}[tb]
             shutil.copy(base/b,d/fname)
             if not (d/(tb+'.vvp')).exists():
@@ -114,15 +177,17 @@ def experiment(job,base):
 
 def main():
     jobs=[(unit,*row) for unit,items in CATALOG.items() for row in items]
-    assert len(jobs)>=35
+    assert len(jobs)>=100
     with tempfile.TemporaryDirectory() as path:
         base=Path(path)
         with contextlib.redirect_stdout(io.StringIO()):
+            from sim.test_slice6_upgrades import vectors as upgrades
+            upgrades(base/'up',short=True)
             fast(base/'fast',3500)
             periods(base/'period',8)
             four(base/'four',2)
             spacing_vectors(base/'spacing')
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=5) as pool:
             for item in pool.map(lambda j:experiment(j,base),[(u,'clean','','') for u in FILES]):
                 print(item,flush=True)
             rows=[]
@@ -133,8 +198,8 @@ def main():
     result=f'Killed {n}/{len(rows)} ({100*n/len(rows):.2f}%).'
     print(result)
     lines=['# Mutation results','',result,'',
-        'Three unmodified controls passed both checks. Each source copy gets one change before the formal block. '
-        'Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period, 10 for top) and at least one Icarus replay. '
+        'Four unmodified controls passed both checks. Each source copy gets one change before the formal block. '
+        'Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 10 for top) and at least one Icarus replay. '
         'FAIL denotes an assertion counterexample. A bench name denotes a mismatched row. '
         'Compiler and tool failures abort the run. A bounded PASS does not establish correctness. '
         'The score applies to this fixed catalog only.','',

@@ -415,6 +415,9 @@ module tt_um_transducer_top (
             if ($past(rst_n && run && cfg_lfsr_en && (mismatch[1] || diverged[1]))) begin
                 assert(diverged[1]);
                 assert(steps==$past(steps) && lfsr==$past(lfsr));
+                assert(used==$past(used) && random32==$past(random32));
+                assert(prefix==$past(prefix) && prefix_len==$past(prefix_len));
+                assert(seed32==$past(seed32));
                 assert(cfg_lfsr_seed==$past(cfg_lfsr_seed));
                 if ($past(diverged[1])) assert(witness[1]==$past(witness[1]));
             end
@@ -422,6 +425,20 @@ module tt_um_transducer_top (
                 assert(steps==$past(steps)+1'b1);
                 assert(lfsr==(($past(lfsr)>>1) ^ ($past(lfsr[0]) ? $past(cfg_lfsr_poly) : 16'd0)));
             end
+            if (frozen) assert(recording==0);
+            if ($past(rst_n && run && frozen)) begin
+                assert(ptr==$past(ptr) && frozen);
+                assert(wen==0);
+            end
+            if ($past(rst_n && run && |recording && triggered && remaining==1))
+                assert(frozen && ptr==$past(ptr)+1'b1);
+            if ($past(rst_n && launch && in_prefix)) begin
+                assert(used==$past(used)+1'b1 && steps==$past(steps));
+                assert(random32==$past(random32));
+            end
+            if (run && in_prefix) assert(symbol==prefix[used[5:0]]);
+            cover(run && |trace_mode && frozen && triggered && wen==0);
+            cover(run && used!=0 && steps!=0);
             cover(wen == 4'hf);
             cover(launch && lfsr[0]);
             cover(run && cfg_lfsr_en && steps!=0 && diverged[1] && !launch);

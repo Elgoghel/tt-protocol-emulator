@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+quick
+
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 14
+quick: mode bmc
+quick: depth 5
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -sv tt_codec.v
+prep -top tt_codec -flatten
+
+[files]
+../src/tt_codec.v
