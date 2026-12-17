@@ -1,0 +1,85 @@
+"""Reproduce the Magic DEF/LEF marker comparison in SIGNOFF_NOTES.md.
+
+Use Python 3 and klayout 0.30.14. The input is the unmodified GDS_logs.zip.
+This is a diagnostic. It never edits a design, rule deck or report.
+"""
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+import re
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+import klayout.db as db
+
+BASELINE = "734f4ff71658ba72da3447c24bb0de0712e094efb43a07382aa9e839ac6046b2"
+TOP = "tt_um_transducer_top"
+
+
+def markers(text):
+    rule = None
+    rows = []
+    for line in text.splitlines():
+        if match := re.search(r"\(([^()]+)\)$", line):
+            rule = match[1]
+        if line.strip().endswith("um"):
+            coords = tuple(round(float(x[:-2])*1000) for x in line.split())
+            if rule not in ("M2.d", "M2.f", "M3.f") or len(coords) != 4:
+                raise ValueError(f"Review new Magic marker {rule}: {line}")
+            rows.append((rule, coords))
+    count = int(re.search(r"\[INFO\] COUNT: (\d+)", text)[1])
+    if len(rows) != count:
+        raise ValueError("Magic report format or marker count changed")
+    return rows
+
+
+def audit(archive):
+    with ZipFile(archive) as z, TemporaryDirectory() as tmp:
+        report, = [f for f in z.namelist() if f.endswith("/reports/drc.magic.rpt")]
+        rows = markers(z.read(report).decode())
+        gds = z.read(f"runs/wokwi/final/gds/{TOP}.gds")
+        digest = sha256(gds).hexdigest()
+        print("GDS SHA-256", digest)
+        path = Path(tmp)/"tile.gds"
+        path.write_bytes(gds)
+        layout = db.Layout()
+        layout.read(str(path))
+    if layout.dbu != .001 or layout.top_cell().name != TOP:
+        raise ValueError("Unexpected top or database unit")
+    if digest == BASELINE and Counter(r for r, _ in rows) != {"M2.d": 10, "M2.f": 2, "M3.f": 9}:
+        raise ValueError("Mismatched reference reports")
+    # Fixed FS macros at x=228.16, 947.52 um. The pin sequence is from
+    # the IHP 512x32 LEF, mirrored around y=195.12 um in the design.
+    pins = {}
+    for macro, origin in enumerate((228160, 947520)):
+        for i in range(5):
+            x = origin + 259640 + 11240*i
+            pins[x,194860,x+260,195120] = f"sram{macro}/A_DOUT[{18+i}]"
+    for metal, layer in (("M2", 10), ("M3", 30)):
+        region = db.Region(layout.top_cell().begin_shapes_rec(layout.layer(layer,0))).merged()
+        if region.is_empty():
+            raise ValueError(f"Missing physical {metal}")
+        wide = region.sized(-5000).sized(5000)
+        print(metal, "merged", region.count(), "wide", wide.count())
+        for rule, box in rows:
+            if not rule.startswith(metal):
+                continue
+            probe = db.Region(db.Box(*box))
+            if rule == "M2.d":
+                connected = region.interacting(probe)
+                uncovered = (probe-region).area()
+                print(rule, box, pins.get(box), "nm2", connected.area(), "uncovered", uncovered)
+                if (box not in pins or uncovered or connected.count() != 1 or
+                        connected.area() < 144000):
+                    raise ValueError("Review pin area")
+            else:
+                hits = wide.interacting(probe.sized(600)).count()
+                print(rule, box, "wide neighbors", hits)
+                if hits:
+                    raise ValueError("Review wide line spacing")
+    print("Reconciled", len(rows), "markers against the GDS")
+
+
+if __name__ == "__main__":
+    audit(sys.argv[1])

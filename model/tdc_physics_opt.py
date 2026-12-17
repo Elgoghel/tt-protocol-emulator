@@ -1,11 +1,27 @@
-"""Seeded sub-cycle timing budget. Run with Python and NumPy, no PDK required."""
+"""Seeded timing comparison. Default uses the pinned Slice 5 Liberty extract.
+The former design sweep is available explicitly with --historical only.
+"""
 from dataclasses import dataclass
 from math import erfc, hypot, sqrt, log1p, expm1
 from pathlib import Path
 import numpy as np
 
 T = 16666.7                 # ps
-CORNERS = {"FF": 85., "TT": 140., "SS": 240.}
+if __package__:
+    from .ihp_liberty import load as load_liberty, REV
+else:
+    from ihp_liberty import load as load_liberty, REV
+
+LIB = load_liberty()
+LOAD = "23.4fF"
+MISMATCH = .15
+Q = T/256
+
+def arc(corner, name, edge, load=LOAD):
+    return LIB[corner]["cells_ps"][name][load]["cell_"+edge]
+
+CORNERS = {k: max(arc(k,"buf_1",e) for e in ("rise","fall")) for k in LIB}
+HISTORICAL = {"FF": 85., "TT": 140., "SS": 240.}
 SIGMA = .02
 THERM = .15
 ALPHA = .015 / 10          # per mV
@@ -67,8 +83,8 @@ class Chip:
         return float(dnl),float(inl),int(bad.sum()),int(adj_bad.sum())
 
 
-def chips(r,nc,corner,rng,n=N):
-    nf, q, tau = r//nc,T/r,CORNERS[corner]
+def chips(r,nc,corner,rng,n=N,delays=CORNERS):
+    nf, q, tau = r//nc,T/r,delays[corner]
     assert nc*nf==r
     # Coarse stages are assumed tunable. DLL removes aggregate gain.
     cw = 1 + rng.normal(0,SIGMA,(n,nc))
@@ -158,9 +174,9 @@ def simulation():
     skew = np.random.default_rng(SEED).normal(0,1800,N)
     for r in (512,256):
         for nc,nf in pairs(r):
-            for corner,tau in CORNERS.items():
+            for corner,tau in HISTORICAL.items():
                 rng=np.random.default_rng([SEED,r,nc,int(tau)])
-                d=chips(r,nc,corner,rng)
+                d=chips(r,nc,corner,rng,delays=HISTORICAL)
                 t,p,any_p=nominal(r,nc,tau)
                 limits=d.limits()
                 phase=rng.uniform(0,T,N)
@@ -178,7 +194,7 @@ def simulation():
 def flags(x):
     f=[]
     if x['t']>=T: f.append('TIME')
-    if T/x['nc'] < CORNERS['SS']: f.append('PITCH')
+    if T/x['nc'] < HISTORICAL['SS']: f.append('PITCH')
     if x['limits'][2]: f.append('REV')
     if x['raw']: f.append('PAIR')
     if x['scores'][10][-1] and x['t']<T: f.append('TAIL')
@@ -295,7 +311,7 @@ All errors are RMS ps. Mean is the total error of the average. Precision measure
     return '\n'.join(out)+'\n'
 
 
-if __name__=='__main__':
+def historical_main():
     rows,loops=simulation()
     print(summary(rows))
     for r in (512,256):
@@ -308,3 +324,190 @@ if __name__=='__main__':
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_bytes(report(rows,loops).encode('utf-8'))
     print('Saved',dest)
+
+@dataclass
+class PathModel:
+    """One physical delay line. Identical phase sectors reuse its taps."""
+    span: float
+    coarse: np.ndarray
+    fine: np.ndarray
+    raw_delta: np.ndarray
+    slow_path: np.ndarray
+    raw_coarse: np.ndarray
+
+    @property
+    def nc(self):
+        return self.coarse.shape[1]-1
+
+    def limits(self):
+        starts = (self.coarse[:,:-1,None]+self.fine[:,None,:-1]).reshape(len(self.coarse),-1)
+        edges = np.column_stack([starts,np.full(len(starts),self.span)])
+        widths = np.diff(edges)
+        return (int((widths.min(1)<=0).sum()),np.abs(widths/Q-1).max(),
+                np.abs(edges/Q-np.arange(edges.shape[1])).max())
+
+
+def path_model(k, edge, phases, rng, n=N):
+    if phases not in (1,4):
+        raise ValueError("Only 32x8 and four-phase 8x8 are supported")
+    nc, span = 32//phases, T/phases
+    def devices(name, count):
+        return arc(k,name,edge)*(1+rng.normal(0,SIGMA,(n,count)))
+    # These are actual same-load cell arc samples, prior to any ideal trim.
+    fast=devices("buf_1",8)
+    slow=devices("dlygate4sd1_1",8)
+    cw=devices("dlygate4sd3_1",nc)
+    delta=slow-fast
+    # An ideal common coarse gain and common additive fine delay trim.
+    # Keep local random mismatch, including an occasional bad sector boundary.
+    corrected_slow=slow+(Q-delta.mean(1,keepdims=True))
+    def edges(w):
+        return np.column_stack([np.zeros(n),w.cumsum(axis=1)])
+    return PathModel(span,edges(cw*(span/cw.sum(1,keepdims=True))),
+                     edges(corrected_slow-fast),delta,slow.sum(1),cw)
+
+
+def path_errors(path, phase, jref, thermal, supply):
+    """Input jitter in ps and fractional scale noise, both held per shot."""
+    sector=path.span
+    noisy=phase[:,None]+jref+thermal
+    turns,local=np.divmod(noisy,sector)
+    sensed=local/(1+supply)
+    bins=lookup(path.coarse,sensed)
+    index=np.arange(len(phase))
+    residual=sensed-path.coarse[index[:,None],bins]
+    taps=lookup(path.fine,residual)
+    tdc=turns*sector+(bins*8+taps+.5)*Q-phase[:,None]
+    # DTC: launch from the nearest phase boundary plus the local tap.
+    epochs,code=np.divmod(np.rint(phase/Q).astype(int),path.nc*8)
+    actual=path.coarse[index,code//8]+path.fine[index,code%8]
+    dtc=(epochs*sector-phase)[:,None]+actual[:,None]*(1+supply)+jref+thermal
+    return tdc,dtc
+
+
+def thermal_noise(path,phase,rng,shots):
+    code=np.floor((phase%path.span)/Q).astype(int)
+    count=code//8+2*(code%8)
+    return THERM*np.sqrt(count)[:,None]*rng.normal(size=(len(code),shots))
+
+
+def compare_pdk(n=N,shots=K):
+    static, measurements=[],[]
+    for k in LIB:
+        for edge in ("rise","fall"):
+            for phases in (1,4):
+                rng=np.random.default_rng([SEED,5,list(LIB).index(k),int(edge=="fall"),phases])
+                path=path_model(k,edge,phases,rng,n)
+                bad,dnl,inl=path.limits()
+                raw_seam=path.raw_coarse.min(1)-path.raw_delta[:,:7].sum(1)
+                static.append((k,edge,phases,path.nc+16,
+                               int(((raw_seam<=0)|(path.raw_delta.min(1)<=0)).sum()),
+                               bad,dnl,inl,np.percentile(path.slow_path,99.9)))
+                # Shared stimulus, reference jitter and ripple for paired comparisons.
+                noise=np.random.default_rng([SEED,55,list(LIB).index(k),int(edge=="fall")])
+                a,b=noise.uniform(0,T,(2,n))
+                ref=noise.normal(0,REF,(n,shots))
+                rail=noise.normal(size=(n,shots))
+                ta=thermal_noise(path,a,rng,shots)
+                second=path_model(k,edge,phases,rng,n)
+                tb=thermal_noise(second,b,rng,shots)
+                for mv in RIPPLES:
+                    scale=ALPHA*mv*rail
+                    raw=path_errors(path,a,ref,ta,scale)
+                    def add(label,errors):
+                        measurements.append((k,edge,mv,label,*metrics(errors[0]),*metrics(errors[1])))
+                    add("base" if phases==1 else "quad",raw)
+                    if phases==4:
+                        # A matched reference path sees the same elapsed delay.
+                        # Independent unknown pin phases do not enjoy this benefit.
+                        add("matched",path_errors(path,a,ref,ta,MISMATCH*scale))
+                        other=path_errors(second,b,ref,tb,(1-MISMATCH)*scale)
+                        add("pin-diff",tuple(u-v for u,v in zip(raw,other)))
+                        # Isolate phase-generator error sensitivity from rail error.
+                        phase_noise=rng.normal(0,20,(n,shots))
+                        add("matched+20ps",path_errors(path,a,ref+phase_noise,ta,MISMATCH*scale))
+    return static,measurements
+
+
+def pdk_report(static,meas):
+    report_lines=["# Slice 5 timing comparison",
+        "",
+        "The 32×8 baseline remains locked. Four-phase 8×8 is a feasibility study. "
+        "Both have 256 steps of 65.1043 ps. No quadrature generator, trim bank or delay macro has been laid out.",
+        "",
+        "## Direct Liberty samples",
+        "",
+        f"IHP-Open-PDK commit [{REV}](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/{REV}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib). "
+        "The input slew is 96.6 ps (20–80%). These are exact output rise / fall propagation delays in ps "
+        "at two tabulated loads. Liberty describes characterized standard-cell arcs. Pin loading, wiring and "
+        "slew propagation in a real chain can change them.",
+        "",
+        "| Cell (sg13cmos5l_) | Load fF | FF 1.32 V −40 °C | TT 1.20 V 25 °C | SS 1.08 V 125 °C |",
+        "|---|---:|---:|---:|---:|"]
+    for cell in LIB["TT"]["cells_ps"]:
+        for load in LIB["TT"]["cells_ps"][cell]:
+            values=[" / ".join(str(arc(k,cell,e,load)) for e in ("rise","fall")) for k in LIB]
+            report_lines.append(f"| {cell} | {load[:-2]} | "+" | ".join(values)+" |")
+    report_lines+=["","## Cell selection and trim demand","",
+        "At 23.4 fF the candidate fine pair uses dlygate4sd1_1 minus buf_1. The coarse cell is dlygate4sd3_1. "
+        "The coarse target is 520.8344 ps in both designs. The table shows the required additive correction per tap. "
+        "A negative correction requires a quicker path or a slower complementary leg. A fixed pair cannot guarantee "
+        "the required spacing across all corners. The raw eight-cell latency excludes reset, arbitration and encoding.",
+        "","| Corner | Edge | Raw coarse ps | Coarse correction ps | Raw fine ps | Fine correction ps | Raw slow leg ns |",
+        "|---|---|---:|---:|---:|---:|---:|"]
+    for k in LIB:
+        for e in ("rise","fall"):
+            coarse=arc(k,"dlygate4sd3_1",e)
+            slow=arc(k,"dlygate4sd1_1",e)
+            delta=slow-arc(k,"buf_1",e)
+            report_lines.append(f"| {k} | {e} | {coarse:.4f} | {8*Q-coarse:+.4f} | {delta:.4f} | {Q-delta:+.4f} | {8*slow/1000:.4f} |")
+    report_lines+=["","## Static Monte Carlo","",
+        "10,000 independent paths per row, 2% Gaussian mismatch per element. Raw failures count nonpositive fine "
+        "increments or insufficient room for the eighth code inside any untrimmed coarse bin. They omit global "
+        "span errors. Trimmed results assume an ideal common coarse gain and additive mean fine trim. Peak absolute "
+        "DNL and INL use endpoint spacing in LSB. No individual tap trimming is assumed.",
+        "","| Corner | Edge | Phases | Stages | Raw failures | After trim | DNL pk | INL pk | Raw p99.9 fine ns |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for k,e,p,s,r,b,d,i,t in static:
+        report_lines.append(f"| {k} | {e} | {p} | {s} | {r} | {b} | {d:.3f} | {i:.3f} | {t/1000:.4f} |")
+    report_lines+=["","## Dynamic Monte Carlo","",
+        "Each path has 100 shots at a fixed random phase. Single is first-shot RMS. Mean is total RMS error "
+        "after 100 shots. Precision is pooled within-path standard deviation divided by ten. All are ps. "
+        f"Seed {SEED}. Thermal jitter is 0.15 ps per traversed stage. The clock contributes 20 ps RMS. "
+        "Delay scales by 1.5% per 10 mV of shared Gaussian ripple. These noise and mismatch inputs are assumptions.",
+        "",
+        "- **base** uses 32 coarse stages and eight fine pairs, spanning 16.667 ns.",
+        "- **quad** reuses eight coarse stages and eight fine pairs over four ideal 4.167 ns sectors. "
+        "Its 24-stage count excludes clock generation, phase selection, reference circuitry and calibration.",
+        "- **matched** applies 15% residual supply sensitivity to the local delay. This assumes equal signal and reference exposure.",
+        "- **pin-diff** subtracts timestamps on two independent quadrature paths with unrelated phases, common reference jitter, "
+        "common supply noise and rail gains of 1 and 0.85. Different elapsed times prevent full cancellation. "
+        "This requires two observations and extra path resources.",
+        "- **matched+20ps** adds independent 20 ps RMS phase-generator error to test sensitivity. "
+        "This is a scenario, not an IHP specification.",
+        "",
+        "A shared clock alone does not provide four accurate sub-cycle phases. Reuse requires a phase source, suitable "
+        "steering and recovery time. A measured PVT trim range, parasitic extraction and post-layout simulation are "
+        "needed before changing the target. A cell count cannot establish usable die area.",
+        "",
+        "| Corner | Edge | mV | Mode | TDC single | Mean | Precision | DTC single | Mean | Precision |",
+        "|---|---|---:|---|---:|---:|---:|---:|---:|---:|"]
+    for k,e,mv,label,*scores in meas:
+        report_lines.append(f"| {k} | {e} | {mv} | {label} | "+" | ".join(f"{z:.2f}" for z in scores)+" |")
+    return "\n".join(report_lines)+"\n"
+
+
+if __name__=="__main__":
+    import sys
+    if "--historical" in sys.argv:
+        historical_main()
+    else:
+        static,meas=compare_pdk()
+        dest=ROOT/"docs"/"SLICE5_PHYSICS.md"
+        dest.write_bytes(pdk_report(static,meas).encode())
+        print("SG13CMOS5L",REV,"buf_1 max rise/fall ps",CORNERS)
+        print("corner edge mV mode TDC_single TDC_mean TDC_precision DTC_single DTC_mean DTC_precision (ps)")
+        for k,e,mv,label,*scores in meas:
+            if k=="SS":
+                print(k,e,mv,label,*(f"{v:.2f}" for v in scores))
+        print(f"{len(static)} static rows, {len(meas)} dynamic rows -> {dest.name}")

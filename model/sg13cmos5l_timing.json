@@ -1,0 +1,575 @@
+{
+  "FF": {
+    "url": "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_fast_1p32V_m40C.lib",
+    "sha256": "af12d75a72d19648fa690027d29843fbae550aa91f4e40dd3339c7116d6e425d",
+    "voltage_V": 1.32,
+    "temperature_C": -40.0,
+    "input_transition_ps": 96.6,
+    "cells_ps": {
+      "buf_1": {
+        "1fF": {
+          "cell_rise": 60.1077,
+          "cell_fall": 60.9327,
+          "rise_transition": 13.8085,
+          "fall_transition": 13.0212
+        },
+        "23.4fF": {
+          "cell_rise": 103.456,
+          "cell_fall": 99.6018,
+          "rise_transition": 67.5271,
+          "fall_transition": 55.6376
+        }
+      },
+      "buf_16": {
+        "1fF": {
+          "cell_rise": 69.9894,
+          "cell_fall": 73.486,
+          "rise_transition": 14.3491,
+          "fall_transition": 14.6707
+        },
+        "374.4fF": {
+          "cell_rise": 120.547,
+          "cell_fall": 120.257,
+          "rise_transition": 69.8898,
+          "fall_transition": 59.6648
+        }
+      },
+      "buf_2": {
+        "1fF": {
+          "cell_rise": 69.0468,
+          "cell_fall": 70.6732,
+          "rise_transition": 14.5078,
+          "fall_transition": 14.1921
+        },
+        "46.8fF": {
+          "cell_rise": 116.425,
+          "cell_fall": 113.834,
+          "rise_transition": 68.5061,
+          "fall_transition": 57.3099
+        }
+      },
+      "buf_4": {
+        "1fF": {
+          "cell_rise": 84.6345,
+          "cell_fall": 72.7844,
+          "rise_transition": 17.4835,
+          "fall_transition": 14.8095
+        },
+        "93.6fF": {
+          "cell_rise": 136.311,
+          "cell_fall": 117.643,
+          "rise_transition": 71.0708,
+          "fall_transition": 58.5596
+        }
+      },
+      "buf_8": {
+        "1fF": {
+          "cell_rise": 69.8875,
+          "cell_fall": 73.343,
+          "rise_transition": 14.3028,
+          "fall_transition": 14.5735
+        },
+        "187.2fF": {
+          "cell_rise": 119.33,
+          "cell_fall": 119.32,
+          "rise_transition": 68.9611,
+          "fall_transition": 59.1335
+        }
+      },
+      "dlygate4sd1_1": {
+        "1fF": {
+          "cell_rise": 103.249,
+          "cell_fall": 121.981,
+          "rise_transition": 11.7552,
+          "fall_transition": 9.538
+        },
+        "23.4fF": {
+          "cell_rise": 146.507,
+          "cell_fall": 158.995,
+          "rise_transition": 66.9931,
+          "fall_transition": 54.1054
+        }
+      },
+      "dlygate4sd2_1": {
+        "1fF": {
+          "cell_rise": 143.58,
+          "cell_fall": 163.601,
+          "rise_transition": 12.753,
+          "fall_transition": 13.7643
+        },
+        "23.4fF": {
+          "cell_rise": 187.566,
+          "cell_fall": 205.975,
+          "rise_transition": 67.4577,
+          "fall_transition": 58.1238
+        }
+      },
+      "dlygate4sd3_1": {
+        "1fF": {
+          "cell_rise": 272.995,
+          "cell_fall": 282.128,
+          "rise_transition": 18.3579,
+          "fall_transition": 21.6877
+        },
+        "23.4fF": {
+          "cell_rise": 323.46,
+          "cell_fall": 335.524,
+          "rise_transition": 72.9474,
+          "fall_transition": 69.5487
+        }
+      },
+      "inv_1": {
+        "1fF": {
+          "cell_rise": 27.0412,
+          "cell_fall": 28.0729,
+          "rise_transition": 23.3378,
+          "fall_transition": 21.304
+        },
+        "23.4fF": {
+          "cell_rise": 93.8057,
+          "cell_fall": 89.3198,
+          "rise_transition": 80.3684,
+          "fall_transition": 69.1974
+        }
+      },
+      "inv_16": {
+        "1fF": {
+          "cell_rise": 24.2253,
+          "cell_fall": 25.8971,
+          "rise_transition": 19.9107,
+          "fall_transition": 18.5912
+        },
+        "374.4fF": {
+          "cell_rise": 97.5123,
+          "cell_fall": 93.2763,
+          "rise_transition": 81.3949,
+          "fall_transition": 70.3423
+        }
+      },
+      "inv_2": {
+        "1fF": {
+          "cell_rise": 22.7369,
+          "cell_fall": 23.946,
+          "rise_transition": 20.2777,
+          "fall_transition": 18.5565
+        },
+        "46.8fF": {
+          "cell_rise": 93.539,
+          "cell_fall": 89.1117,
+          "rise_transition": 79.8892,
+          "fall_transition": 68.81
+        }
+      },
+      "inv_4": {
+        "1fF": {
+          "cell_rise": 20.7675,
+          "cell_fall": 22.1309,
+          "rise_transition": 19.0945,
+          "fall_transition": 17.3948
+        },
+        "93.6fF": {
+          "cell_rise": 93.5329,
+          "cell_fall": 89.5144,
+          "rise_transition": 80.1483,
+          "fall_transition": 69.3512
+        }
+      },
+      "inv_8": {
+        "1fF": {
+          "cell_rise": 20.1291,
+          "cell_fall": 21.5477,
+          "rise_transition": 18.5936,
+          "fall_transition": 16.8949
+        },
+        "187.2fF": {
+          "cell_rise": 93.8637,
+          "cell_fall": 89.7446,
+          "rise_transition": 80.2063,
+          "fall_transition": 69.4754
+        }
+      }
+    }
+  },
+  "TT": {
+    "url": "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+    "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+    "voltage_V": 1.2,
+    "temperature_C": 25.0,
+    "input_transition_ps": 96.6,
+    "cells_ps": {
+      "buf_1": {
+        "1fF": {
+          "cell_rise": 82.9743,
+          "cell_fall": 85.4813,
+          "rise_transition": 18.1928,
+          "fall_transition": 17.0934
+        },
+        "23.4fF": {
+          "cell_rise": 149.228,
+          "cell_fall": 142.136,
+          "rise_transition": 104.025,
+          "fall_transition": 80.3422
+        }
+      },
+      "buf_16": {
+        "1fF": {
+          "cell_rise": 93.61,
+          "cell_fall": 100.157,
+          "rise_transition": 18.2284,
+          "fall_transition": 19.0539
+        },
+        "374.4fF": {
+          "cell_rise": 168.776,
+          "cell_fall": 167.888,
+          "rise_transition": 106.017,
+          "fall_transition": 85.481
+        }
+      },
+      "buf_2": {
+        "1fF": {
+          "cell_rise": 93.5084,
+          "cell_fall": 97.3287,
+          "rise_transition": 18.6397,
+          "fall_transition": 18.6004
+        },
+        "46.8fF": {
+          "cell_rise": 164.723,
+          "cell_fall": 160.149,
+          "rise_transition": 104.487,
+          "fall_transition": 82.5936
+        }
+      },
+      "buf_4": {
+        "1fF": {
+          "cell_rise": 112.562,
+          "cell_fall": 99.8451,
+          "rise_transition": 22.6577,
+          "fall_transition": 19.2841
+        },
+        "93.6fF": {
+          "cell_rise": 189.354,
+          "cell_fall": 165.055,
+          "rise_transition": 107.473,
+          "fall_transition": 84.3412
+        }
+      },
+      "buf_8": {
+        "1fF": {
+          "cell_rise": 93.6785,
+          "cell_fall": 100.198,
+          "rise_transition": 18.2582,
+          "fall_transition": 18.9883
+        },
+        "187.2fF": {
+          "cell_rise": 167.695,
+          "cell_fall": 166.951,
+          "rise_transition": 105.033,
+          "fall_transition": 84.9657
+        }
+      },
+      "dlygate4sd1_1": {
+        "1fF": {
+          "cell_rise": 149.291,
+          "cell_fall": 174.188,
+          "rise_transition": 17.301,
+          "fall_transition": 14.0178
+        },
+        "23.4fF": {
+          "cell_rise": 216.143,
+          "cell_fall": 229.275,
+          "rise_transition": 103.844,
+          "fall_transition": 78.9408
+        }
+      },
+      "dlygate4sd2_1": {
+        "1fF": {
+          "cell_rise": 203.445,
+          "cell_fall": 230.811,
+          "rise_transition": 18.8891,
+          "fall_transition": 19.8568
+        },
+        "23.4fF": {
+          "cell_rise": 271.336,
+          "cell_fall": 292.912,
+          "rise_transition": 104.449,
+          "fall_transition": 84.1267
+        }
+      },
+      "dlygate4sd3_1": {
+        "1fF": {
+          "cell_rise": 385.669,
+          "cell_fall": 402.075,
+          "rise_transition": 27.474,
+          "fall_transition": 31.2892
+        },
+        "23.4fF": {
+          "cell_rise": 463.611,
+          "cell_fall": 480.173,
+          "rise_transition": 112.584,
+          "fall_transition": 99.9538
+        }
+      },
+      "inv_1": {
+        "1fF": {
+          "cell_rise": 39.8334,
+          "cell_fall": 39.6842,
+          "rise_transition": 29.4124,
+          "fall_transition": 25.1025
+        },
+        "23.4fF": {
+          "cell_rise": 127.379,
+          "cell_fall": 117.85,
+          "rise_transition": 110.169,
+          "fall_transition": 88.9091
+        }
+      },
+      "inv_16": {
+        "1fF": {
+          "cell_rise": 33.3817,
+          "cell_fall": 34.6355,
+          "rise_transition": 23.8995,
+          "fall_transition": 20.9092
+        },
+        "374.4fF": {
+          "cell_rise": 130.561,
+          "cell_fall": 121.172,
+          "rise_transition": 111.048,
+          "fall_transition": 90.0516
+        }
+      },
+      "inv_2": {
+        "1fF": {
+          "cell_rise": 33.6635,
+          "cell_fall": 34.2181,
+          "rise_transition": 25.209,
+          "fall_transition": 21.5994
+        },
+        "46.8fF": {
+          "cell_rise": 126.716,
+          "cell_fall": 117.249,
+          "rise_transition": 109.342,
+          "fall_transition": 88.3182
+        }
+      },
+      "inv_4": {
+        "1fF": {
+          "cell_rise": 31.066,
+          "cell_fall": 31.9803,
+          "rise_transition": 23.4878,
+          "fall_transition": 20.2404
+        },
+        "93.6fF": {
+          "cell_rise": 126.824,
+          "cell_fall": 117.677,
+          "rise_transition": 109.565,
+          "fall_transition": 88.9119
+        }
+      },
+      "inv_8": {
+        "1fF": {
+          "cell_rise": 30.0496,
+          "cell_fall": 31.0848,
+          "rise_transition": 22.6403,
+          "fall_transition": 19.6577
+        },
+        "187.2fF": {
+          "cell_rise": 127.015,
+          "cell_fall": 117.886,
+          "rise_transition": 109.711,
+          "fall_transition": 89.0135
+        }
+      }
+    }
+  },
+  "SS": {
+    "url": "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib",
+    "sha256": "3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c",
+    "voltage_V": 1.08,
+    "temperature_C": 125.0,
+    "input_transition_ps": 96.6,
+    "cells_ps": {
+      "buf_1": {
+        "1fF": {
+          "cell_rise": 115.347,
+          "cell_fall": 117.086,
+          "rise_transition": 25.764,
+          "fall_transition": 24.6877
+        },
+        "23.4fF": {
+          "cell_rise": 217.906,
+          "cell_fall": 208.118,
+          "rise_transition": 160.431,
+          "fall_transition": 131.168
+        }
+      },
+      "buf_16": {
+        "1fF": {
+          "cell_rise": 127.249,
+          "cell_fall": 134.039,
+          "rise_transition": 25.1417,
+          "fall_transition": 26.4452
+        },
+        "374.4fF": {
+          "cell_rise": 242.131,
+          "cell_fall": 240.862,
+          "rise_transition": 162.563,
+          "fall_transition": 137.57
+        }
+      },
+      "buf_2": {
+        "1fF": {
+          "cell_rise": 128.455,
+          "cell_fall": 131.496,
+          "rise_transition": 25.9884,
+          "fall_transition": 26.0756
+        },
+        "46.8fF": {
+          "cell_rise": 238.016,
+          "cell_fall": 231.655,
+          "rise_transition": 160.76,
+          "fall_transition": 134.044
+        }
+      },
+      "buf_4": {
+        "1fF": {
+          "cell_rise": 154.922,
+          "cell_fall": 133.902,
+          "rise_transition": 32.3019,
+          "fall_transition": 26.8997
+        },
+        "93.6fF": {
+          "cell_rise": 272.791,
+          "cell_fall": 237.756,
+          "rise_transition": 165.413,
+          "fall_transition": 136.372
+        }
+      },
+      "buf_8": {
+        "1fF": {
+          "cell_rise": 127.783,
+          "cell_fall": 134.451,
+          "rise_transition": 25.2599,
+          "fall_transition": 26.4456
+        },
+        "187.2fF": {
+          "cell_rise": 241.232,
+          "cell_fall": 240.299,
+          "rise_transition": 161.569,
+          "fall_transition": 136.981
+        }
+      },
+      "dlygate4sd1_1": {
+        "1fF": {
+          "cell_rise": 222.411,
+          "cell_fall": 253.611,
+          "rise_transition": 27.5088,
+          "fall_transition": 22.441
+        },
+        "23.4fF": {
+          "cell_rise": 326.765,
+          "cell_fall": 343.848,
+          "rise_transition": 160.728,
+          "fall_transition": 129.863
+        }
+      },
+      "dlygate4sd2_1": {
+        "1fF": {
+          "cell_rise": 300.884,
+          "cell_fall": 336.288,
+          "rise_transition": 29.9894,
+          "fall_transition": 31.2078
+        },
+        "23.4fF": {
+          "cell_rise": 407.371,
+          "cell_fall": 436.408,
+          "rise_transition": 162.036,
+          "fall_transition": 137.014
+        }
+      },
+      "dlygate4sd3_1": {
+        "1fF": {
+          "cell_rise": 584.101,
+          "cell_fall": 612.777,
+          "rise_transition": 45.9304,
+          "fall_transition": 50.0922
+        },
+        "23.4fF": {
+          "cell_rise": 708.591,
+          "cell_fall": 737.94,
+          "rise_transition": 177.674,
+          "fall_transition": 161.441
+        }
+      },
+      "inv_1": {
+        "1fF": {
+          "cell_rise": 55.53,
+          "cell_fall": 54.7406,
+          "rise_transition": 35.0609,
+          "fall_transition": 31.5549
+        },
+        "23.4fF": {
+          "cell_rise": 172.195,
+          "cell_fall": 162.222,
+          "rise_transition": 159.31,
+          "fall_transition": 131.575
+        }
+      },
+      "inv_16": {
+        "1fF": {
+          "cell_rise": 45.7284,
+          "cell_fall": 46.0166,
+          "rise_transition": 27.9378,
+          "fall_transition": 25.4309
+        },
+        "374.4fF": {
+          "cell_rise": 174.718,
+          "cell_fall": 164.881,
+          "rise_transition": 159.564,
+          "fall_transition": 132.251
+        }
+      },
+      "inv_2": {
+        "1fF": {
+          "cell_rise": 47.4427,
+          "cell_fall": 47.2555,
+          "rise_transition": 29.8402,
+          "fall_transition": 26.8461
+        },
+        "46.8fF": {
+          "cell_rise": 171.016,
+          "cell_fall": 161.128,
+          "rise_transition": 157.613,
+          "fall_transition": 130.368
+        }
+      },
+      "inv_4": {
+        "1fF": {
+          "cell_rise": 44.3634,
+          "cell_fall": 44.294,
+          "rise_transition": 27.8531,
+          "fall_transition": 25.1385
+        },
+        "93.6fF": {
+          "cell_rise": 171.1,
+          "cell_fall": 161.595,
+          "rise_transition": 157.862,
+          "fall_transition": 131.078
+        }
+      },
+      "inv_8": {
+        "1fF": {
+          "cell_rise": 43.0777,
+          "cell_fall": 43.0837,
+          "rise_transition": 27.0028,
+          "fall_transition": 24.4141
+        },
+        "187.2fF": {
+          "cell_rise": 171.301,
+          "cell_fall": 161.717,
+          "rise_transition": 158.027,
+          "fall_transition": 131.222
+        }
+      }
+    }
+  }
+}
