@@ -7,7 +7,7 @@ Four unmodified controls passed both checks. Each source copy gets one change be
 | ID | Module | Injected fault | BMC | Failing benches | Result |
 |---:|---|---|---|---|---|
 | 1 | lane | intrusive OE | FAIL | four,up | killed |
-| 2 | lane | rewrite witness | PASS | four | killed |
+| 2 | lane | rewrite witness | FAIL | four | killed |
 | 3 | lane | ignore witness | FAIL | four,up | killed |
 | 4 | lane | wrong pin edge | FAIL | fast,four | killed |
 | 5 | lane | swap queue tail | PASS | fast | killed |
@@ -20,7 +20,7 @@ Four unmodified controls passed both checks. Each source copy gets one change be
 | 12 | lane | missing squash | PASS | fast | killed |
 | 13 | lane | bad CAM tag | FAIL | fast,four,up | killed |
 | 14 | lane | skip slot 3 | PASS | fast,four | killed |
-| 15 | lane | spec beats CAM | PASS | fast | killed |
+| 15 | lane | spec beats CAM | FAIL | fast | killed |
 | 16 | lane | false SRAM enable | FAIL | fast | killed |
 | 17 | lane | CAM mux | FAIL | fast,four,up | killed |
 | 18 | lane | bypass stale bit | PASS | fast | killed |

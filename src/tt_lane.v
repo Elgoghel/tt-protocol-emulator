@@ -23,7 +23,7 @@ module tt_lane (
     input wire cfg_shift_msb_first, cfg_idle_pin, cfg_idle_z,
     input wire cfg_drive, cfg_oracle_mode,
     input wire compare_retire_only,
-    output wire mismatch,
+    output wire mismatch, retire_fault,
     input wire observe, // synchronous monitor pad, never feeds SRAM
     output reg divergence_flag,
     output reg [31:0] witness,
@@ -493,6 +493,55 @@ module tt_lane (
     wire expected = update ? new_pin_v : pin_v;
     assign mismatch = run && cfg_oracle_mode && next_check && !divergence_flag &&
                       (!compare_retire_only || retire) && expected != observe;
+    // Lane 1 must cancel a simultaneous lane 0 launch. Resolve both
+    // possible input levels in parallel. Do not serialize the pad mux,
+    // event encoder, 32-bit hot mux and output command decoder.
+    function automatic fails;
+        input [2:0] command;
+        input check_en, value, released, obs, tx, crc_msb;
+        begin
+            case (command)
+                PIN_HOLD: fails = check_en && value != obs;
+                PIN_DRIVE_0: fails = obs;
+                PIN_DRIVE_1: fails = !obs;
+                PIN_DRIVE_TX_BIT: fails = tx != obs;
+                PIN_HI_Z: fails = 0;
+                PIN_TOGGLE: fails = !(value && !released) != obs;
+                PIN_DRIVE_CRC: fails = crc_msb != obs;
+                PIN_OPEN_DRAIN_TX: fails = !tx && obs;
+            endcase
+        end
+    endfunction
+
+    wire table_fault = fails(table_data[25:23], checking, pin_v, pin_z, observe, tx_bit, crc[15]);
+    wire [3:0] slot_fault;
+    wire [1:0] choice_fault;
+    genvar j;
+    generate for (j=0;j<4;j=j+1) begin : commands
+        assign slot_fault[j] = fails(cam_word[j][25:23], checking, pin_v, pin_z, observe, tx_bit, crc[15]);
+    end endgenerate
+    genvar level;
+    generate for (level=0;level<2;level=level+1) begin : lookahead
+        wire sample_value = queued ? edge_head : (level != 0);
+        wire edge_event = queued || (mask[1] && last_in != (level != 0));
+        wire time_event = mask[0] && deadline;
+        wire [2:0] code = edge_event ? (sample_value ? E_PIN_RISE : E_PIN_FALL) :
+                          time_event ? (bit_cnt == 0 ? E_TIMER_LAST_BIT : E_TIMER_EXPIRED) :
+                          !mask[2] ? E_NONE : tx_ready ? E_FIFO_TX_READY :
+                          glitch ? E_GLITCH_OR_SKEW : ext_sync ? E_EXT_SYNC : E_NONE;
+        wire [8:0] candidate = {state,sample_value,code};
+        wire [3:0] match;
+        for (j=0;j<4;j=j+1) begin : slots
+            assign match[j] = cam_valid[j] && cam_key[j] == candidate;
+        end
+        wire prediction = spec[1] && tag == candidate && timer_is_zero && !edge_event;
+        assign choice_fault[level] = code != E_NONE &&
+            (match[0] ? slot_fault[0] : match[1] ? slot_fault[1] :
+             match[2] ? slot_fault[2] : match[3] ? slot_fault[3] :
+             prediction && table_fault);
+    end endgenerate
+    assign retire_fault = run && cfg_oracle_mode && !divergence_flag &&
+        ((pending[1] && table_fault) || (pending == 0 && choice_fault[pin_in]));
     wire [2:0] checked_event = bypass ? evt : pending[1] ? event_q : E_NONE;
     always @(posedge clk) begin
         if (!run || !rst_n) begin
@@ -579,6 +628,8 @@ module tt_lane (
             cover(edge_count==2 && pop_edge && save_edge);
             cover(emit_sync && ext_sync);
         end
+        // Combinational miter includes arbitrary SRAM data and duplicate CAM keys.
+        assert(retire_fault == (mismatch && retire));
         if (cfg_oracle_mode) assert(!pin_oe);
         if (past_valid && $past(rst_n && run && divergence_flag)) begin
             assert(divergence_flag);

@@ -44,7 +44,7 @@ CATALOG={
  ('lane broadcast','wire wr = write && select_lane[i];','wire wr = write;'),
  ('wrong address',"wr ? payload[8:0]","wr ? payload[9:1]"),
  ('bad SRAM data','trace_word : {ui_in,payload[39:16]}','trace_word : {ui_in,payload[38:15]}'),
- ('stale halt','diverged[1] || mismatch[1];','diverged[1];'),
+ ('stale halt','diverged[1] || retire_fault[1];','diverged[1];'),
  ('budget overrun','steps < cfg_eq_budget','steps <= cfg_eq_budget'),
  ('invert feedback','(lfsr[0] ? cfg_lfsr_poly','(!lfsr[0] ? cfg_lfsr_poly'),
  ('zero counter',"steps <= steps + 1'b1","steps <= steps + 1'b0"),

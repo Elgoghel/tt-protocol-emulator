@@ -40,7 +40,7 @@ module tt_um_transducer_top (
     reg [39:0] payload;
     reg [21:0] cfg [0:3];
     reg [5:0] link_cfg [0:3];
-    wire [3:0] lane_emit_sync, mismatch;
+    wire [3:0] lane_emit_sync, mismatch, retire_fault;
     reg [7:0] reply;
     reg show_reply;
     wire [3:0] ready,valid,err,diverged,drive,pin,active,request;
@@ -171,7 +171,7 @@ module tt_um_transducer_top (
         end
     end
     wire interval_load = !select_lane[3] && !run && last && pending_op == EQ && select_lane[2];
-    wire halt_eq = diverged[1] || mismatch[1];
+    wire halt_eq = diverged[1] || retire_fault[1];
     wire launch = run && cfg_lfsr_en && !halt_eq && (in_prefix || steps < cfg_eq_budget) && cooldown == 0;
     wire [63:0] counters = {failures,lfsr,cfg_lfsr_seed,steps};
     always @(posedge clk) begin
@@ -427,7 +427,7 @@ module tt_um_transducer_top (
             .cfg_drive(c[16]), .cfg_oracle_mode(c[17]),
             .pin_in(eq_driver ? symbol : eq_peer ? pin[0] : sampled),
             .compare_retire_only(cfg_lfsr_en && i == 1),
-            .mismatch(mismatch[i]), .observe(observe),
+            .mismatch(mismatch[i]), .retire_fault(retire_fault[i]), .observe(observe),
             .pin_out(core_pin), .pin_oe(core_drive),
             .request(request[i]), .table_addr(lookup[i]), .table_data(word[i]),
             .tx_push(push && select_lane[i]), .tx_data(ui_in),
@@ -507,6 +507,6 @@ module tt_um_transducer_top (
         end
     end
 `endif
-    wire _unused = &{ena,uio_in[4:3],mismatch[3:2],mismatch[0],1'b0};
+    wire _unused = &{ena,retire_fault,uio_in[4:3],mismatch[3:2],mismatch[0],1'b0};
 endmodule
 `default_nettype wire
