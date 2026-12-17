@@ -15,6 +15,7 @@ import klayout.db as db
 
 BASELINE = "734f4ff71658ba72da3447c24bb0de0712e094efb43a07382aa9e839ac6046b2"
 GATE1C = "cb37313bad70aef7e35d0f79a4acb5c826119dc514c221f62107ecbdac3a9300"
+SLICE6B = "9d7193cbed501210201adbabf8693448aa39bdfc28713d88459a23410331f00a"
 TOP = "tt_um_transducer_top"
 
 
@@ -53,6 +54,9 @@ def audit(archive):
     if digest == GATE1C and Counter(r for r, _ in rows) != {
             "M2.d":10, "M2.e":1, "M2.f":4, "M3.f":6}:
         raise ValueError("Mismatched Gate 1C reports")
+    if digest == SLICE6B and Counter(r for r, _ in rows) != {
+            "M2.e":1, "M2.f":7, "M3.f":11}:
+        raise ValueError("Mismatched four-bank reports")
     # Fixed FS macros at x=228.16, 947.52 um. The pin sequence is from
     # the IHP 512x32 LEF, mirrored around y=195.12 um in the design.
     pins = {}
@@ -78,14 +82,19 @@ def audit(archive):
                         connected.area() < 144000):
                     raise ValueError("Review pin area")
             elif rule == "M2.e":
-                if digest != GATE1C or box != (645020,165700,645040,194600):
+                if (digest,box) not in {
+                    (GATE1C,(645020,165700,645040,194600)),
+                    (SLICE6B,(645020,484360,645040,676185)),
+                }:
                     raise ValueError("Review unexpected M2.e marker")
                 # Stronger local check than qualifying by width and run length.
                 # Include 1 um around the complete marker on all four sides.
                 local = region & probe.sized(1000)
                 pairs = local.space_check(240)
                 print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
-                if local.count() != 2 or not pairs.is_empty():
+                print('Local M2 boxes', sorted(str(poly.bbox()) for poly in local.each()))
+                expected_shapes = {GATE1C: 2, SLICE6B: 4}
+                if local.count() != expected_shapes[digest] or not pairs.is_empty():
                     raise ValueError("Review M2.e spacing")
             else:
                 hits = wide.interacting(probe.sized(600)).count()
