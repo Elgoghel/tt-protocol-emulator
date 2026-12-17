@@ -27,6 +27,23 @@ def required(pattern, text):
     return match.group(1)
 
 
+def decode_grid(chunk):
+    table = {}
+    for arc in ("cell_rise","cell_fall","rise_transition","fall_transition"):
+        body = required(r"\b"+arc+r"\s*\(TIMING_DELAY_7x7ds1\)\s*\{([^}]+)\}",chunk)
+        def grid(axis):
+            return [float(t) for t in required(axis+r'\s*\("([^"]+)"',body).split(",")]
+        xs, ys = grid("index_1"), grid("index_2")
+        rows = re.findall(r'"([\d.+eE, -]+)"',body.split("values",1)[1])
+        vals = [[float(x) for x in row.split(",")] for row in rows]
+        if len(xs)!=len(vals) or any(len(row)!=len(ys) for row in vals):
+            raise ValueError("bad timing grid")
+        for load in ys[:2]:
+            key = f"{load*1000:g}fF"
+            table.setdefault(key,{})[arc] = round(1000*vals[xs.index(.0966)][ys.index(load)],8)
+    return table
+
+
 def extract(corner, data):
     digest = hashlib.sha256(data).hexdigest()
     if digest != LIBS[corner][1]:
@@ -37,27 +54,22 @@ def extract(corner, data):
         if fragment not in lib:
             raise ValueError(fragment)
     cells = {}
+    nand = {}
     for chunk in lib.split("\n  cell (sg13cmos5l_")[1:]:
         name = chunk.split(")",1)[0]
+        if name=="nand2_1":
+            # Each input has a separate timing table. Reuse
+            # the same slew/load decoder independently on A and B below.
+            for pin in ('A','B'):
+                pin_chunk=chunk.split(f'related_pin : "{pin}";',1)[1].split('related_pin',1)[0]
+                nand[pin]=decode_grid(pin_chunk)
         if not re.fullmatch(r"(?:buf|inv)_\d+|dlygate\w+",name):
             continue
-        table = {}
-        for arc in ("cell_rise","cell_fall","rise_transition","fall_transition"):
-            body = required(r"\b"+arc+r"\s*\(TIMING_DELAY_7x7ds1\)\s*\{([^}]+)\}",chunk)
-            def grid(axis):
-                return [float(t) for t in required(axis+r'\s*\("([^"]+)"',body).split(",")]
-            xs, ys = grid("index_1"), grid("index_2")
-            rows = re.findall(r'"([\d.+eE, -]+)"',body.split("values",1)[1])
-            vals = [[float(x) for x in row.split(",")] for row in rows]
-            if len(xs)!=len(vals) or any(len(row)!=len(ys) for row in vals):
-                raise ValueError("bad timing grid")
-            for load in ys[:2]:
-                key = f"{load*1000:g}fF"
-                table.setdefault(key,{})[arc] = round(1000*vals[xs.index(.0966)][ys.index(load)],8)
-        cells[name]=table
+        cells[name]=decode_grid(chunk)
     if len(cells)!=13:
         raise ValueError(f"{len(cells)} cells")
-    return dict(url=BASE+file_for(corner),sha256=digest,
+    assert set(nand)=={'A','B'}
+    return dict(nand2_1_ps=nand,url=BASE+file_for(corner),sha256=digest,
                 voltage_V=float(required(r"nom_voltage\s*:\s*([^;]+)",lib)),
                 temperature_C=float(required(r"nom_temperature\s*:\s*([^;]+)",lib)),
                 input_transition_ps=96.6,cells_ps=cells)

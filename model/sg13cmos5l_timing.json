@@ -1,5 +1,35 @@
 {
   "FF": {
+    "nand2_1_ps": {
+      "A": {
+        "1fF": {
+          "cell_rise": 29.6041,
+          "cell_fall": 38.8176,
+          "rise_transition": 25.5494,
+          "fall_transition": 28.3191
+        },
+        "23.4fF": {
+          "cell_rise": 95.4659,
+          "cell_fall": 124.799,
+          "rise_transition": 81.1845,
+          "fall_transition": 109.255
+        }
+      },
+      "B": {
+        "1fF": {
+          "cell_rise": 36.5707,
+          "cell_fall": 41.7835,
+          "rise_transition": 28.38,
+          "fall_transition": 23.4766
+        },
+        "23.4fF": {
+          "cell_rise": 98.4868,
+          "cell_fall": 120.246,
+          "rise_transition": 83.7103,
+          "fall_transition": 105.032
+        }
+      }
+    },
     "url": "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_fast_1p32V_m40C.lib",
     "sha256": "af12d75a72d19648fa690027d29843fbae550aa91f4e40dd3339c7116d6e425d",
     "voltage_V": 1.32,
@@ -191,6 +221,36 @@
     }
   },
   "TT": {
+    "nand2_1_ps": {
+      "A": {
+        "1fF": {
+          "cell_rise": 43.7056,
+          "cell_fall": 52.9312,
+          "rise_transition": 31.7579,
+          "fall_transition": 34.3447
+        },
+        "23.4fF": {
+          "cell_rise": 129.513,
+          "cell_fall": 165.599,
+          "rise_transition": 111.801,
+          "fall_transition": 146.448
+        }
+      },
+      "B": {
+        "1fF": {
+          "cell_rise": 52.2366,
+          "cell_fall": 59.6944,
+          "rise_transition": 34.2951,
+          "fall_transition": 28.0175
+        },
+        "23.4fF": {
+          "cell_rise": 133.473,
+          "cell_fall": 165.06,
+          "rise_transition": 115.369,
+          "fall_transition": 143.81
+        }
+      }
+    },
     "url": "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib",
     "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
     "voltage_V": 1.2,
@@ -382,6 +442,36 @@
     }
   },
   "SS": {
+    "nand2_1_ps": {
+      "A": {
+        "1fF": {
+          "cell_rise": 60.3997,
+          "cell_fall": 73.5214,
+          "rise_transition": 37.7143,
+          "fall_transition": 45.3373
+        },
+        "23.4fF": {
+          "cell_rise": 175.258,
+          "cell_fall": 240.947,
+          "rise_transition": 162.164,
+          "fall_transition": 232.074
+        }
+      },
+      "B": {
+        "1fF": {
+          "cell_rise": 70.0665,
+          "cell_fall": 84.0244,
+          "rise_transition": 40.8862,
+          "fall_transition": 38.3783
+        },
+        "23.4fF": {
+          "cell_rise": 180.67,
+          "cell_fall": 245.988,
+          "rise_transition": 167.502,
+          "fall_transition": 231.532
+        }
+      }
+    },
     "url": "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib",
     "sha256": "3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c",
     "voltage_V": 1.08,
