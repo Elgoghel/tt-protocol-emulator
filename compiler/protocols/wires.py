@@ -85,6 +85,36 @@ class Wire:
         crc=read(self.chip,0,29)+256*read(self.chip,0,30)
         return [v>>8&1 for v in out],crc
 
+    def stretched(self,address,value,nack,slave):
+        """Advance the master only after both SCL drivers have released."""
+        self.start(4,od=True)
+        capture=[]
+        def phase(levels,duration):
+            pads=(levels&7)|((levels&8)<<2)
+            _,sample=self.chip.run([(0,pads,2),(0,pads,duration-2)])
+            assert not unpack(sample&sample>>8)
+            actual=15^unpack(sample)
+            capture.append((actual,duration))
+            return actual
+        phase(15,300)
+        phase(14,300)
+        for byte,ack in [(address*2,0),(value,nack)]:
+            for i,x in enumerate(bits(byte,8,True)+[ack]):
+                high=(14+x if i<8 else 11+4*x)
+                phase(high-2,300)
+                for _ in range(100):
+                    observed=phase(high if slave(i) else high-8,60)
+                    if observed&10==10:
+                        break
+                else:
+                    raise TimeoutError('SCL held low')
+                assert (observed&5==5)==bool(x)
+                phase(high,240)
+        phase(12,300)
+        phase(14,300)
+        phase(15,300)
+        return capture
+
     def drain(self,wave,n=4):
         # Independent release requests for up to four open-drain outputs.
         # Preload the two-stage synchronizers before observing the bus.
@@ -121,18 +151,6 @@ def onewire(data):
         else:
             out.extend([(14,360),(15 if x else 13,3240),(15,600)])
     return out
-
-
-def i2c(address,v,nack,stretch):
-    wave=[(15,300),(14,300)]
-    for byte,ack in [(address*2,0),(v,nack)]:
-        for i,x in enumerate(bits(byte,8,True)+[ack]):
-            high=(14+x if i<8 else 11+4*x)
-            wave.append((high-2,300))
-            if i==4:
-                wave.append((high-8,stretch))
-            wave.append((high,300))
-    return wave+[(12,300),(14,300),(15,300)]
 
 
 def usb(w,data,token):

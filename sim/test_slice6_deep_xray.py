@@ -70,6 +70,10 @@ class Setup:
                     break
             assert self.prefix
             stream=''.join(map(str,EqEngine.replay(1,65535+31)))
+            c.send(packet(0)+csr(0,8,0)+eq(1,65535)+packet(1))
+            legacy=c.run([(0,0,1)]*65535)
+            wire=''.join(str(v>>8&1) for v in legacy)
+            assert wire+wire[:31]==stream
             assert self.prefix[:24] not in stream
             print('legacy 65535 phases hits=0 recovered',self.prefix)
 
