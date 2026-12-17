@@ -1,79 +1,99 @@
-"""Cycle-accurate golden model of one Zero-Fetch Timed Mealy Lane.
+"""Cycle-accurate golden model of one Zero-Fetch Timed Mealy Lane, v3.1.
 
-Specified by the Lead Architect for Slice 1 (2026-12-14).
+Specified by the Lead Architect, 2026-12-14 (v3.1 ISA upgrade).
 
-SRAM: 512 x 32 bits, one word per (state, event).
-Address: ``(state << 3) | event``, state 6 bits, event 3 bits.
+SRAM: 512 x 32 bits, one word per (state, pin_in, event).
+Address: ``(state << 4) | (pin_in << 3) | event``.
+state is 5 bits (0..31), pin_in is 1 bit, event is 3 bits.
 
 Word layout
 -----------
 ===== ============= ==========================================
 Bits  Field         Meaning
 ===== ============= ==========================================
-31:26 next_state    6-bit next state
-25:23 pin_cmd       0 HOLD, 1 DRIVE_0, 2 DRIVE_1, 3 DRIVE_TX_LSB,
-                    4 HI_Z, 5 TOGGLE, 6 DRIVE_CRC, 7 RSVD
+31:27 next_state    5-bit next state
+26    err_flag      sticky error: error_count += 1, err_flag = True
+25:23 pin_cmd       0 HOLD, 1 DRIVE_0, 2 DRIVE_1, 3 DRIVE_TX_BIT,
+                    4 HI_Z, 5 TOGGLE, 6 DRIVE_CRC, 7 OPEN_DRAIN_TX
 22:18 dtc_tap       5-bit fine sub-cycle delay tap (0..31)
 17:6  timer_reload  12-bit countdown reload; 0 = leave timer alone
-5:3   datapath_op   0 NOP, 1 SHIFT_IN_PIN, 2 SHIFT_OUT_DEC,
-                    3 PUSH_RX, 4 POP_TX_LOAD8, 5 LOAD_CNT_8,
-                    6 DEC_CNT, 7 CRC_STEP
+5:3   datapath_op   0 NOP, 1 SHIFT_IN_DEC, 2 SHIFT_OUT_DEC,
+                    3 PUSH_RX, 4 POP_TX_LOAD, 5 LOAD_CNT,
+                    6 SHIFT_IN_PUSH, 7 CRC_STEP
 2:0   event_mask    3-bit active event-mask profile
 ===== ============= ==========================================
 
+Config registers (set at reset)
+-------------------------------
+``cfg_init_state``       start state, default 0
+``cfg_init_mask``        start event mask, default 0
+``cfg_frame_bits``       frame width in bits, default 8
+``cfg_shift_msb_first``  shift direction, default False (LSB first)
+
 Model assumptions
 -----------------
-These are my reading of underspecified parts of the brief. They are flagged in
-the Slice 1 handoff, not decided by me.
-
-A1 ``event_mask``. The field is 3 bits and the brief gives no profiles, so I
-   use it as an event-class mask: bit 0 = timer, bit 1 = pin edges, bit 2 =
-   auxiliary. timer = {TIMER_EXPIRED, TIMER_LAST_BIT}; pin = {PIN_RISE,
-   PIN_FALL}; aux = {FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC}. The mask is a
-   register: the word fetched in cycle N supplies the mask active in cycle
-   N+1. Reset mask is 0, so the first fetch is always ``(reset_state, NONE)``.
-   Every table must define that entry, and it must enable at least one class.
-   Event priority, highest first: PIN_FALL, PIN_RISE, TIMER_LAST_BIT,
+A1 ``event_mask`` is unchanged from v3.0: bit 0 = timer, bit 1 = pin edges,
+   bit 2 = auxiliary. timer = {TIMER_EXPIRED, TIMER_LAST_BIT}; pin =
+   {PIN_RISE, PIN_FALL}; aux = {FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC}.
+   Priority, highest first: PIN_FALL, PIN_RISE, TIMER_LAST_BIT,
    TIMER_EXPIRED, FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC, NONE.
-   Edge events preempt timers when the pin class is enabled. Masking the pin
-   class is how a table gives the timer priority. This follows the brief note
-   "so edge triggers don't preempt timers when masked".
+   Edges preempt timers when the pin class is enabled.
 
-A2 Timer. The 12-bit countdown decrements at the start of each cycle, then
-   events are evaluated. A reload at the edge of cycle N is visible in cycle
-   N+1 and expires exactly ``timer_reload`` cycles later. Reload wins over
-   decrement. A reload of 0 leaves the current value unchanged.
+A2 Timer semantics are unchanged: the 12-bit countdown decrements at the
+   start of each cycle; a reload at the edge of cycle N expires exactly
+   ``timer_reload`` cycles later; reload wins over decrement.
 
-A3 DTC tap. The tap is recorded in the output transition log as
-   ``(cycle, dtc_tap, pin_val)``, exactly as the brief asks. It is NOT applied
-   as a sub-cycle offset to the peer lane. This model is cycle-accurate. Real
-   DTC timing needs an analog or sub-cycle model in a later slice.
+A3 DTC tap is recorded in the transition log as ``(cycle, dtc_tap, pin_val)``
+   but not applied as a sub-cycle offset. This is a cycle model.
 
-A4 Framing check. A ``(state, event)`` table cannot branch on the level of the
-   input pin at a timer deadline, because the event encodes edges, not level.
-   The model cannot detect an invalid UART stop bit from the table alone. It
-   counts entries into table-declared error states as ``framing_errors``. The
-   Slice 1 test also runs an independent wire-level stop-bit checker. A spec
-   decision is needed if table-level stop-bit detection is required.
-   The same limit rules out a false-start check: a rise 1.0 bit period after
-   the falling edge is normal when data bit 0 is 1, so a table that treats any
-   WAIT-phase rise as an error rejects valid bytes. The UART RX table does not
-   attempt this check.
+A4 Level checks are now expressible: ``pin_in`` is part of the SRAM address.
+   The UART RX stop-bit check uses it. A false-start check still cannot use
+   the level at an earlier deadline; the UART RX does not attempt one.
 
-A5 High-Z. ``HI_Z`` sets ``pin_level`` to ``None``. A peer lane that receives
-   ``None`` sees a 1 (pull-up) and increments ``floating_inputs``.
+A5 High-Z. ``HI_Z`` sets ``pin_level = None``. A peer that receives ``None``
+   sees pull-up 1 and increments ``floating_inputs``. ``idle_pin=None`` is
+   allowed for open-drain lanes.
 
-A6 CRC_STEP. CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over the bit driven
-   by the same word (0 when high-Z). ``DRIVE_CRC`` drives ``crc[15]``.
-   Provisional: the brief defines neither the polynomial nor the direction.
-   No Slice 1 table uses these commands.
+A6 CRC_STEP is CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, MSB-first, no
+   reflection, no final XOR) over the driven pin. No v3.1 protocol table uses
+   it; a known-vector unit test checks "123456789" -> 0x29B1.
 
-A7 Reset pin. Both Slice 1 lanes start at UART mark (1). ``idle_pin`` is a
-   constructor argument. ``HOLD`` keeps the current value.
+A7 Reset pin is ``idle_pin`` (default 1), and the edge detector seeds from
+   that same level. A 0 reset level therefore does not produce a false
+   PIN_FALL on the first 0 input. HOLD keeps the current value.
 
-A8 PUSH_RX. Pushes ``(shreg >> 24) & 0xFF``. ``SHIFT_IN_PIN`` shifts right and
-   inserts the pin at bit 31. After 8 LSB-first samples the data byte is in
-   bits [31:24], with bit 0 at bit 24, so the extraction is correct.
+A8 Datapath. There are two shift registers: ``tx_shreg`` for POP_TX_LOAD,
+   DRIVE_TX_BIT, OPEN_DRAIN_TX and SHIFT_OUT_DEC; ``rx_shreg`` for
+   SHIFT_IN_DEC, SHIFT_IN_PUSH and PUSH_RX. A single register cannot carry
+   full-duplex SPI: the lane's own TX shifts would destroy the received bits.
+   The v3.1 brief says "shift register" without a count; this split is an
+   extension and is flagged for approval.
+   - ``SHIFT_IN_DEC`` shifts the pin bit into rx_shreg and decrements bit_cnt
+     if > 0.
+   - ``SHIFT_OUT_DEC`` shifts tx_shreg out and decrements bit_cnt if > 0.
+   - ``PUSH_RX`` pushes the completed rx_shreg frame (no guard bit).
+   - ``POP_TX_LOAD`` pops the TX FIFO into tx_shreg. It does NOT change
+     bit_cnt; call ``LOAD_CNT`` when a count is needed.
+   - ``LOAD_CNT`` sets bit_cnt = cfg_frame_bits.
+   - ``SHIFT_IN_PUSH`` shifts the pin bit into rx_shreg and pushes the
+     cfg_frame_bits bits immediately *under* that new guard bit. At the UART
+     stop centre this pushes the 8 data bits and leaves the stop bit as the
+     guard.
+   - Frame extraction: LSB first keeps the frame at the top of the 32-bit
+     register; MSB first keeps it at the bottom. SHIFT_IN_PUSH needs one spare
+     guard bit, so cfg_frame_bits is 1..31.
+
+A9 Hardware NONE hold: when event == NONE the SRAM is not read. State,
+   pin_out and event_mask are held; the timer still decrements. There is no
+   mandatory (state, NONE) entry any more.
+
+A10 ``cfg_init_mask = 0`` means no event class is enabled, so the lane holds
+   forever until the host sets a mask. Tests pass the mask at construction.
+   A fetch of an unprogrammed (state, pin, event) returns word 0, which also
+   sets mask 0; tables must cover reachable combinations.
+
+A11 ``OPEN_DRAIN_TX`` maps the current TX bit to 0 -> drive 0, 1 -> HI_Z, so
+   an external pull-up resolves the released state to 1.
 """
 
 from collections import deque
@@ -98,45 +118,45 @@ EVENTS = {
     "GLITCH_OR_SKEW": E_GLITCH_OR_SKEW,
     "EXT_SYNC": E_EXT_SYNC,
 }
-EVENT_NAMES_BY_CODE = {v: k for k, v in EVENTS.items()}
+EVENT_NAMES_BY_CODE = {value: name for name, value in EVENTS.items()}
 
 PIN_HOLD = 0
 PIN_DRIVE_0 = 1
 PIN_DRIVE_1 = 2
-PIN_DRIVE_TX_LSB = 3
+PIN_DRIVE_TX_BIT = 3
 PIN_HI_Z = 4
 PIN_TOGGLE = 5
 PIN_DRIVE_CRC = 6
-PIN_RSVD = 7
+PIN_OPEN_DRAIN_TX = 7
 
 PIN_CMDS = {
     "HOLD": PIN_HOLD,
     "DRIVE_0": PIN_DRIVE_0,
     "DRIVE_1": PIN_DRIVE_1,
-    "DRIVE_TX_LSB": PIN_DRIVE_TX_LSB,
+    "DRIVE_TX_BIT": PIN_DRIVE_TX_BIT,
     "HI_Z": PIN_HI_Z,
     "TOGGLE": PIN_TOGGLE,
     "DRIVE_CRC": PIN_DRIVE_CRC,
-    "RSVD": PIN_RSVD,
+    "OPEN_DRAIN_TX": PIN_OPEN_DRAIN_TX,
 }
 
 OP_NOP = 0
-OP_SHIFT_IN_PIN = 1
+OP_SHIFT_IN_DEC = 1
 OP_SHIFT_OUT_DEC = 2
 OP_PUSH_RX = 3
-OP_POP_TX_LOAD8 = 4
-OP_LOAD_CNT_8 = 5
-OP_DEC_CNT = 6
+OP_POP_TX_LOAD = 4
+OP_LOAD_CNT = 5
+OP_SHIFT_IN_PUSH = 6
 OP_CRC_STEP = 7
 
 DATAPATH_OPS = {
     "NOP": OP_NOP,
-    "SHIFT_IN_PIN": OP_SHIFT_IN_PIN,
+    "SHIFT_IN_DEC": OP_SHIFT_IN_DEC,
     "SHIFT_OUT_DEC": OP_SHIFT_OUT_DEC,
     "PUSH_RX": OP_PUSH_RX,
-    "POP_TX_LOAD8": OP_POP_TX_LOAD8,
-    "LOAD_CNT_8": OP_LOAD_CNT_8,
-    "DEC_CNT": OP_DEC_CNT,
+    "POP_TX_LOAD": OP_POP_TX_LOAD,
+    "LOAD_CNT": OP_LOAD_CNT,
+    "SHIFT_IN_PUSH": OP_SHIFT_IN_PUSH,
     "CRC_STEP": OP_CRC_STEP,
 }
 
@@ -146,20 +166,22 @@ M_AUX = 0b100
 
 EVENT_MASKS = {"NONE": 0, "TIMER": M_TIMER, "PIN": M_PIN, "AUX": M_AUX}
 
-STATE_COUNT = 64
+STATE_COUNT = 32
 SRAM_DEPTH = 512
 TIMER_MAX = 0xFFF
+FRAME_BITS_MAX = 31
 
 
 def pack_word(
     next_state,
+    err_flag=False,
     pin_cmd=PIN_HOLD,
     dtc_tap=0,
     timer_reload=0,
     datapath_op=OP_NOP,
     event_mask=0,
 ):
-    """Pack one 32-bit SRAM word. Raises ValueError on an out-of-range field."""
+    """Pack one 32-bit SRAM word. Raises ValueError on a bad field."""
     if not 0 <= next_state < STATE_COUNT:
         raise ValueError(f"next_state out of range: {next_state}")
     if not 0 <= pin_cmd <= 7:
@@ -173,7 +195,8 @@ def pack_word(
     if not 0 <= event_mask <= 7:
         raise ValueError(f"event_mask out of range: {event_mask}")
     return (
-        (next_state << 26)
+        (next_state << 27)
+        | ((1 if err_flag else 0) << 26)
         | (pin_cmd << 23)
         | (dtc_tap << 18)
         | (timer_reload << 6)
@@ -183,9 +206,10 @@ def pack_word(
 
 
 def unpack_word(word):
-    """Return ``(next_state, pin_cmd, dtc_tap, timer_reload, op, event_mask)``."""
+    """Return (next_state, err_flag, pin_cmd, dtc_tap, timer_reload, op, mask)."""
     return (
-        (word >> 26) & 0x3F,
+        (word >> 27) & 0x1F,
+        (word >> 26) & 0x1,
         (word >> 23) & 0x7,
         (word >> 18) & 0x1F,
         (word >> 6) & 0xFFF,
@@ -195,13 +219,13 @@ def unpack_word(word):
 
 
 class Lane:
-    """One Zero-Fetch Timed Mealy Lane.
+    """One Zero-Fetch Timed Mealy Lane, v3.1.
 
-    Each call to :meth:`step` is one clock cycle. Inputs are read at the start
-    of the cycle; all state updates land on the clock edge at the end.
+    Each :meth:`step` is one clock cycle. Inputs are read at the start of the
+    cycle; state, pin, datapath and mask updates land on the clock edge.
 
-    ``framing_errors`` counts entries into states listed in ``error_states``.
-    It is table-driven; see assumption A4.
+    ``error_count`` counts executed words with err_flag=1. ``err_flag`` is
+    sticky until the lane is reset.
     """
 
     __slots__ = (
@@ -209,7 +233,8 @@ class Lane:
         "state",
         "timer",
         "bit_cnt",
-        "shreg",
+        "tx_shreg",
+        "rx_shreg",
         "crc",
         "mask",
         "pin_level",
@@ -218,42 +243,66 @@ class Lane:
         "rx_fifo",
         "transitions",
         "state_visits",
-        "error_states",
-        "framing_errors",
-        "reserved_pin_cmds",
+        "error_count",
+        "err_flag",
         "tx_underflows",
         "floating_inputs",
+        "cfg_init_state",
+        "cfg_init_mask",
+        "cfg_frame_bits",
+        "cfg_shift_msb_first",
         "idle_pin",
         "_last_in",
         "_glitch",
         "_ext_sync",
     )
 
-    def __init__(self, sram, reset_state=0, idle_pin=1, error_states=()):
+    def __init__(
+        self,
+        sram,
+        cfg_init_state=0,
+        cfg_init_mask=0,
+        cfg_frame_bits=8,
+        cfg_shift_msb_first=False,
+        idle_pin=1,
+    ):
         if len(sram) != SRAM_DEPTH:
             raise ValueError(f"SRAM must have {SRAM_DEPTH} words, got {len(sram)}")
-        if not 0 <= reset_state < STATE_COUNT:
-            raise ValueError(f"reset_state out of range: {reset_state}")
+        if not 0 <= cfg_init_state < STATE_COUNT:
+            raise ValueError(f"cfg_init_state out of range: {cfg_init_state}")
+        if not 0 <= cfg_init_mask <= 7:
+            raise ValueError(f"cfg_init_mask out of range: {cfg_init_mask}")
+        if not 1 <= cfg_frame_bits <= FRAME_BITS_MAX:
+            raise ValueError(
+                f"cfg_frame_bits out of range 1..{FRAME_BITS_MAX}: {cfg_frame_bits}"
+            )
         self.sram = list(sram)
-        self.state = reset_state
+        self.state = cfg_init_state
         self.timer = 0
         self.bit_cnt = 0
-        self.shreg = 0
+        self.tx_shreg = 0
+        self.rx_shreg = 0
         self.crc = 0xFFFF
-        self.mask = 0
-        self.pin_level = 1 if idle_pin is None else (1 if idle_pin else 0)
+        self.mask = cfg_init_mask
+        if idle_pin is None:
+            self.pin_level = None
+        else:
+            self.pin_level = 1 if idle_pin else 0
         self.cycle = 0
         self.tx_fifo = deque()
         self.rx_fifo = deque()
         self.transitions = []
         self.state_visits = [0] * STATE_COUNT
-        self.error_states = frozenset(error_states)
-        self.framing_errors = 0
-        self.reserved_pin_cmds = 0
+        self.error_count = 0
+        self.err_flag = False
         self.tx_underflows = 0
         self.floating_inputs = 0
+        self.cfg_init_state = cfg_init_state
+        self.cfg_init_mask = cfg_init_mask
+        self.cfg_frame_bits = cfg_frame_bits
+        self.cfg_shift_msb_first = bool(cfg_shift_msb_first)
         self.idle_pin = self.pin_level
-        self._last_in = 1
+        self._last_in = 1 if self.pin_level is None else self.pin_level
         self._glitch = False
         self._ext_sync = False
 
@@ -263,6 +312,39 @@ class Lane:
 
     def inject_ext_sync(self, on=True):
         self._ext_sync = bool(on)
+
+    # ------------------------------------------------------------ datapath
+    def _frame_mask(self):
+        return (1 << self.cfg_frame_bits) - 1
+
+    def _tx_bit(self):
+        if self.cfg_shift_msb_first:
+            return (self.tx_shreg >> (self.cfg_frame_bits - 1)) & 1
+        return self.tx_shreg & 1
+
+    def _shift_in(self, bit):
+        if self.cfg_shift_msb_first:
+            self.rx_shreg = ((self.rx_shreg << 1) | bit) & 0xFFFFFFFF
+        else:
+            self.rx_shreg = ((self.rx_shreg >> 1) | (bit << 31)) & 0xFFFFFFFF
+
+    def _shift_out(self):
+        if self.cfg_shift_msb_first:
+            self.tx_shreg = (self.tx_shreg << 1) & 0xFFFFFFFF
+        else:
+            self.tx_shreg = (self.tx_shreg >> 1) & 0xFFFFFFFF
+
+    def _extract_frame(self):
+        mask = self._frame_mask()
+        if self.cfg_shift_msb_first:
+            return self.rx_shreg & mask
+        return (self.rx_shreg >> (32 - self.cfg_frame_bits)) & mask
+
+    def _extract_guarded_frame(self):
+        mask = self._frame_mask()
+        if self.cfg_shift_msb_first:
+            return (self.rx_shreg >> 1) & mask
+        return (self.rx_shreg >> (31 - self.cfg_frame_bits)) & mask
 
     # ------------------------------------------------------------ one cycle
     def step(self, pin_in):
@@ -306,13 +388,25 @@ class Lane:
 
         self.state_visits[self.state] += 1
 
-        word = self.sram[(self.state << 3) | event]
-        next_state = (word >> 26) & 0x3F
+        if event == E_NONE:
+            # Hardware hold: no SRAM read; timer has already decremented.
+            self._glitch = False
+            self._ext_sync = False
+            self.cycle = cycle + 1
+            return self.pin_level
+
+        word = self.sram[(self.state << 4) | (pin_in << 3) | event]
+        next_state = (word >> 27) & 0x1F
+        err_flag = (word >> 26) & 1
         pin_cmd = (word >> 23) & 0x7
         tap = (word >> 18) & 0x1F
         reload = (word >> 6) & 0xFFF
         op = (word >> 3) & 0x7
         next_mask = word & 0x7
+
+        if err_flag:
+            self.error_count += 1
+            self.err_flag = True
 
         # Pin command uses pre-edge datapath state (all updates are parallel).
         old_pin = self.pin_level
@@ -320,17 +414,16 @@ class Lane:
             new_pin = 0
         elif pin_cmd == PIN_DRIVE_1:
             new_pin = 1
-        elif pin_cmd == PIN_DRIVE_TX_LSB:
-            new_pin = self.shreg & 1
+        elif pin_cmd == PIN_DRIVE_TX_BIT:
+            new_pin = self._tx_bit()
         elif pin_cmd == PIN_HI_Z:
             new_pin = None
         elif pin_cmd == PIN_TOGGLE:
-            new_pin = 0 if old_pin else 1
+            new_pin = 0 if old_pin == 1 else 1
         elif pin_cmd == PIN_DRIVE_CRC:
             new_pin = (self.crc >> 15) & 1
-        elif pin_cmd == PIN_RSVD:
-            new_pin = old_pin
-            self.reserved_pin_cmds += 1
+        elif pin_cmd == PIN_OPEN_DRAIN_TX:
+            new_pin = 0 if self._tx_bit() == 0 else None
         else:
             new_pin = old_pin
 
@@ -338,30 +431,30 @@ class Lane:
             self.transitions.append((cycle, tap, new_pin))
 
         # Datapath, also from pre-edge values.
-        shreg = self.shreg
-        if op == OP_SHIFT_IN_PIN:
-            shreg = ((shreg >> 1) | (pin_in << 31)) & 0xFFFFFFFF
+        if op == OP_SHIFT_IN_DEC:
+            self._shift_in(pin_in)
+            if self.bit_cnt:
+                self.bit_cnt -= 1
         elif op == OP_SHIFT_OUT_DEC:
-            shreg = (shreg >> 1) & 0xFFFFFFFF
+            self._shift_out()
             if self.bit_cnt:
                 self.bit_cnt -= 1
         elif op == OP_PUSH_RX:
-            self.rx_fifo.append((shreg >> 24) & 0xFF)
-        elif op == OP_POP_TX_LOAD8:
+            self.rx_fifo.append(self._extract_frame())
+        elif op == OP_POP_TX_LOAD:
             if self.tx_fifo:
-                shreg = self.tx_fifo.popleft() & 0xFF
-                self.bit_cnt = 8
+                self.tx_shreg = self.tx_fifo.popleft() & 0xFFFFFFFF
             else:
                 self.tx_underflows += 1
-        elif op == OP_LOAD_CNT_8:
-            self.bit_cnt = 8
-        elif op == OP_DEC_CNT:
-            if self.bit_cnt:
-                self.bit_cnt -= 1
+        elif op == OP_LOAD_CNT:
+            self.bit_cnt = self.cfg_frame_bits
+        elif op == OP_SHIFT_IN_PUSH:
+            self._shift_in(pin_in)
+            self.rx_fifo.append(self._extract_guarded_frame())
         elif op == OP_CRC_STEP:
             bit = 0 if new_pin is None else new_pin
-            self.crc = ((self.crc << 1) ^ (0x1021 if bit else 0)) & 0xFFFF
-        self.shreg = shreg
+            mix = ((self.crc >> 15) ^ bit) & 1
+            self.crc = (((self.crc << 1) & 0xFFFF) ^ (0x1021 if mix else 0))
 
         if reload:
             self.timer = reload
@@ -373,9 +466,6 @@ class Lane:
         self._ext_sync = False
         self.cycle = cycle + 1
 
-        if next_state in self.error_states:
-            self.framing_errors += 1
-
         return self.pin_level
 
     # ------------------------------------------------------------ helpers
@@ -385,5 +475,6 @@ class Lane:
     def __repr__(self):
         return (
             f"Lane(state={self.state}, timer={self.timer}, bit_cnt={self.bit_cnt}, "
-            f"mask={self.mask:#05b}, pin={self.pin_level}, cycle={self.cycle})"
+            f"mask={self.mask:#05b}, pin={self.pin_level}, cycle={self.cycle}, "
+            f"errors={self.error_count})"
         )

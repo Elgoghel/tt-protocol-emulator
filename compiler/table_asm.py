@@ -1,17 +1,32 @@
-"""DSL/assembler for Zero-Fetch Timed Mealy Lane SRAM tables.
+"""DSL/assembler for Zero-Fetch Timed Mealy Lane SRAM tables, v3.1.
 
-A table is 512 words of 32 bits. The word is fetched at
-``(state << 3) | event``. Layout and constants come from
+Address: ``(state << 4) | (pin_in << 3) | event``.
+32 states x 2 pin levels x 8 events = 512 words of 32 bits.
+Word packing and all op/event/pin codes come from
 :mod:`model.transducer_sim`, so the assembler and the simulator cannot drift.
 
-Rules are keyed by ``(state, event)``. Duplicate keys are rejected, even when
-the actions are identical, so every SRAM entry has exactly one source line.
+Rules are keyed by ``(state, pin_in, event)``. ``pin_in=None`` is a wildcard
+and expands to both pin levels. A duplicate or a wildcard overlap is rejected,
+so every SRAM entry has exactly one source rule.
 
-Two complete 8N1 UART tables are built here:
-``build_uart_tx_table`` and ``build_uart_rx_table``.
+There is no mandatory ``(state, NONE)`` rule: hardware NONE holds state, pin
+and mask without reading the SRAM (model A9). Tables therefore describe only
+event-driven actions.
 
-State assignment is first-seen order, with ``IDLE`` reserved as state 0. State
-names are debug labels; the hardware only sees the 6-bit number.
+State IDs are assigned first-seen, 0..31. Names are debug labels.
+
+Builders
+--------
+- ``build_uart_tx_table``: 8N1 UART transmit, LSB first.
+- ``build_uart_rx_table``: 8N1 UART receive with a hardware stop-bit check
+  (``pin_in`` is in the SRAM address).
+- ``build_spi_mode0_table``: SPI Mode 0, MSB first, full duplex, EXT_SYNC
+  frame start. The 8 sample phases and 7 drive phases are unrolled because a
+  full-duplex bit needs both SHIFT_IN_DEC and SHIFT_OUT_DEC, and both decrement
+  bit_cnt; a per-bit counter would double-count.
+- ``build_open_drain_tx_table``: LSB-first open-drain byte with a start pulse
+  and an ACK window that branches on ``pin_in``.
+- ``build_open_drain_rx_table``: open-drain receive, optional ACK pull-low.
 """
 
 from __future__ import annotations
@@ -24,7 +39,6 @@ from model.transducer_sim import (
     EVENT_MASKS,
     EVENT_NAMES_BY_CODE,
     PIN_CMDS,
-    PIN_RSVD,
     STATE_COUNT,
     TIMER_MAX,
     pack_word,
@@ -41,8 +55,10 @@ class CompileError(ValueError):
 class Rule:
     index: int
     state: int
+    pin_in: int
     event: int
     next_state: int
+    err_flag: bool
     pin_cmd: int
     dtc_tap: int
     timer_reload: int
@@ -63,6 +79,14 @@ def _lookup(table, value, what):
     if key not in table:
         raise CompileError(f"unknown {what} {value!r}; known: {', '.join(table)}")
     return table[key]
+
+
+def _pin_levels(value):
+    if value is None:
+        return (0, 1)
+    if isinstance(value, bool) or not isinstance(value, int) or value not in (0, 1):
+        raise CompileError(f"pin_in must be None, 0 or 1: {value!r}")
+    return (value,)
 
 
 def _mask(value):
@@ -97,14 +121,12 @@ def _mask(value):
 
 
 class Table:
-    """Collect frozen rules, then compile them into 512 SRAM words."""
+    """Collect rules, then compile them into 512 SRAM words."""
 
-    def __init__(self, name, reset_state="IDLE"):
+    def __init__(self, name):
         self.name = name
         self.state_ids = {}
         self.state_names = {}
-        self.reset_state_id = self._sid(reset_state)
-        self.error_state_ids = set()
         self.words = None
         self.defined_entries = 0
         self._rules = []
@@ -116,7 +138,9 @@ class Table:
             raise CompileError("state must be a name or integer, not bool")
         if isinstance(value, int):
             if not 0 <= value < STATE_COUNT:
-                raise CompileError(f"state id out of range 0..63: {value}")
+                raise CompileError(
+                    f"state id out of range 0..{STATE_COUNT - 1}: {value}"
+                )
             if value not in self.state_names:
                 self.state_names[value] = str(value)
                 self.state_ids[str(value)] = value
@@ -133,17 +157,14 @@ class Table:
         self.state_names[free] = name
         return free
 
-    def mark_error_state(self, state):
-        """Count entries into this state as framing errors (see model A4)."""
-        self.error_state_ids.add(self._sid(state))
-        return self
-
     # ------------------------------------------------------------ rules
     def add_rule(
         self,
         state,
         event,
         next_state,
+        pin_in=None,
+        err_flag=False,
         pin_cmd="HOLD",
         dtc_tap=0,
         timer_reload=0,
@@ -152,81 +173,66 @@ class Table:
     ):
         sid = self._sid(state)
         eid = _lookup(EVENTS, event, "event")
+        levels = _pin_levels(pin_in)
+
+        # Check every expanded key before adding any of them, so a rejected
+        # wildcard leaves the table unchanged.
+        for level in levels:
+            key = (sid, level, eid)
+            if key in self._by_key:
+                prev = self._by_key[key]
+                raise CompileError(
+                    f"{self.name}: duplicate rule for "
+                    f"({self.state_names[sid]}, pin={level}, "
+                    f"{EVENT_NAMES_BY_CODE[eid]}): "
+                    f"rule #{prev.index} and rule #{len(self._rules)}"
+                )
+
         nid = self._sid(next_state)
-        pin = _lookup(PIN_CMDS, pin_cmd, "pin command")
-        if pin == PIN_RSVD:
-            raise CompileError(f"{self.name}: pin command RSVD is reserved")
-        if not 0 <= int(dtc_tap) <= 31:
-            raise CompileError(f"{self.name}: dtc_tap out of range 0..31: {dtc_tap}")
-        if not 0 <= int(timer_reload) <= TIMER_MAX:
+        pin_code = _lookup(PIN_CMDS, pin_cmd, "pin command")
+        try:
+            tap = int(dtc_tap)
+            reload = int(timer_reload)
+        except (TypeError, ValueError) as exc:
             raise CompileError(
-                f"{self.name}: timer_reload out of range 0..{TIMER_MAX}: {timer_reload}"
+                f"{self.name}: dtc_tap and timer_reload must be integers"
+            ) from exc
+        if not 0 <= tap <= 31:
+            raise CompileError(f"{self.name}: dtc_tap out of range 0..31: {dtc_tap}")
+        if not 0 <= reload <= TIMER_MAX:
+            raise CompileError(
+                f"{self.name}: timer_reload out of range 0..{TIMER_MAX}: "
+                f"{timer_reload}"
             )
         opid = _lookup(DATAPATH_OPS, op, "datapath op")
         mmask = _mask(mask)
+        flag = bool(err_flag)
 
-        key = (sid, eid)
-        if key in self._by_key:
-            prev = self._by_key[key]
-            raise CompileError(
-                f"{self.name}: duplicate rule for "
-                f"({self.state_names[sid]}, {EVENT_NAMES_BY_CODE[eid]}): "
-                f"rule #{prev.index} and rule #{len(self._rules)}"
+        for level in levels:
+            rule = Rule(
+                index=len(self._rules),
+                state=sid,
+                pin_in=level,
+                event=eid,
+                next_state=nid,
+                err_flag=flag,
+                pin_cmd=pin_code,
+                dtc_tap=tap,
+                timer_reload=reload,
+                datapath_op=opid,
+                event_mask=mmask,
             )
-
-        rule = Rule(
-            index=len(self._rules),
-            state=sid,
-            event=eid,
-            next_state=nid,
-            pin_cmd=pin,
-            dtc_tap=int(dtc_tap),
-            timer_reload=int(timer_reload),
-            datapath_op=opid,
-            event_mask=mmask,
-        )
-        self._by_key[key] = rule
-        self._rules.append(rule)
+            self._by_key[(sid, level, eid)] = rule
+            self._rules.append(rule)
         return self
 
     # ------------------------------------------------------------ compile
     def compile(self):
-        key = (self.reset_state_id, EVENTS["NONE"])
-        reset_rule = self._by_key.get(key)
-        if reset_rule is None:
-            raise CompileError(
-                f"{self.name}: missing reset entry "
-                f"({self.state_names[self.reset_state_id]}, NONE); "
-                "the lane fetches it with mask 0 on the first cycle"
-            )
-        if reset_rule.event_mask == 0:
-            raise CompileError(
-                f"{self.name}: reset entry "
-                f"({self.state_names[self.reset_state_id]}, NONE) has mask 0; "
-                "it could never leave event NONE"
-            )
-
-        # A state with no NONE entry falls through to the default word 0 on
-        # the first quiet cycle, which jumps to state 0 and drops the mask.
-        # Every reachable state must therefore name its hold path explicitly.
-        reachable = {self.reset_state_id}
-        reachable.update(rule.next_state for rule in self._rules)
-        missing = sorted(
-            sid
-            for sid in reachable
-            if (sid, EVENTS["NONE"]) not in self._by_key
-        )
-        if missing:
-            names = ", ".join(self.state_names[sid] for sid in missing)
-            raise CompileError(
-                f"{self.name}: state(s) with no NONE entry: {names}; "
-                "every reachable state needs an explicit hold path"
-            )
-
         words = [0] * SRAM_DEPTH
         for rule in self._rules:
-            words[(rule.state << 3) | rule.event] = pack_word(
+            words[(rule.state << 4) | (rule.pin_in << 3) | rule.event] = pack_word(
                 next_state=rule.next_state,
+                err_flag=rule.err_flag,
                 pin_cmd=rule.pin_cmd,
                 dtc_tap=rule.dtc_tap,
                 timer_reload=rule.timer_reload,
@@ -238,119 +244,216 @@ class Table:
         return self
 
 
-# ---------------------------------------------------------------- UART 8N1
+# ---------------------------------------------------------------- builders
 def _check_bit_cycles(bit_cycles, minimum, maximum):
     if isinstance(bit_cycles, bool) or not isinstance(bit_cycles, int):
         raise CompileError(f"bit_cycles must be an int: {bit_cycles!r}")
     if not minimum <= bit_cycles <= maximum:
-        raise CompileError(
-            f"bit_cycles out of range {minimum}..{maximum}: {bit_cycles}"
-        )
+        raise CompileError(f"bit_cycles out of range {minimum}..{maximum}: {bit_cycles}")
 
 
 def build_uart_tx_table(bit_cycles):
-    """8N1 UART transmitter: idle high, start 0, 8 data bits LSB first, stop 1.
+    """8N1 UART transmitter, LSB first: start 0, 8 data, stop 1.
 
-    States: IDLE, START, DATA, STOP (4 of 64).
-    ``bit_cycles`` is one bit period in clock cycles, 2..4095.
+    States: IDLE, LOAD, START, DATA, STOP. The extra LOAD cycle separates
+    POP_TX_LOAD from LOAD_CNT so each word carries one datapath op.
     """
     _check_bit_cycles(bit_cycles, 2, TIMER_MAX)
     table = Table("uart_tx")
     table.add_rule(
-        "IDLE", "NONE", "IDLE", pin_cmd="HOLD", op="NOP", mask="AUX"
+        "IDLE", "FIFO_TX_READY", "LOAD", op="POP_TX_LOAD", mask="TIMER"
     )
     table.add_rule(
-        "IDLE", "FIFO_TX_READY", "START",
-        pin_cmd="DRIVE_0", timer_reload=bit_cycles,
-        op="POP_TX_LOAD8", mask="TIMER",
+        "LOAD", "TIMER_LAST_BIT", "START",
+        pin_cmd="DRIVE_0", op="LOAD_CNT", timer_reload=bit_cycles,
+        mask="TIMER",
     )
-    table.add_rule("START", "NONE", "START", pin_cmd="HOLD", mask="TIMER")
     table.add_rule(
         "START", "TIMER_EXPIRED", "DATA",
-        pin_cmd="DRIVE_TX_LSB", timer_reload=bit_cycles,
-        op="SHIFT_OUT_DEC", mask="TIMER",
+        pin_cmd="DRIVE_TX_BIT", op="SHIFT_OUT_DEC", timer_reload=bit_cycles,
+        mask="TIMER",
     )
-    table.add_rule("DATA", "NONE", "DATA", pin_cmd="HOLD", mask="TIMER")
     table.add_rule(
         "DATA", "TIMER_EXPIRED", "DATA",
-        pin_cmd="DRIVE_TX_LSB", timer_reload=bit_cycles,
-        op="SHIFT_OUT_DEC", mask="TIMER",
+        pin_cmd="DRIVE_TX_BIT", op="SHIFT_OUT_DEC", timer_reload=bit_cycles,
+        mask="TIMER",
     )
     table.add_rule(
         "DATA", "TIMER_LAST_BIT", "STOP",
-        pin_cmd="DRIVE_1", timer_reload=bit_cycles,
-        op="NOP", mask="TIMER",
+        pin_cmd="DRIVE_1", timer_reload=bit_cycles, mask="TIMER",
     )
-    table.add_rule("STOP", "NONE", "STOP", pin_cmd="HOLD", mask="TIMER")
     table.add_rule(
-        "STOP", "TIMER_LAST_BIT", "IDLE",
-        pin_cmd="HOLD", timer_reload=0,
-        op="NOP", mask="AUX",
+        "STOP", "TIMER_LAST_BIT", "IDLE", pin_cmd="HOLD", mask="AUX"
     )
     return table.compile()
 
 
 def build_uart_rx_table(bit_cycles):
-    """8N1 UART receiver, LSB-first, one state per data bit.
+    """8N1 UART receiver, LSB first, with a hardware stop-bit check.
 
-    IDLE waits for the falling edge. WAIT_START waits 1.5 bit periods and
-    samples data bit 0 at mid-bit. D0..D6 each sample the next bit one period
-    later (D6 samples bit 7). D7 waits one more period and pushes the byte at
-    the stop-bit centre, then returns to IDLE.
-
-    No false-start check is attempted. A rise during WAIT_START is not an
-    error: data bit 0 may legitimately rise at 1.0 bit periods. The 3-bit
-    event set has no pin-level event, so a level test at a deadline is not
-    expressible. The Slice 1 test checks framing with an independent
-    wire-level decoder instead.
-
-    Why the data bits are unrolled instead of using bit_cnt: one word carries
-    one datapath op, and the WAIT_START expiry must both shift bit 0 in
-    (SHIFT_IN_PIN) and move the bit count (DEC_CNT). Two ops in one cycle are
-    not expressible, so D0..D7 name the eight samples in states. The TX table
-    needs only SHIFT_OUT_DEC, which shifts and decrements, so it reuses DATA.
-
-    ``bit_cycles`` is one bit period in clock cycles, 4..2730 (the receiver
-    needs 1.5 * bit_cycles to fit in the 12-bit timer; 4 is the sampling
-    margin limit).
+    IDLE waits for the falling edge, WAIT samples bit 0 at 1.5 bit periods,
+    DATA samples bits 1..7 one period apart. At the stop centre bit_cnt is 0,
+    so TIMER_LAST_BIT fires: pin_in=1 pushes the frame with SHIFT_IN_PUSH and
+    pin_in=0 sets err_flag and drops the frame. The 8 data bits live under the
+    stop bit, and the guarded push excludes it. A rise at IDLE after a bad
+    stop holds IDLE and keeps the PIN mask.
     """
     _check_bit_cycles(bit_cycles, 4, 2730)
     first_sample = (3 * bit_cycles) // 2
     table = Table("uart_rx")
-    table.add_rule("IDLE", "NONE", "IDLE", pin_cmd="HOLD", mask="PIN")
     table.add_rule(
-        "IDLE", "PIN_FALL", "WAIT_START",
-        pin_cmd="HOLD", timer_reload=first_sample,
-        op="NOP", mask="TIMER",
+        "IDLE", "PIN_FALL", "WAIT", pin_in=0,
+        op="LOAD_CNT", timer_reload=first_sample, mask="TIMER",
+    )
+    # A rise at IDLE is normal after a bad stop / ACK release. Hold IDLE and
+    # keep mask PIN; a default word would freeze the lane with mask 0.
+    table.add_rule(
+        "IDLE", "PIN_RISE", "IDLE", pin_in=1, pin_cmd="HOLD", mask="PIN"
     )
     table.add_rule(
-        "WAIT_START", "NONE", "WAIT_START",
-        pin_cmd="HOLD", mask="TIMER",
+        "WAIT", "TIMER_EXPIRED", "DATA",
+        op="SHIFT_IN_DEC", timer_reload=bit_cycles, mask="TIMER",
     )
     table.add_rule(
-        "WAIT_START", "TIMER_LAST_BIT", "D0",
-        pin_cmd="HOLD", timer_reload=bit_cycles,
-        op="SHIFT_IN_PIN", mask="TIMER",
+        "DATA", "TIMER_EXPIRED", "DATA",
+        op="SHIFT_IN_DEC", timer_reload=bit_cycles, mask="TIMER",
     )
-    prev = "D0"
-    for bit in range(0, 8):
+    table.add_rule(
+        "DATA", "TIMER_LAST_BIT", "IDLE", pin_in=1,
+        op="SHIFT_IN_PUSH", mask="PIN",
+    )
+    table.add_rule(
+        "DATA", "TIMER_LAST_BIT", "IDLE", pin_in=0,
+        err_flag=True, mask="PIN",
+    )
+    return table.compile()
+
+
+def build_spi_mode0_table(bit_cycles):
+    """SPI Mode 0 full-duplex bit engine, MSB first, FIFO start.
+
+    FIFO_TX_READY starts the frame. Two coordinated lanes push before the
+    first step, so both lanes start on the same cycle; the model gives the
+    FIFO higher priority than EXT_SYNC. EXT_SYNC is not used here.
+
+    Two half-bit timers per bit. LOAD drives bit 7; S0..S7 sample the peer
+    bit at mid-bit; D1..D7 shift out and drive the next bit at the bit
+    boundary; FEND pushes the received byte. The phases are unrolled because
+    in and out shifts both decrement bit_cnt and would double-count. An odd
+    bit_cycles splits into ceil/floor halves so the bit period stays exact.
+    """
+    _check_bit_cycles(bit_cycles, 4, TIMER_MAX)
+    first_half = (bit_cycles + 1) // 2
+    second_half = bit_cycles // 2
+    table = Table("spi_mode0")
+    table.add_rule(
+        "IDLE", "FIFO_TX_READY", "LOAD", op="POP_TX_LOAD", mask="TIMER"
+    )
+    table.add_rule(
+        "LOAD", "TIMER_LAST_BIT", "S0",
+        pin_cmd="DRIVE_TX_BIT", op="SHIFT_OUT_DEC", timer_reload=first_half,
+        mask="TIMER",
+    )
+    for bit in range(7):
         table.add_rule(
-            prev, "NONE", prev, pin_cmd="HOLD", mask="TIMER"
+            f"S{bit}", "TIMER_LAST_BIT", f"D{bit + 1}",
+            op="SHIFT_IN_DEC", timer_reload=second_half, mask="TIMER",
         )
-        if bit == 7:
-            break
-        cur = f"D{bit + 1}"
         table.add_rule(
-            prev, "TIMER_LAST_BIT", cur,
-            pin_cmd="HOLD", timer_reload=bit_cycles,
-            op="SHIFT_IN_PIN", mask="TIMER",
+            f"D{bit + 1}", "TIMER_LAST_BIT", f"S{bit + 1}",
+            pin_cmd="DRIVE_TX_BIT", op="SHIFT_OUT_DEC",
+            timer_reload=first_half, mask="TIMER",
         )
-        prev = cur
-    # After bit 7 was shifted at the previous expiry, this expiry is the
-    # stop-bit centre. Push the assembled byte and return to idle.
     table.add_rule(
-        "D7", "TIMER_LAST_BIT", "IDLE",
-        pin_cmd="HOLD", timer_reload=0,
-        op="PUSH_RX", mask="PIN",
+        "S7", "TIMER_LAST_BIT", "FEND",
+        op="SHIFT_IN_DEC", timer_reload=second_half, mask="TIMER",
     )
+    table.add_rule("FEND", "TIMER_LAST_BIT", "IDLE", op="PUSH_RX", mask="AUX")
+    return table.compile()
+
+
+def build_open_drain_tx_table(bit_cycles):
+    """LSB-first open-drain byte: start pulse, 8 bits, ACK level check.
+
+    Data bits use OPEN_DRAIN_TX: 0 drives low, 1 releases to the pull-up.
+    B7 releases the bus and waits one bit period; ACK_WAIT samples pin_in.
+    pin_in=0 is a valid ACK, pin_in=1 sets err_flag.
+
+    FIFO_TX_READY starts the frame; the slave starts on the falling edge.
+    """
+    _check_bit_cycles(bit_cycles, 4, TIMER_MAX)
+    table = Table("open_drain_tx")
+    table.add_rule(
+        "IDLE", "FIFO_TX_READY", "START",
+        pin_cmd="DRIVE_0", op="POP_TX_LOAD", timer_reload=bit_cycles,
+        mask="TIMER",
+    )
+    table.add_rule(
+        "START", "TIMER_LAST_BIT", "B0",
+        pin_cmd="OPEN_DRAIN_TX", op="SHIFT_OUT_DEC",
+        timer_reload=bit_cycles, mask="TIMER",
+    )
+    for bit in range(7):
+        table.add_rule(
+            f"B{bit}", "TIMER_LAST_BIT", f"B{bit + 1}",
+            pin_cmd="OPEN_DRAIN_TX", op="SHIFT_OUT_DEC",
+            timer_reload=bit_cycles, mask="TIMER",
+        )
+    table.add_rule(
+        "B7", "TIMER_LAST_BIT", "ACK_WAIT",
+        pin_cmd="HI_Z", timer_reload=bit_cycles, mask="TIMER",
+    )
+    table.add_rule(
+        "ACK_WAIT", "TIMER_LAST_BIT", "IDLE", pin_in=0, mask="AUX"
+    )
+    table.add_rule(
+        "ACK_WAIT", "TIMER_LAST_BIT", "IDLE", pin_in=1,
+        err_flag=True, mask="AUX",
+    )
+    return table.compile()
+
+
+def build_open_drain_rx_table(bit_cycles, ack=True):
+    """Open-drain receiver, LSB first, start-pulse synchronized.
+
+    The start pulse gives a definite falling edge, so the receiver waits 1.5
+    bit periods and samples 8 bits. With ack=True it pulls the bus low at the
+    stop/ACK centre and releases one half-bit later; with ack=False it pushes
+    and releases immediately. A rise at IDLE after the release holds IDLE and
+    keeps the PIN mask.
+    """
+    _check_bit_cycles(bit_cycles, 4, 2730)
+    first_sample = (3 * bit_cycles) // 2
+    table = Table("open_drain_rx")
+    table.add_rule(
+        "IDLE", "PIN_FALL", "WAIT", pin_in=0,
+        op="LOAD_CNT", timer_reload=first_sample, mask="TIMER",
+    )
+    # A rise at IDLE is normal after a bad stop / ACK release. Hold IDLE and
+    # keep mask PIN; a default word would freeze the lane with mask 0.
+    table.add_rule(
+        "IDLE", "PIN_RISE", "IDLE", pin_in=1, pin_cmd="HOLD", mask="PIN"
+    )
+    table.add_rule(
+        "WAIT", "TIMER_EXPIRED", "DATA",
+        op="SHIFT_IN_DEC", timer_reload=bit_cycles, mask="TIMER",
+    )
+    table.add_rule(
+        "DATA", "TIMER_EXPIRED", "DATA",
+        op="SHIFT_IN_DEC", timer_reload=bit_cycles, mask="TIMER",
+    )
+    if ack:
+        table.add_rule(
+            "DATA", "TIMER_LAST_BIT", "ACK",
+            pin_cmd="DRIVE_0", op="PUSH_RX", timer_reload=bit_cycles // 2,
+            mask="TIMER",
+        )
+        table.add_rule(
+            "ACK", "TIMER_LAST_BIT", "IDLE", pin_cmd="HI_Z", mask="PIN"
+        )
+    else:
+        table.add_rule(
+            "DATA", "TIMER_LAST_BIT", "IDLE",
+            pin_cmd="HI_Z", op="PUSH_RX", mask="PIN",
+        )
     return table.compile()

@@ -2,6 +2,7 @@
 .idea
 *.vcd
 *.fst
+build/
 *.fst.hier
 runs
 tt_submission
