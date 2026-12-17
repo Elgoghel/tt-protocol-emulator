@@ -145,6 +145,33 @@ def vectors(path):
         for _ in range(6):
             s.tick()
         s.tick(pins=32,pm=33)
+        # Sample the Lane 0 pad, reflect captured levels on Lane 1. Both
+        # busy edges, simultaneous dequeue/refill and overload go through
+        # physical I/O and the same IHP SRAMs as the protocol workloads.
+        s.mode=4
+        s.send(packet(0))
+        s.send(configure(1,drive=False))
+        s.send(configure(2,mask=2,source=0))
+        levels=[0]*512
+        levels[3]=pack_word(0,pin_cmd=1,event_mask=2)
+        levels[10]=pack_word(0,pin_cmd=2,event_mask=2)
+        for addr in (3,10):
+            s.send(write_word(2,addr,levels[addr]))
+        for bits,overload in [('010'+'0'*14,False),('0101'+'1'*16,False),
+                              ('01'*12+'1'*12,True)]:
+            s.tick(0,193)
+            for _ in range(4):
+                s.tick(ctl=1)
+            s.tick(0x10,193)
+            gold=RuntimeLane(levels,cfg_init_mask=2)
+            for b in bits:
+                driven=gold.step(int(b))
+                s.tick(ctl=int(b),reply=0x83 | (gold.err_flag<<5),mask=255,
+                       pins=0x40 | driven<<2,pm=0xf4)
+            assert gold.err_flag==overload
+            if not overload:
+                assert [(t,v) for t,_,v in gold.transitions]==[
+                    (4+3*i,int(b)) for i,b in enumerate(bits[:3 if bits[3]=='0' else 4])]
         return s.n
 
 

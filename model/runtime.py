@@ -1,4 +1,5 @@
 """Cycle model for the two-cycle macro pipeline and synchronous witness."""
+from collections import deque
 from .transducer_sim import Lane, E_NONE, PIN_HOLD, OP_PUSH_RX, OP_SHIFT_IN_PUSH, OP_POP_TX_LOAD
 
 
@@ -8,6 +9,7 @@ class RuntimeLane(Lane):
         self.cfg_oracle_mode = cfg_oracle_mode
         self.cfg_drive = cfg_drive
         self.sync = [1, 1]
+        self.edge_queue = deque()
         self.pending = None
         self.checking = False
         self.witness = None
@@ -16,11 +18,14 @@ class RuntimeLane(Lane):
     def pin_oe(self):
         return self.cfg_drive and not self.cfg_oracle_mode and self.pin_level is not None
 
-    def step(self, observe, tx=None, pop=False):
+    def step(self, observe, tx=None, pop=False, stimulus=None):
         """Call on each rising edge after GO. A TX push enters after event selection."""
-        sample, self.sync = self.sync[0], [self.sync[1], int(observe)]
+        level = observe if stimulus is None else stimulus
+        sample, self.sync = self.sync[0], [self.sync[1], int(level)]
         cycle, state = self.cycle, self.state
         selected = self._select_event(sample)
+        sample, selected = self._buffer_edges(self.edge_queue, self.pending is not None,
+                                              sample, selected)
         event = E_NONE
         if self.pending is None:
             if selected:

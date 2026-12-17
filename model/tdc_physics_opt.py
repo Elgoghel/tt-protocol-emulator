@@ -217,7 +217,7 @@ def report(rows,loops):
     se=100*sqrt((rev/N)*(1-rev/N)/N)
     out=[f"""# Sub-cycle timing budget | SG13CMOS5L
 
-**Design decision** — Keep 32×16 as the minimum-stage 512-code experiment. Budget a correction for each coarse sector before relying on monotonicity. Use 32×8 at 256 codes as the lower-risk baseline. All figures are numerical predictions under supplied assumptions. No device models, extracted interconnect or measured silicon were used.
+**Locked target** — Use 32×8 at 256 codes, 65.1043 ps per code and 48 stages. The 512-code sweep below is retained as historical evidence only. All figures are numerical predictions under supplied assumptions. No device models, extracted interconnect or measured silicon were used.
 
 {screen(rows,512)} {screen(rows,256)} The screen rejects a nominal or sampled SS timeout at 10 mV, a sub-buffer coarse pitch, any raw pair failure in the sample, or a nonpositive signed bin. It minimizes S and breaks ties on 100-edge TDC error. Zero failures in 10,000 trials gives an approximate one-sided 95% upper bound of 0.030% for that modeled event.
 

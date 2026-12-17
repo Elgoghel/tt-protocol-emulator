@@ -390,6 +390,16 @@ class Lane:
 
         return event
 
+    def _buffer_edges(self, queue, busy, sample, event):
+        """Retain the original level and direction until an issue slot opens."""
+        chosen = queue.popleft() if queue and not busy else None
+        if event in (E_PIN_RISE, E_PIN_FALL) and (busy or chosen is not None):
+            if len(queue) == 2:
+                self.err_flag = True
+            else:
+                queue.append((sample, event))
+        return chosen if chosen is not None else (sample, event)
+
     def _execute(self, pin_in, event):
         cycle = self.cycle
         self.state_visits[self.state] += 1

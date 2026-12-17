@@ -16,7 +16,7 @@ module tt_um_transducer_top (
     reg [1:0] select_lane;
     reg [2:0] left;
     reg [39:0] payload;
-    reg [20:0] cfg [0:1];
+    reg [21:0] cfg [0:1];
     reg [7:0] reply;
     reg show_reply;
     wire [1:0] ready,valid,err,diverged,drive,pin,active,request;
@@ -29,7 +29,7 @@ module tt_um_transducer_top (
     wire last = data && left == 1;
     wire write = !run && last && pending_op == WRITE;
     wire config_write = !run && last && pending_op == CONFIG;
-    wire [20:0] new_cfg = {ui_in[4:0], payload[39:24]};
+    wire [21:0] new_cfg = {ui_in[5:0], payload[39:24]};
     wire push = run && last && pending_op == PUSH;
     wire [1:0] pop = (run && cmd && op == POP) ? ui_in[1:0] : 2'd0;
     wire [31:0] selected = ui_in[1] ? witness[1] : witness[0];
@@ -99,11 +99,13 @@ module tt_um_transducer_top (
     generate for (i=0; i<2; i=i+1) begin : lanes
         wire [19:0] c = cfg[i][19:0];
         wire wr = write && select_lane[i];
-        wire observe = pads[c[19:18]];
+        wire stimulus = pads[c[19:18]];
+        // Optional independent synchronous target response for shadow queries.
+        wire observe = cfg[i][21] ? uio_in[5] : stimulus;
         (* async_reg = "true" *) reg meta, sampled;
         always @(posedge clk) begin
             if (!rst_n) begin
-                cfg[i] <= 21'h008800; // released output, width 8
+                cfg[i] <= 22'h008800; // released output, width 8
                 men[i] <= 0;
                 wen[i] <= 0;
                 ren[i] <= 0;
@@ -113,7 +115,7 @@ module tt_um_transducer_top (
             end else begin
                 if (config_write && select_lane[i] && new_cfg[12:8] != 0)
                     cfg[i] <= new_cfg;
-                meta <= observe;
+                meta <= stimulus;
                 sampled <= meta;
                 men[i] <= wr || request[i];
                 wen[i] <= wr;
@@ -142,6 +144,25 @@ module tt_um_transducer_top (
     wire [1:0] cs_en = {cfg[1][20] && !cfg[1][17],cfg[0][20] && !cfg[0][17]};
     assign uio_oe = {3'b000,1'b1,run && |cs_en,drive[1],1'b0,drive[0]};
     assign uio_out = {3'b000,|diverged,~|(active & cs_en),pin[1],1'b0,pin[0]};
+`ifdef FORMAL
+    reg past_valid = 0;
+    always @(posedge clk) begin
+        if (!past_valid) assume(!rst_n);
+        past_valid <= 1;
+        if (past_valid) begin
+            // WEN is a registered macro pin. It must have been authorized
+            // by the previous edge's complete final WRITE payload byte.
+            assert(!run || wen == 0);
+            assert((wen & ~men) == 0 && (wen & ren) == 0);
+            assert(wen == ($past(rst_n && !run && uio_in[7] && !uio_in[6] &&
+                    pending_op == 4'h3 && left == 1) ? $past(select_lane) : 2'b0));
+            if (cfg[0][17]) assert(!uio_oe[0]);
+            if (cfg[1][17]) assert(!uio_oe[2]);
+            cover(wen == 2'b11);
+            cover(run && cfg[1][17] && diverged[1] && !uio_oe[2]);
+        end
+    end
+`endif
     wire _unused = &{ena,uio_in[4:3],payload[15:9],ui_in[3:2],1'b0};
 endmodule
 `default_nettype wire

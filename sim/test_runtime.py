@@ -29,3 +29,26 @@ def test_shadow_released_open_drain_then_drive_low():
         lane.step(1)
     assert lane.witness == (6<<16 | 5<<8 | 1<<6)
 
+
+def test_admitted_edge_survives_mask_change():
+    # The fall retires with no event classes enabled. A rise already
+    # admitted on the previous clock must still issue in the next state.
+    words=[0]*512
+    words[3]=pack_word(1,pin_cmd=1,event_mask=0)
+    words[16+8+2]=pack_word(2,pin_cmd=2,event_mask=0)
+    lane=RuntimeLane(words,cfg_init_mask=2)
+    for bit in [0,1,1,1,1,1,1,1]:
+        lane.step(bit)
+    assert lane.transitions == [(4,0,0),(7,0,1)]
+    assert lane.state==2 and not lane.err_flag
+
+
+def test_reject_invalid_shadow_witness():
+    from compiler.lstar_learner import Counterexample
+    single=(((0,0),(0,1)),)
+    for t in [11,13,20]:
+        with pytest.raises(ValueError):
+            Counterexample("1", t<<16).prefix(single)
+    with pytest.raises(ValueError,match="inconsistent"):
+        Counterexample("1",12<<16 | 5<<8 | 1<<6).prefix(single)
+    assert Counterexample("1",12<<16 | 5<<8 | 1<<7).prefix(single)=="1"

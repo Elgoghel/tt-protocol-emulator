@@ -101,15 +101,44 @@ module tt_lane (
     wire fall = last_in && !pin_in;
     wire rise = !last_in && pin_in;
 
-    // Event priority: PIN_FALL, PIN_RISE, TIMER_LAST_BIT, TIMER_EXPIRED,
+    // Retain both synchronized edges that can arrive during one lookup.
+    // Qualify at arrival. A queued edge belongs to the next free issue
+    // slot even when the in-flight action changes the interrupt mask.
+    reg [1:0] pending;
+    reg edge_head, edge_tail;
+    reg [1:0] edge_count;
+    wire queued = edge_count != 0;
+    wire fresh = (rise || fall) && (|(mask & M_PIN));
+    wire edge_level = queued ? edge_head : pin_in;
+    wire pop_edge = queued && pending == 0;
+    wire save_edge = fresh && (pending != 0 || queued);
+    wire overflow = save_edge && !pop_edge && edge_count == 2;
+
+    always @(posedge clk) begin
+        if (!run || !rst_n) begin
+            edge_head <= 0;
+            edge_tail <= 0;
+            edge_count <= 0;
+        end else if (pop_edge) begin
+            edge_head <= (edge_count == 2) ? edge_tail : pin_in;
+            if (save_edge)
+                edge_tail <= pin_in;
+            else
+                edge_count <= edge_count - 1'b1;
+        end else if (save_edge && !overflow) begin
+            if (queued) edge_tail <= pin_in;
+            else edge_head <= pin_in;
+            edge_count <= edge_count + 1'b1;
+        end
+    end
+
+    // Event priority: oldest edge, live edge, TIMER_LAST_BIT, TIMER_EXPIRED,
     // FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC, NONE.
     reg [2:0] evt;
     always @* begin
         evt = E_NONE;
-        if (fall && (|(mask & M_PIN))) begin
-            evt = E_PIN_FALL;
-        end else if (rise && (|(mask & M_PIN))) begin
-            evt = E_PIN_RISE;
+        if (queued || fresh) begin
+            evt = edge_level ? E_PIN_RISE : E_PIN_FALL;
         end else if (bit_cnt == 5'd0) begin
             if ((timer_next == 12'd0) && (|(mask & M_TIMER))) begin
                 evt = E_TIMER_LAST_BIT;
@@ -133,12 +162,11 @@ module tt_lane (
 
     // Capture the event and its pin together. A changing pin while the
     // SRAM is busy must not change the shift bit or the witness event.
-    reg [1:0] pending;
     reg [2:0] event_q;
     reg sample_q;
     wire retire = pending[1];
     assign request = run && pending == 0 && evt != E_NONE;
-    assign table_addr = {state, pin_in, evt};
+    assign table_addr = {state, edge_level, evt};
     assign active = run && state != cfg_init_state;
     always @(posedge clk) begin
         if (!run) begin
@@ -149,7 +177,7 @@ module tt_lane (
             pending <= {pending[0],request};
             if (request) begin
                 event_q <= evt;
-                sample_q <= pin_in;
+                sample_q <= edge_level;
             end
         end
     end
@@ -275,6 +303,7 @@ module tt_lane (
             rx_count  <= 4'd0;
         end else begin
             last_in <= pin_in;
+            if (overflow) err_q <= 1'b1;
 
             if (tx_push && !tx_full) begin
                 tx_mem[tx_wr] <= tx_data;
@@ -382,6 +411,29 @@ module tt_lane (
         end
     end
 
+`ifdef FORMAL
+    reg past_valid = 0;
+    always @(posedge clk) begin
+        past_valid <= 1;
+        if (cfg_oracle_mode) assert(!pin_oe);
+        if (past_valid && $past(rst_n && run && divergence_flag)) begin
+            assert(divergence_flag);
+            assert(witness == $past(witness));
+        end
+        if (run && queued && pending == 0) begin
+            assert(request);
+            assert(table_addr[3:0] == {edge_head,edge_head ? E_PIN_RISE : E_PIN_FALL});
+        end
+        if (past_valid && $past(run && rst_n && pending != 0 && fresh && !queued)) begin
+            assert(queued);
+            assert(edge_head == $past(pin_in));
+        end
+        if (past_valid && $past(run && rst_n && overflow)) assert(err_q);
+        cover(past_valid && rst_n && run && cfg_oracle_mode && divergence_flag && witness != 0);
+        cover(past_valid && rst_n && run && request && queued);
+        cover(past_valid && rst_n && run && overflow);
+    end
+`endif
     wire _unused = &{w_dtc_tap,frame_rx_full[31:8],frame_rx_guarded_full[31:8],1'b0};
 
 endmodule

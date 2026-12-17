@@ -1,6 +1,16 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# Programmable protocol emulator
+
+This Tiny Tapeout design uses two 512×32 IHP SRAMs. One lane can stimulate a device while the other records the first response that differs from a candidate model. A host-side Mealy learner uses that witness to refine the next program.
+
+- [Slice 4 learning experiment and formal checks](docs/SLICE4.md)
+- [Host bus and pin assignments](docs/info.md)
+- [Numerical budget for the proposed 32×8 timing front end](docs/PHYSICS_BUDGET.md)
+
+The digital design has been simulated with the IHP functional SRAM models. Physical signoff is pending.
+
+## Tiny Tapeout template references
 
 - [Read the documentation for project](docs/info.md)
 

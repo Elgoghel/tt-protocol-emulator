@@ -17,14 +17,14 @@ def write_word(lanes, address, word):
 
 
 def configure(lanes, *, state=0, mask=0, bits=8, msb=False, idle=1,
-              drive=True, oracle=False, source=0, cs=False):
+              drive=True, oracle=False, source=0, cs=False, split=False):
     if not (0 <= state < 32 and 0 <= mask < 8 and 1 <= bits <= 31 and 0 <= source < 4):
         raise ValueError("invalid lane configuration")
     if idle not in (0, 1, None):
         raise ValueError("idle must be 0, 1 or None")
     cfg = (state | mask << 5 | bits << 8 | int(msb) << 13 | int(idle == 1) << 14
            | int(idle is None) << 15 | int(drive) << 16 | int(oracle) << 17
-           | source << 18 | int(cs) << 20)
+           | source << 18 | int(cs) << 20 | int(split) << 21)
     return packet(2, lanes, cfg.to_bytes(3, 'little'))
 
 
