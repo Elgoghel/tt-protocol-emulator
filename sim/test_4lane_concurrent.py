@@ -107,6 +107,12 @@ def vectors(path,n=64):
         fuzzer(p,0)
         fuzzer(p)
         upper_pair(p)
+        # Fill just lane 0. All other TX FIFOs must remain ready.
+        p.send(packet(0)+configure(15,drive=False)+packet(1))
+        for j in range(8):
+            p.send(packet(4,1,bytes([j])))
+        p.read(0x60,0x82)
+        p.read(0x64,0x83)
 
 
 def run(d,netlist=None):

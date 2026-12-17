@@ -200,7 +200,7 @@ module tt_lane (
     reg [8:0] tag;
     wire prefetch = run && cfg_fast && pending == 0 && mask[0] &&
                     timer == 2 && evt == E_NONE;
-    wire spec_hit = issue && spec[1] && tag == key && timer == 0 && !cam_hit;
+    wire spec_hit = issue && spec[1] && tag == key && timer == 0 && !cam_hit && !queued && !fresh;
     wire bypass = cam_hit || spec_hit;
     wire demand = issue && !bypass;
     wire retire = pending[1] || bypass;
@@ -469,9 +469,61 @@ module tt_lane (
     end
 
 `ifdef FORMAL
+`ifndef TOP_ONLY
     reg past_valid = 0;
     always @(posedge clk) begin
+        if (!past_valid) assume(!rst_n);
         past_valid <= 1;
+        if (past_valid) begin
+            assert(edge_count <= 2);
+            assert(pending != 3);
+            assert(!(|spec) || pending == 0);
+            if (cam_hit) begin
+                assert(!request && retire && !spec_hit && action == hot);
+                assert((cam_valid[0] && cam_key[0]==key && action==cam_word[0]) ||
+                       (cam_valid[1] && cam_key[1]==key && action==cam_word[1]) ||
+                       (cam_valid[2] && cam_key[2]==key && action==cam_word[2]) ||
+                       (cam_valid[3] && cam_key[3]==key && action==cam_word[3]));
+            end
+            if (spec_hit) assert(tag==key && timer==0 && !fresh && !queued && retire && !request);
+            if (spec[0]) assert(timer==1 && tag[8:4]==state);
+            if (spec[1]) assert(timer==0 && tag[8:4]==state && tag[3]==last_in);
+            if ($past(rst_n && run && prefetch)) begin
+                assert(spec[0] && tag==$past(table_addr));
+                assert(tag[2:0]==($past(bit_cnt)==0 ? 5 : 1));
+            end
+            if ($past(rst_n && run && spec[0] && (tag[3]!=pin_in || issue)))
+                assert(!spec[1]);
+            if ($past(rst_n && run && (|spec) && !bypass)) begin
+                assert(state==$past(state));
+                assert(timer==$past(timer_next));
+            end
+            if ($past(rst_n && run && bypass)) begin
+                assert(state==$past(action[31:27]));
+                assert(mask==$past(action[2:0]));
+                assert(tap_q==$past(action[22:18]));
+            end
+            if ($past(rst_n && run && fresh && !queued && pending==0))
+                assert($past(issue && (cam_hit || demand)));
+            if ($past(rst_n && run && save_edge && !overflow)) begin
+                assert(edge_count==$past(edge_count)+($past(pop_edge) ? 0 : 1));
+                if (edge_count==1) assert(edge_head==$past(pin_in));
+                if (edge_count==2) assert(edge_tail==$past(pin_in));
+            end
+            if ($past(rst_n && run && pop_edge && edge_count==2))
+                assert(edge_head==$past(edge_tail));
+            if ($past(rst_n && run && queued && !pop_edge))
+                assert(queued && edge_head==$past(edge_head));
+            if ($past(rst_n && run && demand)) assert(pending[0]);
+            if ($past(rst_n && run && pending[0])) assert(pending[1]);
+            if ($past(rst_n && run && retire && cfg_fast && w_reload!=0))
+                assert(timer==$past(w_reload)-1'b1);
+            cover(cam_hit && spec[1] && tag==key);
+            cover(spec_hit);
+            cover(spec[0] && fresh && demand);
+            cover(edge_count==2 && pop_edge && save_edge);
+            cover(emit_sync && ext_sync);
+        end
         if (cfg_oracle_mode) assert(!pin_oe);
         if (past_valid && $past(rst_n && run && divergence_flag)) begin
             assert(divergence_flag);
@@ -490,6 +542,7 @@ module tt_lane (
         cover(past_valid && rst_n && run && request && queued);
         cover(past_valid && rst_n && run && overflow);
     end
+`endif
 `endif
     wire _unused = &{w_dtc_tap,frame_rx_full[31:8],frame_rx_guarded_full[31:8],1'b0};
 

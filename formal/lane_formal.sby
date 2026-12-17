@@ -1,26 +1,22 @@
 [tasks]
 prove
 cover
+quick
 
 [options]
 prove: mode prove
-prove: depth 12
+prove: depth 7
 cover: mode cover
-cover: depth 24
+cover: depth 16
+quick: mode bmc
+quick: depth 5
 
 [engines]
 smtbmc bitwuzla
 
 [script]
-read -formal -sv sram_bb.v tt_lane.v tt_period_estimator.v tt_um_transducer_top.v
-prep -top tt_um_transducer_top -flatten
-# SRAM read data is deliberately unconstrained, including malformed tables.
-# The assertions check the actual registered ports and the lane control.
-delete t:RM_IHPSG13_1P_512x32_c2_bm_bist
-setundef -undriven -anyseq
+read -formal -sv tt_lane.v
+prep -top tt_lane -flatten
 
 [files]
-../src/sram_bb.v
 ../src/tt_lane.v
-../src/tt_period_estimator.v
-../src/rtl/tt_um_transducer_top.v

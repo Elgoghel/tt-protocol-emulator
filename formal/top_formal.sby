@@ -1,0 +1,28 @@
+[tasks]
+prove
+cover
+quick
+
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 28
+quick: mode bmc
+quick: depth 10
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -sv -D TOP_ONLY sram_bb.v tt_lane.v tt_period_estimator.v tt_um_transducer_top.v
+prep -top tt_um_transducer_top -flatten
+# Actual control pins, arbitrary SRAM output data.
+delete t:RM_IHPSG13_1P_512x32_c2_bm_bist
+setundef -undriven -anyseq
+
+[files]
+../src/sram_bb.v
+../src/tt_lane.v
+../src/tt_period_estimator.v
+../src/rtl/tt_um_transducer_top.v

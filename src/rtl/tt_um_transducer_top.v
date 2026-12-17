@@ -270,6 +270,9 @@ module tt_um_transducer_top (
 `ifdef FORMAL
     reg past_valid = 0;
     always @(posedge clk) begin
+        // Defense in depth: the final decode must stay inhibited on RUN
+        // even for an arbitrary power-on/invalid packet register image.
+        if (run) assert(!write);
         if (!past_valid) assume(!rst_n);
         past_valid <= 1;
         if (past_valid) begin
@@ -281,7 +284,23 @@ module tt_um_transducer_top (
                     pending_op == 4'h3 && left == 1) ? $past(select_lane) : 4'b0));
             if (cfg[0][17]) assert(!uio_oe[0]);
             if (cfg[1][17]) assert(!uio_oe[2]);
+            if (cfg[2][17]) assert(!uio_oe[4]);
+            if (cfg[3][17]) assert(!uio_oe[5]);
+            if (diverged[1] || mismatch[1]) assert(!launch);
+            if ($past(rst_n && run && cfg_lfsr_en && (mismatch[1] || diverged[1]))) begin
+                assert(diverged[1]);
+                assert(steps==$past(steps) && lfsr==$past(lfsr));
+                assert(cfg_lfsr_seed==$past(cfg_lfsr_seed));
+                if ($past(diverged[1])) assert(witness[1]==$past(witness[1]));
+            end
+            if ($past(rst_n && launch)) begin
+                assert(steps==$past(steps)+1'b1);
+                assert(lfsr==(($past(lfsr)>>1) ^ ($past(lfsr[0]) ? $past(cfg_lfsr_poly) : 16'd0)));
+            end
             cover(wen == 4'hf);
+            cover(launch && lfsr[0]);
+            cover(run && cfg_lfsr_en && steps!=0 && diverged[1] && !launch);
+            cover(run && cfg[2][17] && cfg[3][17] && !uio_oe[4] && !uio_oe[5]);
             cover(run && cfg[1][17] && diverged[1] && !uio_oe[2]);
         end
     end

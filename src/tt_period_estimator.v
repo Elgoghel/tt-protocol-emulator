@@ -71,5 +71,34 @@ module tt_period_estimator (
             end
         end
     end
+`ifdef FORMAL
+`ifndef TOP_ONLY
+    // Prove reset and saturation even from arbitrary initial state.
+    reg past_valid=0;
+    reg was_reset=0;
+    always @(posedge clk) begin
+        past_valid <= 1;
+        if (!rst_n) was_reset <= 1;
+        if (past_valid) begin
+            if ($past(!rst_n || clear || !arm)) begin
+                assert(age==0 && pe_period==0 && confidence==0);
+                assert(!pe_locked && !pe_overrun && !pe_timeout && !pe_harmonic_warn);
+            end else if ($past(change)) assert(age==1);
+            else if ($past(age)==65535) begin
+                assert(age==65535 && pe_timeout && !pe_locked);
+                if ($past(seen)) assert(pe_overrun);
+            end else assert(age==$past(age)+1'b1);
+            if (pe_locked) assert(confidence>=6 && arm && !pe_timeout);
+            if ($past(rst_n && !clear && arm && change && seen && !pe_timeout &&
+                      age>=4 && !shorter && consistent && confidence==15))
+                assert(confidence==15);
+            cover(was_reset && pe_locked && pe_harmonic_warn);
+            cover(was_reset && pe_locked && !pe_harmonic_warn);
+            cover($past(rst_n && arm && !clear && !change && seen && age==65535)
+                  && pe_overrun && pe_timeout);
+        end
+    end
+`endif
+`endif
 endmodule
 `default_nettype wire
