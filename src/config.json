@@ -19,16 +19,30 @@
         "sram0": {
           "location": [
             228.16,
-            3.78
+            34.02
           ],
           "orientation": "FS"
         },
         "sram1": {
           "location": [
             947.52,
-            3.78
+            34.02
           ],
           "orientation": "FS"
+        },
+        "sram2": {
+          "location": [
+            228.16,
+            483.84
+          ],
+          "orientation": "N"
+        },
+        "sram3": {
+          "location": [
+            947.52,
+            483.84
+          ],
+          "orientation": "N"
         }
       },
       "gds": [
@@ -54,7 +68,11 @@
     "sram0 VPWR VGND VDD! VSS!",
     "sram0 VPWR VGND VDDARRAY! VSS!",
     "sram1 VPWR VGND VDD! VSS!",
-    "sram1 VPWR VGND VDDARRAY! VSS!"
+    "sram1 VPWR VGND VDDARRAY! VSS!",
+    "sram2 VPWR VGND VDD! VSS!",
+    "sram2 VPWR VGND VDDARRAY! VSS!",
+    "sram3 VPWR VGND VDD! VSS!",
+    "sram3 VPWR VGND VDDARRAY! VSS!"
   ],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,

@@ -15,6 +15,8 @@ module tt_lane (
     input wire [2:0] cfg_init_mask,
     input wire cfg_shift_msb_first, cfg_idle_pin, cfg_idle_z,
     input wire cfg_drive, cfg_oracle_mode,
+    input wire compare_retire_only,
+    output wire mismatch,
     input wire observe, // synchronous monitor pad, never feeds SRAM
     output reg divergence_flag,
     output reg [31:0] witness,
@@ -444,6 +446,8 @@ module tt_lane (
     wire update = retire && w_pin_cmd != PIN_HOLD;
     wire next_check = update ? !new_pin_z : checking;
     wire expected = update ? new_pin_v : pin_v;
+    assign mismatch = run && cfg_oracle_mode && next_check && !divergence_flag &&
+                      (!compare_retire_only || retire) && expected != observe;
     wire [2:0] checked_event = bypass ? evt : pending[1] ? event_q : E_NONE;
     always @(posedge clk) begin
         if (!run || !rst_n) begin
@@ -454,8 +458,7 @@ module tt_lane (
         end else begin
             cycle_counter <= cycle_counter + 1'b1;
             checking <= next_check;
-            if (cfg_oracle_mode && next_check && !divergence_flag &&
-                expected != observe) begin
+            if (mismatch) begin
                 divergence_flag <= 1;
                 witness <= {cycle_counter,state,checked_event,expected,observe,6'b0};
             end

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_pdn_and_signoff():
     cfg = json.loads((ROOT/"src/config.json").read_text())
     assert set(cfg["PDN_MACRO_CONNECTIONS"]) == {
-        f"sram{i} VPWR VGND {pin} VSS!" for i in (0, 1) for pin in ("VDD!", "VDDARRAY!")}
+        f"sram{i} VPWR VGND {pin} VSS!" for i in range(4) for pin in ("VDD!", "VDDARRAY!")}
     for flag in ("RUN_KLAYOUT_DRC", "RUN_MAGIC_DRC", "RUN_LVS", "RUN_IRDROP_REPORT",
                  "ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS",
                  "ERROR_ON_LVS_ERROR", "ERROR_ON_KLAYOUT_DRC", "RUN_ANTENNA_REPAIR",
@@ -32,7 +32,7 @@ def test_pdn_and_signoff():
     assert steps["+OpenROAD.GeneratePDN"] == "Project.ExtendPowerStripes"
     assert steps["+Odb.RemovePDNObstructions"] == "Project.CheckExtendedGrid"
     inst = cfg["MACROS"][CELL]["instances"]
-    assert all(m["orientation"] == "FS" for m in inst.values())
+    assert [inst[f"sram{i}"]["orientation"] for i in range(4)] == ["FS","FS","N","N"]
     assert (round(1000*inst["sram1"]["location"][0]) -
             round(1000*inst["sram0"]["location"][0])) % 11240 == 0
 

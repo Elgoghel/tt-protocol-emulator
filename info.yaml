@@ -3,7 +3,7 @@ project:
   title:        "Jane Street Protocol Emulator"
   author:       "Marwan Elgoghel"
   discord:      ""      # Your discord username (optional)
-  description:  "Two programmable timed Mealy lanes with first-mismatch capture"
+  description:  "Four timed Mealy lanes with active stimulus and first-mismatch capture"
   language:     "Verilog"
   clock_hz:     60000000
 
@@ -40,8 +40,8 @@ pinout:
   uio[1]: "Sample input 1"
   uio[2]: "Lane 1 I/O"
   uio[3]: "Frame select (active low)"
-  uio[4]: "Divergence IRQ"
-  uio[5]: "Sample input 3"
+  uio[4]: "Lane 2 or divergence IRQ"
+  uio[5]: "Lane 3 or sample input 3"
   uio[6]: "Host command qualifier"
   uio[7]: "Host byte valid"
 

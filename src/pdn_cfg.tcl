@@ -4,7 +4,8 @@
 # so pdngen cannot connect the macro by itself: the macro grid would have no
 # shapes, and OpenROAD fails with PDN-0232 / PDN-0233. The SRAM is powered by
 # the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) instead,
-# which runs after OpenROAD.GeneratePDN.
+# which runs after OpenROAD.GeneratePDN. Each of two aligned SRAM pairs
+# uses one full-height set of columns shared by the FS and N rows.
 #
 # ---
 #
@@ -192,4 +193,3 @@ if { $::env(PDN_CORE_RING) == 1 } {
         throw APPLICATION "PDN_CORE_RING cannot be used when PDN_MULTILAYER is set to false."
     }
 }
-

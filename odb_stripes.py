@@ -317,7 +317,7 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
                 for r in rails:
                     if r.xMin() <= cx <= r.xMax():
                         ry = (r.yMin() + r.yMax()) // 2
-                        if near_pin_face(cx, ry):
+                        if near_pin_face(cx, ry) or any(b.xMin() <= cx <= b.xMax() and b.yMin() <= ry <= b.yMax() for b in sram_rects):
                             continue
                         if not any(abs(h - ry) < 0.3 * dbu for h in have):
                             for via in rail_vias:
@@ -564,6 +564,7 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
                 bpin = pins[0]
                 break
         added = 0
+        installed = {}
         for inst in block.getInsts():
             master = inst.getMaster()
             if not master.isBlock():
@@ -585,8 +586,14 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
                 x0, x1 = ib.xMin(), ib.xMax()
                 columns = sram_alloc[inst.getName()][net_name]
                 if not columns:
-                    print(f"[WARNING] {inst.getName()}: no {net_name} columns on {layer}")
+                    raise click.ClickException(f"{inst.getName()}: no {net_name} columns on {layer}")
+                signature = sorted((c[0], c[1]) for c in columns)
+                if (x0, x1) in installed:
+                    if signature != installed[x0, x1]:
+                        raise click.ClickException(f"{inst.getName()}: inconsistent stacked {net_name} grid")
+                    print(f"[INFO] {inst.getName()}: shares full-height {net_name} columns")
                     continue
+                installed[x0, x1] = signature
                 # any stripe that overlaps the footprint, including one straddling
                 # the macro edge (pdngen leaves a partial-height stub of those)
                 crossing = [b for b in stripes if b.xMax() > x0 and b.xMin() < x1]
@@ -625,7 +632,7 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
                     for r in rails:
                         if r.xMin() <= cx <= r.xMax() and (r.yMax() <= ib.yMin() or r.yMin() >= ib.yMax()):
                             ry = (r.yMin() + r.yMax()) // 2
-                            if near_pin_face(cx, ry):
+                            if near_pin_face(cx, ry) or any(b.xMin() <= cx <= b.xMax() and b.yMin() <= ry <= b.yMax() for b in sram_rects):
                                 continue
                             for via in rail_vias:
                                 odb.dbSBox_create(swire, via, cx, ry, "STRIPE")

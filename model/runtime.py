@@ -3,6 +3,42 @@ from collections import deque
 from .transducer_sim import Lane, E_NONE, PIN_HOLD, OP_PUSH_RX, OP_SHIFT_IN_PUSH, OP_POP_TX_LOAD
 
 
+class EqEngine:
+    """Launch count includes the failing symbol. Response is sampled one edge later."""
+    def __init__(self,seed,budget,poly=0xb400,paced=False):
+        self.value,self.poly,self.budget=seed,poly,budget
+        self.steps=self.cooldown=self.pin=0
+        self.paced=paced
+        self.sent=self.halted=self.inflight=False
+        self.trace=[]
+
+    def step(self,observed,expected=None):
+        comparing=(self.inflight and self.cooldown==0) if self.paced else self.sent
+        if comparing:
+            self.inflight=False
+        if comparing and observed!=(self.pin if expected is None else expected):
+            self.halted=True
+        self.sent=not self.halted and self.steps<self.budget and not self.cooldown
+        if self.sent:
+            self.inflight=True
+            self.pin=self.value&1
+            self.value=self.value>>1 ^ (self.poly if self.pin else 0)
+            self.steps+=1
+            self.trace.append(self.pin)
+            self.cooldown=2 if self.paced else 0
+        elif self.cooldown:
+            self.cooldown-=1
+        return self.pin
+
+    @staticmethod
+    def replay(seed,steps,poly=0xb400):
+        result=[]
+        for _ in range(steps):
+            result.append(seed&1)
+            seed=(seed>>1) ^ (poly if seed&1 else 0)
+        return result
+
+
 class RuntimeLane(Lane):
     def __init__(self, *args, cfg_oracle_mode=False, cfg_drive=True, fast=False,
                  cam=(), emit=False, **kwargs):

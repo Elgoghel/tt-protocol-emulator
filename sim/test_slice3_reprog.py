@@ -186,7 +186,7 @@ def run(directory, netlist=None):
         exe=shutil.which(name,path=env['PATH'])
         assert exe, f"set OSS_CAD_SUITE or install {name}"
         proc=subprocess.run([exe,*map(str,args)],cwd=directory,env=env,
-                            capture_output=True,text=True,timeout=180)
+                            capture_output=True,text=True,timeout=600)
         assert proc.returncode==0, proc.stdout+proc.stderr
         return proc.stdout
     sources=[netlist] if netlist else [ROOT/'src/rtl/tt_um_transducer_top.v',ROOT/'src/tt_lane.v']
@@ -203,4 +203,4 @@ def test_single_binary(tmp_path):
 
 if __name__ == '__main__':
     import sys
-    run(ROOT/'build'/'slice3',Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None)
+    run(ROOT/'build'/('slice3-gates' if len(sys.argv)>1 else 'slice3'),Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None)

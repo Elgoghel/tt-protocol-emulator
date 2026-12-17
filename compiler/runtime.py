@@ -5,13 +5,20 @@ from .table_asm import Table
 
 
 def packet(op, lanes=0, payload=b''):
-    if not (0 <= op <= 15 and 0 <= lanes <= 3):
+    if not (0 <= op <= 15 and 0 <= lanes <= 15):
         raise ValueError("invalid opcode or lane mask")
     return [(1, (op << 4) | lanes)] + [(0, b) for b in payload]
 
 
+def eq(seed, budget, poly=0xb400, *, enable=True, paced=False):
+    if not 1 <= seed <= 65535:
+        raise ValueError("nonzero 16-bit seed required")
+    return packet(13, int(enable) | int(paced) << 1,
+                  b''.join(v.to_bytes(2,'little') for v in (seed,poly,budget)))
+
+
 def link(lanes, *, fast=False, emit=False, sources=0):
-    if not 0 <= sources <= 3:
+    if not 0 <= sources <= 15:
         raise ValueError("invalid source mask")
     return packet(12, lanes, bytes([sources << 2 | int(emit) << 1 | int(fast)]))
 

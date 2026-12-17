@@ -9,7 +9,7 @@ TOP = "tt_um_transducer_top"
 MACRO = "RM_IHPSG13_1P_512x32_c2_bm_bist"
 
 
-def check(path, count=2):
+def check(path, count=4):
     m = json.loads(Path(path).read_text())["modules"][TOP]
     cells = m["cells"]
     types = Counter(c["type"] for c in cells.values())
@@ -24,7 +24,7 @@ def check(path, count=2):
         bad = [(p,b) for p,b in inputs if b not in ('0','1') and b not in flops]
         assert not bad, bad
         print(f"sram{i}: {len(inputs)} non-clock input bits, {sum(b in flops for _,b in inputs)} registered, violations=0")
-    print(f"generic logic={len(cells)-count} FF={len(flops)} SRAM={count}")
+    print(f"generic logic={len(cells)-count-types['$scopeinfo']} FF={len(flops)} SRAM={count}")
 
 
 if __name__ == '__main__':
