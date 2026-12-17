@@ -109,7 +109,14 @@ module tt_lane (
 
     assign tx_not_full = ~tx_full;
     assign rx_valid    = ~rx_empty;
-    assign rx_data     = rx_mem[rx_rd];
+    // Commit physically one edge later. Forward to a simultaneous host
+    // read so the queue count and visible data still change on retirement.
+    reg commit_valid;
+    reg [2:0] commit_addr;
+    reg [7:0] commit_data;
+    assign rx_data = commit_valid && commit_addr == rx_rd ? commit_data : rx_mem[rx_rd];
+
+    reg timer_is_zero, timer_is_one, timer_is_two;
 
     wire [11:0] timer_next = (timer == 12'd0) ? 12'd0 : (timer - 12'd1);
     wire fall = last_in && !pin_in;
@@ -148,7 +155,7 @@ module tt_lane (
 
     // Event priority: oldest edge, live edge, TIMER_LAST_BIT, TIMER_EXPIRED,
     // FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC, NONE.
-    wire deadline = cfg_fast ? timer == 0 : timer_next == 0;
+    wire deadline = timer_is_zero || (!cfg_fast && timer_is_one);
     reg [2:0] evt;
     always @* begin
         evt = E_NONE;
@@ -169,7 +176,7 @@ module tt_lane (
                 evt = E_FIFO_TX_READY;
             end else if (glitch && (|(mask & M_AUX))) begin
                 evt = E_GLITCH_OR_SKEW;
-            end else if (ext_sync && (|(mask & M_AUX))) begin
+            end else if (|(mask & M_AUX)) begin
                 evt = E_EXT_SYNC;
             end
         end
@@ -191,7 +198,10 @@ module tt_lane (
         end
     end
     wire [8:0] key = {state,edge_level,evt};
-    wire issue = run && pending == 0 && evt != E_NONE;
+    // Predict the lowest-priority token key in parallel with arrival.
+    // Only qualify issue, never use a speculative key to retire on its own.
+    wire event_valid = evt != E_NONE && (evt != E_EXT_SYNC || ext_sync);
+    wire issue = run && pending == 0 && event_valid;
     wire [3:0] hit;
     genvar k;
     generate for (k=0;k<4;k=k+1) begin : entries
@@ -205,12 +215,13 @@ module tt_lane (
     reg [1:0] spec;
     reg [8:0] tag;
     wire prefetch = run && cfg_fast && pending == 0 && mask[0] &&
-                    timer == 2 && evt == E_NONE;
-    wire spec_hit = issue && spec[1] && tag == key && timer == 0 && !cam_hit && !queued && !fresh;
+                    timer_is_two && !event_valid;
+    wire spec_hit = issue && spec[1] && tag == key && timer_is_zero && !cam_hit && !queued && !fresh;
     wire bypass = cam_hit || spec_hit;
     wire demand = issue && !bypass;
     wire retire = pending[1] || bypass;
-    wire [31:0] action = cam_hit ? hot : table_data;
+    wire select_hot = pending == 0 && |hit;
+    wire [31:0] action = select_hot ? hot : table_data;
     wire sample_bit = bypass ? edge_level : sample_q;
     assign request = demand || prefetch;
     assign table_addr = prefetch ? {state,pin_in,bit_cnt == 0 ?
@@ -343,6 +354,24 @@ module tt_lane (
         end
     end
 
+    // Compare the independent decrement and reload candidates in parallel.
+    wire reload = retire && |w_reload;
+    always @(posedge clk) begin
+        if (!rst_n || !run) begin
+            timer_is_zero <= 1;
+            timer_is_one <= 0;
+            timer_is_two <= 0;
+            commit_valid <= 0;
+        end else begin
+            timer_is_zero <= reload ? w_reload <= (cfg_fast ? 1 : 2) : (timer <= 1);
+            timer_is_one <= reload ? w_reload == (cfg_fast ? 2 : 3) : timer == 2;
+            timer_is_two <= reload ? w_reload == (cfg_fast ? 3 : 4) : timer == 3;
+            commit_valid <= rx_write && !rx_full;
+            commit_addr <= rx_wr;
+            commit_data <= rx_wdata;
+            if (commit_valid) rx_mem[commit_addr] <= commit_data;
+        end
+    end
     always @(posedge clk) begin
         if (!run || !rst_n) begin
             state     <= cfg_init_state;
@@ -381,7 +410,6 @@ module tt_lane (
             endcase
 
             if (rx_write && !rx_full) begin
-                rx_mem[rx_wr] <= rx_wdata;
                 rx_wr <= rx_wr + 3'd1;
             end
             if (rx_pop && !rx_empty) begin
@@ -489,6 +517,14 @@ module tt_lane (
         if (!past_valid) assume(!rst_n);
         past_valid <= 1;
         if (past_valid) begin
+            assert(timer_is_zero == (timer == 0));
+            assert(timer_is_one == (timer == 1));
+            assert(timer_is_two == (timer == 2));
+            if ($past(rst_n && run && rx_write && !rx_full)) begin
+                assert(commit_valid && commit_addr == $past(rx_wr));
+                assert(commit_data == $past(rx_wdata));
+                if (rx_rd == commit_addr) assert(rx_data == $past(rx_wdata));
+            end
             assert(edge_count <= 2);
             assert(pending != 3);
             assert(!(|spec) || pending == 0);

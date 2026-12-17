@@ -1,5 +1,12 @@
 # Extended control and streaming
 
+## Slice 6B autonomous burst
+
+Write CSR 41 bit zero while stopped. Clear trace mode on bank 0. Set the drive permissions on each participating lane and load bank 0 with up to 512 timed vectors starting at address zero. Issue GO once. After two fill clocks the sequencer advances without host writes. STOP aborts. Read CSR 41 for done in bit one and enable in bit zero. Clear enable while stopped to return to table operation.
+
+Bits 3:0 set lane data, 7:4 set output enables, 23:8 encode clocks minus one (minimum three clocks), 24 waits for synchronized UIO2 high before advancing, 25 ends the burst and 26 shifts UIO1 into the eight-bit CSR 42 sample history on entry. The final word releases the drivers after its duration. Address 511 forces termination. SCL can stall indefinitely until release or STOP. The compiler uses SRAM as the preloaded TX buffer. The sample register retains the most recent eight selected synchronous input bits. The legacy byte FIFOs remain available in normal table mode. Set unused lanes to input or leave their vector enables low.
+
+
 D8 through DB take an index and value byte for lanes 0–3. DC through DF take one index and latch a reply on the index edge. The table uses decimal indices. Configuration writes require STOP except sweep, coverage clear and trace read address.
 
 | Index | Function |

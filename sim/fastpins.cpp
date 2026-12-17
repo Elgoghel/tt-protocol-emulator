@@ -29,7 +29,7 @@ int main(){
             d.ui_in=x&255; d.uio_in=(x>>8)&255;
             unsigned a=tick(), diff=0;
             for(unsigned i=1;i<(x>>16);i++) diff|=a^tick();
-            x=a|((diff>>8&255)<<24);
+            x=a|((((diff>>8)|diff)&255)<<24);
         }
         if(fwrite(data.data(),4,n,stdout)!=n) return 3;
         fflush(stdout);

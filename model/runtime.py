@@ -53,6 +53,9 @@ class RuntimeLane(Lane):
         self.sync = [1, 1]
         self.edge_queue = deque()
         self.pending = None
+        self.rx_commit = None
+        self.rx_storage = [None] * 8
+        self.rx_read = self.rx_write = 0
         self.tap_q = 0
         self.checking = False
         self.witness = None
@@ -68,7 +71,12 @@ class RuntimeLane(Lane):
         if direct:
             sample = int(level)
         self.inject_ext_sync(token)
+        if self.rx_commit is not None:
+            addr, value = self.rx_commit
+            self.rx_storage[addr] = value
+            self.rx_commit = None
         before = self.timer
+        timer_is_zero, timer_is_two = before == 0, before == 2
         cycle, state = self.cycle, self.state
         selected = self._select_event(sample, self.fast)
         sample, selected = self._buffer_edges(self.edge_queue, self.pending is not None,
@@ -83,7 +91,7 @@ class RuntimeLane(Lane):
             hot = next((v for k, v in self.cam if k == key), None)
             if hot is not None:
                 word, event, self.cam_hit = hot, selected, True
-            elif self.spec == (cycle, key) and before == 0:
+            elif self.spec == (cycle, key) and timer_is_zero:
                 word, event, self.spec_hit = self.sram[key], selected, True
             else:
                 self.pending = (cycle + 2, sample, selected, self.sram[key])
@@ -92,7 +100,7 @@ class RuntimeLane(Lane):
         elif self.pending and cycle == self.pending[0]:
             _, sample, event, word = self.pending
             self.pending = None
-        elif self.pending is None and self.fast and before == 2 and self.mask & 1:
+        elif self.pending is None and self.fast and timer_is_two and self.mask & 1:
             self.prefetch = self.request = True
             self.address = state << 4 | sample << 3 | (1 if self.bit_cnt else 5)
             self.spec = (cycle + 2, self.address)
@@ -111,8 +119,17 @@ class RuntimeLane(Lane):
         self._execute(sample, event, word)
         if overflow:
             self.rx_fifo.pop()
+        elif op in (OP_PUSH_RX, OP_SHIFT_IN_PUSH):
+            self.rx_commit = self.rx_write, self.rx_fifo[-1]
+            self.rx_write = (self.rx_write + 1) % 8
         if pop and not empty:
             self.rx_fifo.popleft()
+            self.rx_read = (self.rx_read + 1) % 8
+        if self.rx_fifo:
+            front = self.rx_storage[self.rx_read]
+            if self.rx_commit and self.rx_commit[0] == self.rx_read:
+                front = self.rx_commit[1]
+            assert self.rx_fifo[0] == front
         if tx is not None and not full:
             self.tx_fifo.append(tx & 255)
         if (word >> 6) & 4095:

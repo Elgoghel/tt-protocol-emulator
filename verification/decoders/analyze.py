@@ -35,9 +35,9 @@ def clocked(cap,dt):
     return [b for a,b in pairs]
 
 
-def spi(cap,mode):
-    assert cap[0]==cap[-1]==(8+(2 if mode==3 else 0),1)
-    samples=clocked(cap[1:-1],1)
+def spi(cap,mode,dt=1):
+    assert cap[0]==cap[-1]==(8+(2 if mode==3 else 0),dt)
+    samples=clocked(cap[1:-1],dt)
     assert not any(a&8 for a in samples)
     return tuple(num([x>>j&1 for x in samples]) for j in (0,2))
 
@@ -158,12 +158,12 @@ def audio(cap):
     return tuple(num([v&1 for v in half]) for half in group(f,16))
 
 
-def tap(cap):
+def tap(cap,dt=2):
     # IEEE TAP subset from reset via Select-DR through Update-DR.
     edges=[(1,0),(1,2),(3,9),(4,5),(4,5),(6,8),(6,7),(4,8),(1,2)]
     state=0
     tx=[];rx=[]
-    for v in clocked(cap,2):
+    for v in clocked(cap,dt):
         if state==4:
             tx.append(v&1)
             rx.append(v>>3)

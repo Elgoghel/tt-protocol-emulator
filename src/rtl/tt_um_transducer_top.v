@@ -82,6 +82,49 @@ module tt_um_transducer_top (
     wire in_prefix=wide && used<prefix_len;
     wire symbol=wide ? (in_prefix ? prefix[used[5:0]] : random32[0]) : lfsr[0];
     reg [3:0] trace_mode;
+    // CSR 41 selects the SRAM0 vector transmitter while halted.
+    // The registered SRAM path is two cycles. Hold the prefetched word
+    // until its full duration elapses, including any external SCL wait.
+    reg vector_mode, scl_meta, scl_high, wait_scl, last_vector, done;
+    reg [8:0] pc;
+    reg [15:0] ticks;
+    reg [3:0] levels, enables;
+    reg [7:0] samples;
+    wire playing = vector_mode && !trace_mode[0];
+    wire fetch = playing && run && !done;
+    wire [26:0] vector_word = word[0][26:0];
+    always @(posedge clk) begin
+        if (!rst_n) vector_mode <= 0;
+        else if (!run && csr_write && index==41) vector_mode <= ui_in[0];
+        scl_meta <= uio_in[2];
+        scl_high <= scl_meta;
+        if (!rst_n || !run || !playing) begin
+            pc <= 0;
+            ticks <= 2;
+            levels <= 0;
+            enables <= 0;
+            done <= 0;
+            wait_scl <= 0;
+            last_vector <= 0;
+            samples <= 0;
+        end else if (!done) begin
+            if (ticks != 0) ticks <= ticks - 1'b1;
+            else if (!wait_scl || scl_high) begin
+                if (last_vector) begin
+                    done <= 1;
+                    enables <= 0;
+                end else begin
+                    levels <= vector_word[3:0];
+                    enables <= vector_word[7:4];
+                    ticks <= vector_word[23:8] < 2 ? 16'd2 : vector_word[23:8];
+                    wait_scl <= vector_word[24];
+                    last_vector <= vector_word[25] || &pc;
+                    pc <= pc + 1'b1;
+                    if (vector_word[26]) samples <= {samples[6:0],uio_in[1]};
+                end
+            end
+        end
+    end
     reg [8:0] post_depth, ptr, remaining;
     reg triggered, frozen;
     reg [7:0] cycle_low;
@@ -231,6 +274,8 @@ module tt_um_transducer_top (
                     12,13,14,15: reply<=seed32[ui_in[1:0]*8 +: 8];
                     20,21,22,23: reply<=trace_data[ui_in[1:0]*8 +: 8];
                     24,25,26,27: reply<=coverage[bank][ui_in[1:0]*8 +: 8];
+                    41: reply<={6'd0,done,vector_mode};
+                    42: reply<=samples;
                     28: reply<=fine[bank];
                     29: reply<=sums[bank][7:0];
                     30: reply<=sums[bank][15:8];
@@ -290,7 +335,15 @@ module tt_um_transducer_top (
         reg [5:0] sweep;
         reg [15:0] poly,init_crc;
         wire replay=mine && index==19 && trace_mode[i] && frozen;
-        wire access=request[i] || replay;
+        // GO and STOP change local run on the same edge as global run.
+        // Mode CSRs are writable only while stopped.
+        reg lane_run;
+        always @(posedge clk) begin
+            if (!rst_n || (cmd && op==STOP)) lane_run <= 0;
+            else if (cmd && op==GO) lane_run <= !trace_mode[i] && !playing;
+        end
+        wire vector_read = (i==0) && fetch;
+        wire access=request[i] || replay || vector_read;
         always @(posedge clk) begin
             wdata[i]<=recording[i] ? trace_word : {ui_in,payload[39:16]};
             if(!rst_n) begin
@@ -334,7 +387,7 @@ module tt_um_transducer_top (
                 wen[i] <= wr || recording[i];
                 ren[i] <= access;
                 addr[i] <= wr ? payload[8:0] : recording[i] ? ptr :
-                           replay ? {ui_in[0],read_addr[7:0]} : lookup[i];
+                           vector_read ? pc : replay ? {ui_in[0],read_addr[7:0]} : lookup[i];
             end
         end
         wire eq_driver = cfg_lfsr_en && i == 0;
@@ -354,13 +407,14 @@ module tt_um_transducer_top (
         end
         assign codec_on[i]=mode[7] && !trace_mode[i];
         assign extra[i]={4'd0,codec_ready[i],codec_valid[i],codec_data[i],codec_bad[i]};
-        tt_codec conditioner(clk,rst_n,run && !trace_mode[i],!uio_in[7] && ui_in[4+i],
+        tt_codec conditioner(clk,rst_n,lane_run,!uio_in[7] && ui_in[4+i],
             ui_in[i],sampled,mode,poly,init_crc,serial,codec_ready[i],
             decoded_bit,valid_bit,codec_bad[i],sums[i]);
-        assign drive[i]=codec_on[i] ? run && c[16] && !c[17] : core_drive;
-        assign pin[i]=codec_on[i] ? tx_sample : core_pin;
+        assign drive[i]=playing ? run && !trace_mode[i] && c[16] && !c[17] && enables[i] :
+                        codec_on[i] ? run && c[16] && !c[17] : core_drive;
+        assign pin[i]=playing ? levels[i] : codec_on[i] ? tx_sample : core_pin;
         tt_lane core (
-            .clk(clk), .rst_n(rst_n), .run(run && !trace_mode[i]),
+            .clk(clk), .rst_n(rst_n), .run(lane_run),
             .trace_state(states[2*i +: 2]),.fine_command(fine[i]),.cov_bitmap(coverage[i]),
             .clear_cov(mine && index==40),.sweep(sweep),.fine_offset(offset),
             .cfg_fast(link_cfg[i][0]), .cfg_emit(link_cfg[i][1]),
@@ -389,11 +443,17 @@ module tt_um_transducer_top (
                         cfg[1][20] && !cfg[1][17],cfg[0][20] && !cfg[0][17]};
     // Lane 2 takes the IRQ pad when explicitly enabled. Lane 3 shares
     // the synchronous response pad. Disable lane 3 for split monitoring.
-    wire use2 = cfg[2][16] && !cfg[2][17];
+    wire use2 = playing || (cfg[2][16] && !cfg[2][17]);
     assign uio_oe = {2'b00,drive[3],use2 ? drive[2] : !cfg[2][17],run && |cs_en,drive[1],1'b0,drive[0]};
     assign uio_out = {2'b00,pin[3],use2 ? pin[2] : |diverged,~|(active & cs_en),pin[1],1'b0,pin[0]};
 `ifdef FORMAL
     reg past_valid = 0;
+    always @(posedge clk) if (past_valid) begin
+        assert(lanes[0].lane_run == (run && !trace_mode[0] && !playing));
+        assert(lanes[1].lane_run == (run && !trace_mode[1] && !playing));
+        assert(lanes[2].lane_run == (run && !trace_mode[2] && !playing));
+        assert(lanes[3].lane_run == (run && !trace_mode[3] && !playing));
+    end
     always @(posedge clk) begin
         // Defense in depth: the final decode must stay inhibited on RUN
         // even for an arbitrary power-on/invalid packet register image.

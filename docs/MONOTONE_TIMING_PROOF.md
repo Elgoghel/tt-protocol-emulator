@@ -1,6 +1,6 @@
 # Sub-cycle decision record
 
-Prefer B for extraction. Neither island is part of the digital GDS. Neither has demonstrated picosecond precision on silicon. Dynamic tap calibration is a one-period measurement, requiring a settled line, an externally selected edge polarity, a stable select throughout launch and fresh calibration after PVT changes. This is not a continuously tracking DLL.
+Slice 7 selects the additive calibrated chain (B) for extraction, with 67.42 ps rising and 67.98 ps falling SS 100-shot RMS in simulation. No reversal appeared in 60,000 sampled cases across corners and polarities. The dynamic clamp and moving-median brownout detector are archived as rejected experiments. Preserve their reproducible comparisons below. Keep the chain outside the production netlist pending digital signoff and a complete Tiny Tapeout precheck. Neither island is part of the digital GDS. Neither has demonstrated picosecond precision on silicon. Dynamic tap calibration is a one-period measurement, requiring a settled line, an externally selected edge polarity, a stable select throughout launch and fresh calibration after PVT changes. This is not a continuously tracking DLL.
 
 ## Ordering proof
 

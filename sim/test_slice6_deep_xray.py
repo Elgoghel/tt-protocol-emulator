@@ -1,5 +1,5 @@
 """Pin RPC closed loop. CLI runs against an existing fastpins binary."""
-import sys,random
+import sys,random,json
 from dataclasses import dataclass
 from sim.fastpins import Chip,ROOT
 from sim.deep_devices import Device
@@ -168,7 +168,7 @@ class Setup:
             assert word>>12&15==2*int(i==447)
             assert word>>8&15==int(clock<trigger and clock%self.t==1),(clock,hex(word))
             dump.append(f'{clock},{word:08x}')
-        (ROOT/'build'/('trace-'+self.peer.name+'.csv')).write_text('clock,word\\n'+'\\n'.join(dump)+'\\n')
+        (ROOT/'build'/('trace-'+self.peer.name+'.csv')).write_text('clock,word\n'+'\n'.join(dump)+'\n')
         print('trace verified',len(dump),'trigger',trigger,'witness',hex(w))
 
     def timing(self,m):
@@ -176,6 +176,7 @@ class Setup:
         # interface and apply it to the private timing emulator.
         self.program(m,False)
         taps={}
+        probes=[]
         for filtered in (False,True):
             errors=[]
             rejected=total=0
@@ -209,6 +210,7 @@ class Setup:
                                 noise=rng.gauss(0,20/Q)+actual*.0375*glitch
                                 outcomes.append(self.peer.sample(s,actual,noise))
                             cache[code]=sum(outcomes)*2>=len(outcomes)
+                            probes.append([q,b,filtered,actual,sum(outcomes),len(outcomes)])
                         return cache[code]
                     ends=[]
                     assert passed(128)
@@ -223,6 +225,8 @@ class Setup:
                     errors.extend(abs(x-y)*Q for x,y in zip(self.peer.edges(s),ends))
                     taps[q,b]=round(sum(ends)/16)
             print('filtered',filtered,'shots',total,'rejected',rejected,'MAE ps',round(sum(errors)/len(errors),3),'max',round(max(errors),3))
+        (ROOT/'build'/('probes-'+self.peer.name+'.json')).write_text(json.dumps(
+            dict(quantum=Q, probes=probes, period=self.t, machine=m)))
         return taps
 
     def audit(self,m,taps):
