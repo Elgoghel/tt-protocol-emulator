@@ -4,16 +4,17 @@ from .transducer_sim import Lane, E_NONE, PIN_HOLD, OP_PUSH_RX, OP_SHIFT_IN_PUSH
 
 
 class EqEngine:
-    """Launch count includes the failing symbol. Response is sampled one edge later."""
-    def __init__(self,seed,budget,poly=0xb400,paced=False):
+    """Launch count includes the failing symbol. Hot/cold comparisons occur one/three clocks after launch."""
+    def __init__(self,seed,budget,poly=0xb400,paced=False,spacing=3):
         self.value,self.poly,self.budget=seed,poly,budget
         self.steps=self.cooldown=self.pin=0
         self.paced=paced
+        self.spacing=max(3,spacing)
         self.sent=self.halted=self.inflight=False
         self.trace=[]
 
     def step(self,observed,expected=None):
-        comparing=(self.inflight and self.cooldown==0) if self.paced else self.sent
+        comparing=(self.inflight and self.cooldown==self.spacing-3) if self.paced else self.sent
         if comparing:
             self.inflight=False
         if comparing and observed!=(self.pin if expected is None else expected):
@@ -25,7 +26,7 @@ class EqEngine:
             self.value=self.value>>1 ^ (self.poly if self.pin else 0)
             self.steps+=1
             self.trace.append(self.pin)
-            self.cooldown=2 if self.paced else 0
+            self.cooldown=self.spacing-1 if self.paced else 0
         elif self.cooldown:
             self.cooldown-=1
         return self.pin
@@ -41,16 +42,18 @@ class EqEngine:
 
 class RuntimeLane(Lane):
     def __init__(self, *args, cfg_oracle_mode=False, cfg_drive=True, fast=False,
-                 cam=(), emit=False, **kwargs):
+                 cam=(), emit=False, compare_retire_only=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.cfg_oracle_mode = cfg_oracle_mode
         self.cfg_drive = cfg_drive
+        self.compare_retire_only = compare_retire_only
         self.fast, self.cam, self.emit = fast, tuple(cam), emit
         self.spec = None
         self.emit_sync = self.cam_hit = self.spec_hit = self.prefetch = False
         self.sync = [1, 1]
         self.edge_queue = deque()
         self.pending = None
+        self.tap_q = 0
         self.checking = False
         self.witness = None
 
@@ -95,6 +98,8 @@ class RuntimeLane(Lane):
             self.spec = (cycle + 2, self.address)
         elif self.spec and ((self.spec[1] >> 3 & 1) != sample or cycle >= self.spec[0]):
             self.spec = None
+        if event:
+            self.tap_q = word >> 18 & 31
         self.retired = event
         self.emit_sync = self.emit and bool(event)
         op = (word >> 3) & 7
@@ -115,7 +120,7 @@ class RuntimeLane(Lane):
         if ((word >> 23) & 7) != PIN_HOLD:
             self.checking = self.pin_level is not None
         if (self.cfg_oracle_mode and self.checking and self.witness is None
-                and self.pin_level != observe):
+                and (not self.compare_retire_only or event) and self.pin_level != observe):
             self.witness = ((cycle & 65535) << 16 | state << 11 | event << 8
                             | self.pin_level << 7 | int(observe) << 6)
         return self.pin_level if self.pin_oe else None

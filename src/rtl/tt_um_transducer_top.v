@@ -66,13 +66,17 @@ module tt_um_transducer_top (
     reg cfg_lfsr_en, paced;
     reg [15:0] cfg_lfsr_seed, cfg_lfsr_poly, cfg_eq_budget;
     reg [15:0] lfsr, steps, failures;
-    reg [1:0] cooldown;
+    reg [15:0] cooldown, cfg_spacing;
+    wire [4:0] tap [0:3];
     reg sent;
-    wire eq_load = !run && last && pending_op == EQ;
+    wire eq_load = !run && last && pending_op == EQ && !select_lane[2];
+    wire interval_load = !run && last && pending_op == EQ && select_lane[2];
     wire halt_eq = diverged[1] || mismatch[1];
     wire launch = run && cfg_lfsr_en && !halt_eq && steps < cfg_eq_budget && cooldown == 0;
     wire [63:0] counters = {failures,lfsr,cfg_lfsr_seed,steps};
     always @(posedge clk) begin
+        if (!rst_n) cfg_spacing <= 3;
+        else if (interval_load) cfg_spacing <= {ui_in,payload[39:32]} < 3 ? 16'd3 : {ui_in,payload[39:32]};
         if (!rst_n) begin
             cfg_lfsr_en <= 0;
             paced <= 0;
@@ -96,7 +100,7 @@ module tt_um_transducer_top (
             if (launch) begin
                 steps <= steps + 1'b1;
                 lfsr <= (lfsr >> 1) ^ (lfsr[0] ? cfg_lfsr_poly : 16'b0);
-                cooldown <= paced ? 2 : 0;
+                cooldown <= paced ? cfg_spacing - 1'b1 : 0;
             end else if (cooldown != 0) cooldown <= cooldown - 1'b1;
         end
         if (!rst_n || (!run && cmd && ui_in == 8'he8)) failures <= 0;
@@ -123,7 +127,8 @@ module tt_um_transducer_top (
                 GO: run <= 1;
                 CONFIG: if (!run) left <= 3;
                 LINK: if (!run) left <= 1;
-                WRITE,CAM,EQ: if (!run) left <= 6;
+                WRITE,CAM: if (!run) left <= 6;
+                EQ: if (!run) left <= ui_in[2] ? 2 : 6;
                 PUSH: if (run) left <= 1;
                 POP: begin
                     reply <= rx[lane_sel];
@@ -144,7 +149,7 @@ module tt_um_transducer_top (
                 end
                 READ: begin
                     show_reply <= 1;
-                    reply <= counters[ui_in[2:0]*8 +: 8];
+                    reply <= ui_in[3] ? {3'b0,tap[ui_in[1:0]]} : counters[ui_in[2:0]*8 +: 8];
                 end
                 4'h8,4'h9,4'ha,4'hb: begin
                     reply <= selected[ui_in[5:4]*8 +: 8];
@@ -234,7 +239,7 @@ module tt_um_transducer_top (
         tt_lane core (
             .clk(clk), .rst_n(rst_n), .run(run),
             .cfg_fast(link_cfg[i][0]), .cfg_emit(link_cfg[i][1]),
-            .emit_sync(lane_emit_sync[i]), .cam_write(cam_write && select_lane[i]),
+            .tap_q(tap[i]), .emit_sync(lane_emit_sync[i]), .cam_write(cam_write && select_lane[i]),
             .cam_slot(payload[11:10]), .cam_valid_in(payload[9]),
             .cam_key_in(payload[8:0]), .cam_word_in({ui_in,payload[39:16]}),
             .cfg_init_state(c[4:0]), .cfg_init_mask(c[7:5]),

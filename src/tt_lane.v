@@ -11,6 +11,7 @@ module tt_lane (
     input wire [8:0] cam_key_in,
     input wire [31:0] cam_word_in,
     output reg emit_sync,
+    output reg [4:0] tap_q,
     input wire [4:0] cfg_init_state, cfg_frame_bits,
     input wire [2:0] cfg_init_mask,
     input wire cfg_shift_msb_first, cfg_idle_pin, cfg_idle_z,
@@ -213,8 +214,10 @@ module tt_lane (
             spec <= 0;
             tag <= 0;
             emit_sync <= 0;
+            tap_q <= 0;
         end else begin
             emit_sync <= cfg_emit && retire;
+            if (retire) tap_q <= action[22:18];
             spec <= {spec[0] && !issue && tag[3] == pin_in,prefetch};
             if (prefetch) tag <= table_addr;
         end

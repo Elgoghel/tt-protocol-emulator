@@ -18,9 +18,9 @@ Hold reset low over at least two rising clock edges. Drive ui with a byte, uio[7
 | 7 | 6 bytes | Stopped CAM write. Header bits 8:0 key, 9 valid, 11:10 slot followed by action word. |
 | 8 through B | none | Read witness byte 0 through 3. Read before STOP. |
 | C | 1 byte | Stopped link config. Bit 0 fast timer, 1 emit on retirement, 5:2 source mask. |
-| D | 6 bytes | Stopped EQ config. Seed, polynomial and launch budget are 16 bits each. D0 disables, D1 streams, D3 paces. |
+| D | 6 bytes | Stopped EQ config. Seed, polynomial and launch budget are 16 bits each. D0 disables, D1 streams, D3 paces. D4 takes only two bytes to set D3 spacing (minimum and default 3 cycles). |
 | F | none | F0–F3 clear and arm acquisition on uio 0, 1, 2 or 5. F4 disarms. F8/F9 read period low/high and FA reads lock, idle, harmonic warning, timeout, overrun in bits 4:0. |
-| E | none | E0–E7 read little-endian byte pairs for count, seed, current LFSR and cumulative failure count. E8 clears failures while stopped. |
+| E | none | E0–E7 read little-endian byte pairs for count, seed, current LFSR and cumulative failure count. E8 clears failures while stopped. EC–EF read the last retired tap for lanes 0–3. |
 
 The output bus holds the last read until another command. Status from bit 7 down is run, any divergence, error 1, error 0, RX valid 1, RX valid 0, TX ready 1, TX ready 0.
 

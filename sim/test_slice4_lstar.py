@@ -24,14 +24,14 @@ def toolchain():
 
 
 class Hardware:
-    def __init__(self, directory, netlist=None):
+    def __init__(self, directory, netlist=None, fixture='tb_queries', peer='mystery_devices'):
         self.path = directory
         self.path.mkdir(exist_ok=True, parents=True)
         env, iv, vvp = toolchain()
         sources = [netlist] if netlist else [ROOT/"src/rtl/tt_um_transducer_top.v", ROOT/"src/tt_lane.v", ROOT/"src/tt_period_estimator.v"]
-        subprocess.run([iv,"-g2012","-DFUNCTIONAL","-DSIM","-s","tb_queries",
+        subprocess.run([iv,"-g2012","-DFUNCTIONAL","-DSIM","-s",fixture,
                         "-o","chip.vvp",*sources,*sorted((ROOT/"test/sram_model").glob("*.v")),
-                        ROOT/"test/mystery_devices.v",ROOT/"test/tb_queries.v"],
+                        ROOT/f"test/{peer}.v",ROOT/f"test/{fixture}.v"],
                        cwd=directory, env=env,check=True,timeout=60)
         self.proc = subprocess.Popen([vvp,"-N","-i","chip.vvp"], cwd=directory,
                                      stdin=subprocess.PIPE,stdout=subprocess.PIPE,
