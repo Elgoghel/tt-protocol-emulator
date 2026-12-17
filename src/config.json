@@ -7,9 +7,10 @@
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
   "meta": {
-    "flow": "Classic",
+    "flow": "SramClassic",
     "substituting_steps": {
-      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "+Odb.WriteVerilogHeader": "Project.CheckExtendedGrid"
     }
   },
   "MACROS": {
@@ -57,11 +58,23 @@
   ],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
-  "ERROR_ON_PDN_VIOLATIONS": 0,
-  "RUN_MAGIC_DRC": 0,
-  "ERROR_ON_ILLEGAL_OVERLAPS": 0,
+  "ERROR_ON_PDN_VIOLATIONS": 1,
+  "RUN_IRDROP_REPORT": 1,
+  "RUN_LVS": 1,
+  "ERROR_ON_LVS_ERROR": 1,
+  "RUN_MAGIC_DRC": 1,
+  "MAGIC_DRC_USE_GDS": 0,
+  "ERROR_ON_MAGIC_DRC": 1,
+  "ERROR_ON_ILLEGAL_OVERLAPS": 1,
   "RUN_KLAYOUT_XOR": 0,
-  "RUN_KLAYOUT_DRC": 0,
+  "RUN_KLAYOUT_DRC": 1,
+  "ERROR_ON_KLAYOUT_DRC": 1,
+  "MAX_FANOUT_CONSTRAINT": 8,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 35,
+  "RUN_POST_GRT_DESIGN_REPAIR": 1,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+  "GRT_RESIZER_SETUP_BUFFER_REMOVAL": 0,
   "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS": 0,
   "TOP_MARGIN_MULT": 1,
   "BOTTOM_MARGIN_MULT": 1,

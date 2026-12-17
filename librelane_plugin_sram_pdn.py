@@ -43,3 +43,70 @@ class ExtendPowerStripes(OdbpyStep):
         if self.config["EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER"]:
             cmd += ["--sram-array-every-other"]
         return cmd
+
+
+# Adapted from Ken Pettit's Apache-2.0 PRISM SramClassic approach.
+# Scope the change to the validated 512x32 macro, using an immutable PDK.
+import dataclasses
+import importlib.util
+from pathlib import Path as File
+
+from librelane.common import Path
+from librelane.flows import Flow
+from librelane.flows.classic import Classic
+from librelane.logging import info
+from librelane.steps import netgen
+from librelane.steps.openroad import OpenROADStep, get_psm_error_count
+
+spec = importlib.util.spec_from_file_location("sram_abstract", os.path.join(HERE, "sram_abstract.py"))
+sram = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sram)
+
+# LibreLane 3.1.0rc1 imports json_loadp in its Netgen step. Leave Netgen,
+# the comparison itself and the raw report unchanged.
+netgen.json_loadp = sram.lvs_json
+
+
+@Flow.factory.register()
+class SramClassic(Classic):
+    def run(self, initial_state, **kwargs):
+        macros = dict(self.config["MACROS"])
+        macro = macros[sram.CELL]
+        lef, = macro.lef
+        gds, = macro.gds
+        fixed, spans = sram.corrected(lef, gds)
+        dest = File(self.run_dir) / "verified_lef" / (sram.CELL + ".lef")
+        dest.parent.mkdir(exist_ok=True)
+        dest.write_bytes(fixed.encode("ascii"))
+        info(f"Verified SRAM LEF and GDS hashes. Opened {len(spans)} empty VPWR gaps.")
+        macros[sram.CELL] = dataclasses.replace(macro, lef=[Path(str(dest))])
+        self.config = self.config.copy(MACROS=macros)
+        if getattr(self, "config_resolved_path", None):
+            File(self.config_resolved_path).write_text(self.config.dumps())
+        return super().run(initial_state, **kwargs)
+
+
+@Step.factory.register()
+class CheckExtendedGrid(OpenROADStep):
+    """Recompute the checker input after the custom grid has been built."""
+    id = "Project.CheckExtendedGrid"
+    name = "Check both completed SRAM grids"
+    outputs = []
+
+    def get_script_path(self):
+        return os.path.join(HERE, "check_extended_grid.tcl")
+
+    def run(self, state_in, **kwargs):
+        views, metrics = super().run(state_in, **kwargs)
+        key = "design__power_grid_violation__count"
+        counts = {}
+        for net in ("VPWR", "VGND"):
+            with open(os.path.join(self.step_dir, net + "-grid-errors.rpt")) as rpt:
+                counts[net] = get_psm_error_count(rpt)
+            metrics[f"{key}__net:{net}"] = counts[net]
+        metrics[key] = sum(counts.values())
+        info(f"Power grid after extension: {counts}")
+        if metrics[key] or any(a.code in {"PSM-0025", "PSM-0043", "PSM-0069"}
+                               for a in self.alerts or []):
+            raise RuntimeError("SRAM grid failed after stripe insertion")
+        return views, metrics

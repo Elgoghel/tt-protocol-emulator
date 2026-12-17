@@ -1,0 +1,71 @@
+"""Physical-flow guardrails. Run sram_abstract.py separately on the pinned PDK."""
+import json
+from pathlib import Path
+
+import pytest
+
+from sram_abstract import CELL, bridge_gaps, lvs_json
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_pdn_and_signoff():
+    cfg = json.loads((ROOT/"src/config.json").read_text())
+    assert set(cfg["PDN_MACRO_CONNECTIONS"]) == {
+        f"sram{i} VPWR VGND {pin} VSS!" for i in (0, 1) for pin in ("VDD!", "VDDARRAY!")}
+    for flag in ("RUN_KLAYOUT_DRC", "RUN_MAGIC_DRC", "RUN_LVS", "RUN_IRDROP_REPORT",
+                 "ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS",
+                 "ERROR_ON_LVS_ERROR", "ERROR_ON_MAGIC_DRC", "ERROR_ON_KLAYOUT_DRC",
+                 "RUN_POST_GRT_DESIGN_REPAIR"):
+        assert cfg[flag], flag
+    assert cfg["MAX_FANOUT_CONSTRAINT"] <= 8
+    assert cfg["meta"]["flow"] == "SramClassic"
+    assert "Project.CheckExtendedGrid" in cfg["meta"]["substituting_steps"].values()
+    inst = cfg["MACROS"][CELL]["instances"]
+    assert all(m["orientation"] == "FS" for m in inst.values())
+    assert (round(1000*inst["sram1"]["location"][0]) -
+            round(1000*inst["sram0"]["location"][0])) % 11240 == 0
+
+
+def test_obstruction_scope():
+    sample = """  PIN VDD!
+    PORT
+      LAYER Metal4 ;
+        RECT 4.26 0 7.07 38.825 ;
+    END
+  END VDD!
+  PIN VDDARRAY!
+    PORT
+      LAYER Metal4 ;
+        RECT 4.26 45.465 7.07 191.34 ;
+    END
+  END VDDARRAY!
+  OBS
+    LAYER Metal3 ;
+      RECT 0 39.085 9.62 45.205 ;
+    LAYER Metal4 SPACING 0.21 ;
+      RECT 0 39.085 9.62 45.205 ;
+      RECT 0 51 9.62 60 ;
+  END
+"""
+    fixed, spans = bridge_gaps(sample)
+    assert spans == [(4260, 7070)]
+    assert fixed == sample.replace("      RECT 0 39.085 9.62 45.205 ;\n      RECT 0 51",
+                                    "      RECT 0 39.085 4.26 45.205 ;\n"
+                                    "      RECT 7.07 39.085 9.62 45.205 ;\n      RECT 0 51")
+    assert bridge_gaps(fixed) == (fixed, [])
+    for modified in (sample.replace("VDDARRAY!", "DATA"), sample.replace("7.07 191.34","7.08 191.34")):
+        assert bridge_gaps(modified) == (modified, [])
+
+
+def test_lvs_parser_preserves_errors(tmp_path):
+    log = tmp_path/"lvs.netgen.json"
+    for pin in ("VDD!", "VDDARRAY!", "VSS!"):
+        data = [{"badnets": [["\\"+pin, "other"]], "properties": [1]}]
+        valid = json.dumps(data)
+        for raw in (valid, valid.replace("\\\\", "\\")):
+            log.write_text(raw)
+            assert lvs_json(log) == data
+    log.write_text(r'["\Unknown"]')
+    with pytest.raises(json.JSONDecodeError):
+        lvs_json(log)
