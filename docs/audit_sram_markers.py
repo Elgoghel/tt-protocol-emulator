@@ -16,6 +16,7 @@ import klayout.db as db
 BASELINE = "734f4ff71658ba72da3447c24bb0de0712e094efb43a07382aa9e839ac6046b2"
 GATE1C = "cb37313bad70aef7e35d0f79a4acb5c826119dc514c221f62107ecbdac3a9300"
 SLICE6B = "9d7193cbed501210201adbabf8693448aa39bdfc28713d88459a23410331f00a"
+SLICE6C = "34447ca68df5bd7e284002dd81f01dbf01ee07568c1c3ab316073d42fbc9af9a"
 TOP = "tt_um_transducer_top"
 
 
@@ -57,6 +58,9 @@ def audit(archive):
     if digest == SLICE6B and Counter(r for r, _ in rows) != {
             "M2.e":1, "M2.f":7, "M3.f":11}:
         raise ValueError("Mismatched four-bank reports")
+    if digest == SLICE6C and Counter(r for r, _ in rows) != {
+            "M2.e":1, "M2.f":1, "M3.f":12}:
+        raise ValueError("Mismatched perimeter placement reports")
     # Fixed FS macros at x=228.16, 947.52 um. The pin sequence is from
     # the IHP 512x32 LEF, mirrored around y=195.12 um in the design.
     pins = {}
@@ -83,6 +87,7 @@ def audit(archive):
                     raise ValueError("Review pin area")
             elif rule == "M2.e":
                 if (digest,box) not in {
+                    (SLICE6C,(1262000,491920,1262020,497600)),
                     (GATE1C,(645020,165700,645040,194600)),
                     (SLICE6B,(645020,484360,645040,676185)),
                 }:
@@ -93,7 +98,7 @@ def audit(archive):
                 pairs = local.space_check(240)
                 print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
                 print('Local M2 boxes', sorted(str(poly.bbox()) for poly in local.each()))
-                expected_shapes = {GATE1C: 2, SLICE6B: 4}
+                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3}
                 if local.count() != expected_shapes[digest] or not pairs.is_empty():
                     raise ValueError("Review M2.e spacing")
             else:
