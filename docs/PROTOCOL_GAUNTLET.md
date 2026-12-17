@@ -1,4 +1,36 @@
-# Protocol gauntlet
+# Slice 6B routed protocol results
+
+The [physical run](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50156479038) produced revision c913ebf3 and functional netlist SHA-256 `3180e2a36811583054779a44b988f02518b20c6447c66cef2b4ad7b5081b591b`. 60 MHz timing failed · 2 setup and 6 hold violations · Precheck skipped. All independent decoders ran locally on the same post-route binary, without SDF. Frequencies below use the nominal 60 MHz clock and describe the digital stimuli. This table supersedes the original streaming benchmark for the eight autonomous cases.
+
+| Protocol | Execution | Lanes | SRAM0 /512 | CAM per lane /4 | Traffic | bit/s | Decode |
+|---|---|---:|---:|---|---|---:|---|
+| UART 8N1 | Autonomous Burst | 1 | 80 | 0 | 8 bytes × 16 | 1,000,000 | PASS |
+| SPI 0 | Autonomous Burst | 4 | 72 | 0 | 4 exchanges × 16 | 10,000,000 | PASS |
+| I2C | Autonomous Burst | 4 | 118 | 0 | 2 writes × 16 | 100,000 | PASS |
+| 1-Wire | Autonomous Burst | 2 | 212 | 0 | Read ROM + CRC × 16 | 14,285 | PASS |
+| CAN | Autonomous Burst | 2 | 112–115 | 0 | 8 payload bytes × 16 | 1,000,000 | PASS |
+| USB LS | Autonomous Burst | 2 | 133–135 | 0 | OUT + DATA0 × 16 | 1,500,000 | PASS |
+| WS2812B | Autonomous Burst | 1 | 97 | 0 | 2 pixels × 16 | 800,000 | PASS |
+| JTAG | Autonomous Burst | 4 | 86 | 0 | 32-bit DR scan × 16 | 10,000,000 | PASS |
+| UART parity | Host-Framed | 1 | 0 | 0 | 16 frames / 16 B | 1,000,000 | PASS |
+| SPI 3 | Host-Framed | 4 | 0 | 2/0/0/0 | 16 frames / 32 B | 30,000,000 | PASS |
+| 10BASE-T | Host-Framed | 1 | 0 | 0 | 16 frames / 960 B | 10,000,000 | PASS |
+| PS/2 | Host-Framed | 4 | 0 | 2 each | 16 frames / 16 B | 15,000 | PASS |
+| DMX512 | Host-Framed | 1 | 0 | 0 | 16 frames / 648 B | 250,000 | PASS |
+| MIDI | Host-Framed | 1 | 0 | 0 | 16 frames / 48 B | 31,250 | PASS |
+| I2S | Host-Framed | 3 | 0 | 0 | 16 frames / 64 B | 3,000,000 | PASS |
+| NEC | Host-Framed | 1 | 0 | 0 | 4 frames / 16 B | 888 | PASS |
+
+## What autonomy covers
+
+* In the eight burst cases the host loads one bank with timed data, output enables and control bits. It sends GO once per program. The UI remains zero and both command pins stay low until after the last word. A Python reference predicts every clock. The test checks pin data and output enables across every interval. Banks 1–3 use zero entries. See [the register map](SLICE6_HOST.md).
+* The SRAM program itself is the transmit buffer. A tagged sample shifts into an eight-bit receive register. SPI checks the last returned byte. These programs do not refill the legacy FIFOs while running. They play predetermined frames and peer responses. External SCL can pause a running transfer through a two-register synchronizer. Each I2C burst contains two writes, each with an independent wait for the external clock to rise.
+* CAN stuffing and CRC-15, USB CRC-5/16, stuffing and NRZI, and the 1-Wire CRC are compiled before GO. The original separate-pass gauntlet exercises the corresponding digital sidecars. The burst test does not claim live on-chip packet assembly, arbitrary peer response parsing, arbitration or analog compliance.
+* The three-clock minimum vector duration limits SPI and JTAG to 10 MHz in this mode. SRAM counts vary with stuffing. The JSON evidence includes every run's row count. The independent decoder takes captured levels and durations. The peer fixture on extra lanes supplies SPI return, JTAG TDO, 1-Wire presence/data, CAN ACK and I2C ACK.
+* Run `python -m sim.test_bursts build/routed.v` and `python -m sim.test_protocol_gauntlet build/routed.v` after building the fastpins binary. The latter reruns the host-assisted controls for all sixteen.
+
+## Original host-assisted controls
+
 
 One continuously running binary per implementation, 26,650,175 clocks each. The RTL and Yosys netlist produced identical scorecards. Run `python -m sim.fastpins` then `python -m sim.test_protocol_gauntlet`. Supply build/core.v to both for the synthesized run. The build uses VERILATOR_ROOT, g++ and functional SRAM. The independent Python decoders inspect post-edge pins and durations. sigrok-cli was unavailable.
 
