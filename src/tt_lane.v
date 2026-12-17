@@ -10,6 +10,12 @@ module tt_lane (
     input wire [1:0] cam_slot,
     input wire [8:0] cam_key_in,
     input wire [31:0] cam_word_in,
+    input wire clear_cov,
+    input wire [7:0] fine_offset,
+    input wire [5:0] sweep,
+    output reg [31:0] cov_bitmap,
+    output reg [7:0] fine_command,
+    output wire [1:0] trace_state,
     output reg emit_sync,
     output reg [4:0] tap_q,
     input wire [4:0] cfg_init_state, cfg_frame_bits,
@@ -438,6 +444,14 @@ module tt_lane (
         end
     end
 
+    assign trace_state=state[1:0];
+    always @(posedge clk) begin
+        if (!rst_n || clear_cov) cov_bitmap<=0;
+        else if (run && retire) cov_bitmap[state]<=1;
+        if (!rst_n) fine_command<=0;
+        else if (run && retire)
+            fine_command<={w_dtc_tap,3'b0}+((sweep[5] && sweep[4:0]==state) ? fine_offset : 8'd0);
+    end
     assign pin_out  = pin_v;
     assign pin_oe   = run && cfg_drive && !cfg_oracle_mode && !pin_z;
     assign err_flag = err_q;

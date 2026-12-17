@@ -49,7 +49,9 @@ module tt_um_transducer_top (
     wire [8:0] lookup [0:3];
     wire [31:0] word [0:3];
     wire [7:0] status = {run,|diverged,err[1:0],valid[1:0],ready[1:0]};
-    assign uo_out = show_reply ? reply : status;
+    wire [3:0] codec_ready, codec_valid, codec_data, codec_bad, codec_on;
+    wire [7:0] stream={codec_valid,codec_data};
+    assign uo_out = show_reply ? reply : run && |codec_on && !uio_in[7] ? stream : status;
     wire last = data && left == 1;
     wire write = !run && last && pending_op == WRITE;
     wire cam_write = !run && last && pending_op == CAM;
@@ -69,10 +71,65 @@ module tt_um_transducer_top (
     reg [15:0] cooldown, cfg_spacing;
     wire [4:0] tap [0:3];
     reg sent;
-    wire eq_load = !run && last && pending_op == EQ && !select_lane[2];
-    wire interval_load = !run && last && pending_op == EQ && select_lane[2];
+    wire csr = last && pending_op==EQ && select_lane[3];
+    wire csr_write=csr && !select_lane[2];
+    wire [7:0] index=payload[39:32];
+    wire eq_load = !run && last && pending_op == EQ && !select_lane[2] && !select_lane[3];
+    reg [63:0] prefix;
+    reg [6:0] prefix_len, used;
+    reg [31:0] seed32, random32;
+    reg wide;
+    wire in_prefix=wide && used<prefix_len;
+    wire symbol=wide ? (in_prefix ? prefix[used[5:0]] : random32[0]) : lfsr[0];
+    reg [3:0] trace_mode;
+    reg [8:0] post_depth, ptr, remaining;
+    reg triggered, frozen;
+    reg [7:0] cycle_low;
+    reg [7:0] read_addr;
+    wire [7:0] states;
+    wire [3:0] recording={4{run && !frozen}} & trace_mode;
+    wire trigger=|mismatch;
+    wire [31:0] trace_word={uio_in,states,mismatch,lane_emit_sync,cycle_low};
+    wire [31:0] coverage [0:3];
+    wire [7:0] fine [0:3];
+    wire [15:0] sums [0:3];
+    wire [7:0] extra [0:3];
+    wire [1:0] bank=select_lane[1:0];
+    wire [31:0] trace_data=word[bank];
+    always @(posedge clk) begin
+        if(!rst_n) begin
+            prefix<=0; prefix_len<=0; wide<=0; seed32<=1;
+            post_depth<=0; read_addr<=0;
+        end else if(csr_write) begin
+            if(!run) begin
+                if(index<8) prefix[index[2:0]*8 +: 8]<=ui_in;
+                if(index==8) begin
+                    wide<=ui_in[7];
+                    prefix_len<=ui_in[6:0]>64 ? 7'd64 : ui_in[6:0];
+                end
+                if(index[7:2]==3) seed32[index[1:0]*8 +: 8]<=ui_in;
+                if(index==16) post_depth[7:0]<=ui_in;
+                if(index==17) post_depth[8]<=ui_in[0];
+            end
+            if(index==18) read_addr[7:0]<=ui_in;
+
+        end
+        if(!rst_n || !run) begin
+            ptr<=0; remaining<=0; triggered<=0; frozen<=0; cycle_low<=0;
+        end else if(|recording) begin
+            cycle_low<=cycle_low+1'b1;
+            ptr<=ptr+1'b1;
+            if(!triggered && trigger) begin
+                triggered<=1; remaining<=post_depth; frozen<=post_depth==0;
+            end else if(triggered) begin
+                remaining<=remaining-1'b1;
+                frozen<=remaining==1;
+            end
+        end
+    end
+    wire interval_load = !select_lane[3] && !run && last && pending_op == EQ && select_lane[2];
     wire halt_eq = diverged[1] || mismatch[1];
-    wire launch = run && cfg_lfsr_en && !halt_eq && steps < cfg_eq_budget && cooldown == 0;
+    wire launch = run && cfg_lfsr_en && !halt_eq && (in_prefix || steps < cfg_eq_budget) && cooldown == 0;
     wire [63:0] counters = {failures,lfsr,cfg_lfsr_seed,steps};
     always @(posedge clk) begin
         if (!rst_n) cfg_spacing <= 3;
@@ -92,14 +149,19 @@ module tt_um_transducer_top (
         end
         if (!rst_n || !run) begin
             lfsr <= eq_load ? payload[15:0] : cfg_lfsr_seed;
+            used<=0; random32<=seed32;
             steps <= 0;
             cooldown <= 0;
             sent <= 0;
         end else begin
             sent <= launch;
             if (launch) begin
-                steps <= steps + 1'b1;
-                lfsr <= (lfsr >> 1) ^ (lfsr[0] ? cfg_lfsr_poly : 16'b0);
+                if(in_prefix) used<=used+1'b1;
+                else begin
+                    steps <= steps + 1'b1;
+                    random32<=(random32>>1) ^ (random32[0] ? 32'h80200003 : 32'd0);
+                    lfsr <= (lfsr >> 1) ^ (lfsr[0] ? cfg_lfsr_poly : 16'b0);
+                end
                 cooldown <= paced ? cfg_spacing - 1'b1 : 0;
             end else if (cooldown != 0) cooldown <= cooldown - 1'b1;
         end
@@ -128,7 +190,8 @@ module tt_um_transducer_top (
                 CONFIG: if (!run) left <= 3;
                 LINK: if (!run) left <= 1;
                 WRITE,CAM: if (!run) left <= 6;
-                EQ: if (!run) left <= ui_in[2] ? 2 : 6;
+                EQ: if(ui_in[3]) left<=ui_in[2] ? 1 : 2;
+                    else if (!run) left <= ui_in[2] ? 2 : 6;
                 PUSH: if (run) left <= 1;
                 POP: begin
                     reply <= rx[lane_sel];
@@ -158,6 +221,23 @@ module tt_um_transducer_top (
                 default: left <= 0;
             endcase
         end else if (data && left != 0) begin
+            if(csr && select_lane[2]) begin
+                show_reply<=1;
+                case(ui_in)
+                    8: reply<={wide,prefix_len};
+                    9: reply<={1'b0,used};
+                    10: reply<=ptr[7:0];
+                    11: reply<={5'b0,frozen,triggered,ptr[8]};
+                    12,13,14,15: reply<=seed32[ui_in[1:0]*8 +: 8];
+                    20,21,22,23: reply<=trace_data[ui_in[1:0]*8 +: 8];
+                    24,25,26,27: reply<=coverage[bank][ui_in[1:0]*8 +: 8];
+                    28: reply<=fine[bank];
+                    29: reply<=sums[bank][7:0];
+                    30: reply<=sums[bank][15:8];
+                    31: reply<=extra[bank];
+                    default: reply<=prefix[ui_in[2:0]*8 +: 8];
+                endcase
+            end
             payload <= {ui_in,payload[39:8]};
             left <= left - 1'b1;
         end
@@ -166,11 +246,10 @@ module tt_um_transducer_top (
     // All macro control, data and address pins are flops or constants.
     reg [3:0] men, wen, ren;
     reg [8:0] addr [0:3];
-    reg [31:0] wdata;
-    always @(posedge clk) wdata <= {ui_in,payload[39:16]};
+    reg [31:0] wdata [0:3];
     RM_IHPSG13_1P_512x32_c2_bm_bist sram0 (
         .A_CLK(clk), .A_MEN(men[0]), .A_WEN(wen[0]), .A_REN(ren[0]),
-        .A_ADDR(addr[0]), .A_DIN(wdata), .A_DOUT(word[0]),
+        .A_ADDR(addr[0]), .A_DIN(wdata[0]), .A_DOUT(word[0]),
         .A_BM(32'hffffffff), .A_DLY(1'b1),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0),
         .A_BIST_REN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_ADDR(9'd0),
@@ -178,7 +257,7 @@ module tt_um_transducer_top (
     );
     RM_IHPSG13_1P_512x32_c2_bm_bist sram1 (
         .A_CLK(clk), .A_MEN(men[1]), .A_WEN(wen[1]), .A_REN(ren[1]),
-        .A_ADDR(addr[1]), .A_DIN(wdata), .A_DOUT(word[1]),
+        .A_ADDR(addr[1]), .A_DIN(wdata[1]), .A_DOUT(word[1]),
         .A_BM(32'hffffffff), .A_DLY(1'b1),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0),
         .A_BIST_REN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_ADDR(9'd0),
@@ -187,7 +266,7 @@ module tt_um_transducer_top (
 
     RM_IHPSG13_1P_512x32_c2_bm_bist sram2 (
         .A_CLK(clk), .A_MEN(men[2]), .A_WEN(wen[2]), .A_REN(ren[2]),
-        .A_ADDR(addr[2]), .A_DIN(wdata), .A_DOUT(word[2]),
+        .A_ADDR(addr[2]), .A_DIN(wdata[2]), .A_DOUT(word[2]),
         .A_BM(32'hffffffff), .A_DLY(1'b1),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0),
         .A_BIST_REN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_ADDR(9'd0),
@@ -195,7 +274,7 @@ module tt_um_transducer_top (
     );
     RM_IHPSG13_1P_512x32_c2_bm_bist sram3 (
         .A_CLK(clk), .A_MEN(men[3]), .A_WEN(wen[3]), .A_REN(ren[3]),
-        .A_ADDR(addr[3]), .A_DIN(wdata), .A_DOUT(word[3]),
+        .A_ADDR(addr[3]), .A_DIN(wdata[3]), .A_DOUT(word[3]),
         .A_BM(32'hffffffff), .A_DLY(1'b1),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0),
         .A_BIST_REN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_ADDR(9'd0),
@@ -206,6 +285,31 @@ module tt_um_transducer_top (
     generate for (i=0; i<4; i=i+1) begin : lanes
         wire [19:0] c = cfg[i][19:0];
         wire wr = write && select_lane[i];
+        wire mine=csr_write && bank==i;
+        reg [7:0] offset, mode;
+        reg [5:0] sweep;
+        reg [15:0] poly,init_crc;
+        wire replay=mine && index==19 && trace_mode[i] && frozen;
+        wire access=request[i] || replay;
+        always @(posedge clk) begin
+            wdata[i]<=recording[i] ? trace_word : {ui_in,payload[39:16]};
+            if(!rst_n) begin
+                offset<=0; sweep<=0; mode<=0; poly<=16'h1021; init_crc<=16'hffff;
+                trace_mode[i]<=0;
+            end else if(mine) begin
+                if(index==32) offset<=ui_in;
+                if(index==33) sweep<=ui_in[5:0];
+                if(!run) case(index)
+                    34: trace_mode[i]<=ui_in[0];
+                    35: mode<=ui_in;
+                    36: poly[7:0]<=ui_in;
+                    37: poly[15:8]<=ui_in;
+                    38: init_crc[7:0]<=ui_in;
+                    39: init_crc[15:8]<=ui_in;
+                    default: ;
+                endcase
+            end
+        end
         wire stimulus = pads[c[19:18]];
         // Optional independent synchronous target response for shadow queries.
         wire observe = cfg[i][21] ? uio_in[5] : stimulus;
@@ -226,18 +330,39 @@ module tt_um_transducer_top (
                     cfg[i] <= new_cfg;
                 meta <= stimulus;
                 sampled <= meta;
-                men[i] <= wr || request[i];
-                wen[i] <= wr;
-                ren[i] <= request[i];
-                addr[i] <= wr ? payload[8:0] : lookup[i];
+                men[i] <= wr || access || recording[i];
+                wen[i] <= wr || recording[i];
+                ren[i] <= access;
+                addr[i] <= wr ? payload[8:0] : recording[i] ? ptr :
+                           replay ? {ui_in[0],read_addr[7:0]} : lookup[i];
             end
         end
         wire eq_driver = cfg_lfsr_en && i == 0;
         wire eq_peer = cfg_lfsr_en && (i == 1 || i == 2);
         wire token = |(lane_emit_sync & link_cfg[i][5:2]);
         wire ext = eq_driver ? launch : (cfg_lfsr_en && i == 1) ? sent : token;
+        wire core_pin, core_drive, serial, valid_bit, decoded_bit;
+        reg tx_sample, rx_sample, rx_strobe;
+        assign codec_data[i]=rx_sample;
+        assign codec_valid[i]=rx_strobe;
+        always @(posedge clk) begin
+            if(!rst_n || !run) begin
+                tx_sample<=1; rx_sample<=0; rx_strobe<=0;
+            end else if(!uio_in[7] && ui_in[4+i]) begin
+                tx_sample<=serial; rx_sample<=decoded_bit; rx_strobe<=valid_bit;
+            end
+        end
+        assign codec_on[i]=mode[7] && !trace_mode[i];
+        assign extra[i]={4'd0,codec_ready[i],codec_valid[i],codec_data[i],codec_bad[i]};
+        tt_codec conditioner(clk,rst_n,run && !trace_mode[i],!uio_in[7] && ui_in[4+i],
+            ui_in[i],sampled,mode,poly,init_crc,serial,codec_ready[i],
+            decoded_bit,valid_bit,codec_bad[i],sums[i]);
+        assign drive[i]=codec_on[i] ? run && c[16] && !c[17] : core_drive;
+        assign pin[i]=codec_on[i] ? tx_sample : core_pin;
         tt_lane core (
-            .clk(clk), .rst_n(rst_n), .run(run),
+            .clk(clk), .rst_n(rst_n), .run(run && !trace_mode[i]),
+            .trace_state(states[2*i +: 2]),.fine_command(fine[i]),.cov_bitmap(coverage[i]),
+            .clear_cov(mine && index==40),.sweep(sweep),.fine_offset(offset),
             .cfg_fast(link_cfg[i][0]), .cfg_emit(link_cfg[i][1]),
             .tap_q(tap[i]), .emit_sync(lane_emit_sync[i]), .cam_write(cam_write && select_lane[i]),
             .cam_slot(payload[11:10]), .cam_valid_in(payload[9]),
@@ -246,10 +371,10 @@ module tt_um_transducer_top (
             .cfg_frame_bits(c[12:8]), .cfg_shift_msb_first(c[13]),
             .cfg_idle_pin(c[14]), .cfg_idle_z(c[15]),
             .cfg_drive(c[16]), .cfg_oracle_mode(c[17]),
-            .pin_in(eq_driver ? lfsr[0] : eq_peer ? pin[0] : sampled),
+            .pin_in(eq_driver ? symbol : eq_peer ? pin[0] : sampled),
             .compare_retire_only(cfg_lfsr_en && i == 1),
             .mismatch(mismatch[i]), .observe(observe),
-            .pin_out(pin[i]), .pin_oe(drive[i]),
+            .pin_out(core_pin), .pin_oe(core_drive),
             .request(request[i]), .table_addr(lookup[i]), .table_data(word[i]),
             .tx_push(push && select_lane[i]), .tx_data(ui_in),
             .tx_not_full(ready[i]), .rx_pop(pop[i]), .rx_data(rx[i]),
@@ -278,10 +403,10 @@ module tt_um_transducer_top (
         if (past_valid) begin
             // WEN is a registered macro pin. It must have been authorized
             // by the previous edge's complete final WRITE payload byte.
-            assert(!run || wen == 0);
+            assert(!run || (wen & ~trace_mode)==0);
             assert((wen & ~men) == 0 && (wen & ren) == 0);
-            assert(wen == ($past(rst_n && !run && uio_in[7] && !uio_in[6] &&
-                    pending_op == 4'h3 && left == 1) ? $past(select_lane) : 4'b0));
+            assert(wen == (($past(rst_n && !run && uio_in[7] && !uio_in[6] &&
+                    pending_op == 4'h3 && left == 1) ? $past(select_lane) : 4'b0) | ($past(rst_n) ? $past(recording) : 4'd0)));
             if (cfg[0][17]) assert(!uio_oe[0]);
             if (cfg[1][17]) assert(!uio_oe[2]);
             if (cfg[2][17]) assert(!uio_oe[4]);
@@ -293,7 +418,7 @@ module tt_um_transducer_top (
                 assert(cfg_lfsr_seed==$past(cfg_lfsr_seed));
                 if ($past(diverged[1])) assert(witness[1]==$past(witness[1]));
             end
-            if ($past(rst_n && launch)) begin
+            if ($past(rst_n && launch && !in_prefix)) begin
                 assert(steps==$past(steps)+1'b1);
                 assert(lfsr==(($past(lfsr)>>1) ^ ($past(lfsr[0]) ? $past(cfg_lfsr_poly) : 16'd0)));
             end
