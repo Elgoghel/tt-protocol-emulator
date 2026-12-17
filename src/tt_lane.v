@@ -274,11 +274,7 @@ module tt_lane (
     wire [31:0] frame_rx_full = cfg_shift_msb_first
         ? (rx_shreg & frame_mask)
         : ((rx_shreg >> (32 - cfg_frame_bits)) & frame_mask);
-    wire [31:0] frame_rx_guarded_full = cfg_shift_msb_first
-        ? ((rx_shifted >> 1) & frame_mask)
-        : ((rx_shifted >> (31 - cfg_frame_bits)) & frame_mask);
     wire [7:0] frame_rx = frame_rx_full[7:0];
-    wire [7:0] frame_rx_guarded = frame_rx_guarded_full[7:0];
 
     reg new_pin_v;
     reg new_pin_z;
@@ -325,34 +321,8 @@ module tt_lane (
     wire [15:0] crc_next = {crc[14:0], 1'b0}
         ^ (crc_mix ? 16'h1021 : 16'h0000);
 
-    reg       tx_pop;
-    reg       rx_write;
-    reg [7:0] rx_wdata;
-    always @* begin
-        tx_pop = 1'b0;
-        rx_write = 1'b0;
-        rx_wdata = 8'h00;
-        if (retire) begin
-            case (w_op)
-                OP_PUSH_RX: begin
-                    rx_write = 1'b1;
-                    rx_wdata = frame_rx;
-                end
-                OP_POP_TX_LOAD: begin
-                    tx_pop = tx_ready;
-                end
-                OP_SHIFT_IN_PUSH: begin
-                    rx_write = 1'b1;
-                    rx_wdata = frame_rx_guarded;
-                end
-                default: begin
-                    tx_pop = 1'b0;
-                    rx_write = 1'b0;
-                    rx_wdata = 8'h00;
-                end
-            endcase
-        end
-    end
+    wire tx_pop = retire && w_op == OP_POP_TX_LOAD && tx_ready;
+    wire rx_write = retire && (w_op == OP_PUSH_RX || w_op == OP_SHIFT_IN_PUSH);
 
     // Compare the independent decrement and reload candidates in parallel.
     wire reload = retire && |w_reload;
@@ -368,7 +338,8 @@ module tt_lane (
             timer_is_two <= reload ? w_reload == (cfg_fast ? 3 : 4) : timer == 3;
             commit_valid <= rx_write && !rx_full;
             commit_addr <= rx_wr;
-            commit_data <= rx_wdata;
+            // Both pushes use the pre-shift byte. Ignore data when invalid.
+            commit_data <= frame_rx;
             if (commit_valid) rx_mem[commit_addr] <= commit_data;
         end
     end
@@ -571,8 +542,8 @@ module tt_lane (
             assert(timer_is_two == (timer == 2));
             if ($past(rst_n && run && rx_write && !rx_full)) begin
                 assert(commit_valid && commit_addr == $past(rx_wr));
-                assert(commit_data == $past(rx_wdata));
-                if (rx_rd == commit_addr) assert(rx_data == $past(rx_wdata));
+                assert(commit_data == $past(frame_rx));
+                if (rx_rd == commit_addr) assert(rx_data == $past(frame_rx));
             end
             assert(edge_count <= 2);
             assert(pending != 3);
@@ -650,7 +621,7 @@ module tt_lane (
     end
 `endif
 `endif
-    wire _unused = &{w_dtc_tap,frame_rx_full[31:8],frame_rx_guarded_full[31:8],1'b0};
+    wire _unused = &{w_dtc_tap,frame_rx_full[31:8],1'b0};
 
 endmodule
 

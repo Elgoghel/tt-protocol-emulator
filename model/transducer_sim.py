@@ -340,12 +340,6 @@ class Lane:
             return self.rx_shreg & mask
         return (self.rx_shreg >> (32 - self.cfg_frame_bits)) & mask
 
-    def _extract_guarded_frame(self):
-        mask = self._frame_mask()
-        if self.cfg_shift_msb_first:
-            return (self.rx_shreg >> 1) & mask
-        return (self.rx_shreg >> (31 - self.cfg_frame_bits)) & mask
-
     # ------------------------------------------------------------ one cycle
     def step(self, pin_in):
         """Run one clock cycle. Returns the output pin after the clock edge."""
@@ -467,8 +461,9 @@ class Lane:
         elif op == OP_LOAD_CNT:
             self.bit_cnt = self.cfg_frame_bits
         elif op == OP_SHIFT_IN_PUSH:
+            # Capture before shifting the guard into the same register.
+            self.rx_fifo.append(self._extract_frame())
             self._shift_in(pin_in)
-            self.rx_fifo.append(self._extract_guarded_frame())
         elif op == OP_CRC_STEP:
             bit = 0 if new_pin is None else new_pin
             mix = ((self.crc >> 15) ^ bit) & 1
