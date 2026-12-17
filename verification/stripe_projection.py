@@ -28,7 +28,12 @@ def project(archive,lef,gds):
     with ZipFile(archive) as z:
         name=next(f for f in z.namelist() if f.endswith('.def') and 'extendpowerstripes' in f)
         nets=z.read(name).decode().split('SPECIALNETS ')[1].split('END SPECIALNETS')[0]
+    # Translate the baseline column pattern by complete grid pitches only.
+    # Actual grid continuity and pad keepouts still require the physical run.
     for i,(x,y) in enumerate(coords):
+        delta=x-(228160 if i%2==0 else 947520)
+        assert delta%44960==0
+        print(f'column translation {delta/1000:.2f} um')
         def place(r):
             a,b,c,d=r
             return (x+a,y+H-d,x+c,y+H-b) if i<2 else (x+a,y+b,x+c,y+d)
@@ -37,6 +42,7 @@ def project(archive,lef,gds):
             stripes=[]
             for row in re.findall(r'Metal4 (\d+) \+ SHAPE STRIPE \( (\d+) (\d+) \) \( \d+ (\d+) \)',sub):
                 w,c,a,b=map(int,row)
+                c+=delta
                 if x<c<x+W:
                     stripes.append((c-w//2,a,c+w//2,b))
             cross=sum(overlap(st,place(r)) for st in stripes for r in obs)
