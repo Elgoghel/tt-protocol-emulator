@@ -12,7 +12,7 @@ cover: depth 24
 smtbmc bitwuzla
 
 [script]
-read -formal -sv sram_bb.v tt_lane.v tt_um_transducer_top.v
+read -formal -sv sram_bb.v tt_lane.v tt_period_estimator.v tt_um_transducer_top.v
 prep -top tt_um_transducer_top -flatten
 # SRAM read data is deliberately unconstrained, including malformed tables.
 # The assertions check the actual registered ports and the lane control.
@@ -22,4 +22,5 @@ setundef -undriven -anyseq
 [files]
 ../src/sram_bb.v
 ../src/tt_lane.v
+../src/tt_period_estimator.v
 ../src/rtl/tt_um_transducer_top.v

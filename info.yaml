@@ -17,6 +17,7 @@ project:
   source_files:
     - "rtl/tt_um_transducer_top.v"
     - "tt_lane.v"
+    - "tt_period_estimator.v"
     - "sram_bb.v"
 
 pinout:

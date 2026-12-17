@@ -28,7 +28,7 @@ class Hardware:
         self.path = directory
         self.path.mkdir(exist_ok=True, parents=True)
         env, iv, vvp = toolchain()
-        sources = [netlist] if netlist else [ROOT/"src/rtl/tt_um_transducer_top.v", ROOT/"src/tt_lane.v"]
+        sources = [netlist] if netlist else [ROOT/"src/rtl/tt_um_transducer_top.v", ROOT/"src/tt_lane.v", ROOT/"src/tt_period_estimator.v"]
         subprocess.run([iv,"-g2012","-DFUNCTIONAL","-DSIM","-s","tb_queries",
                         "-o","chip.vvp",*sources,*sorted((ROOT/"test/sram_model").glob("*.v")),
                         ROOT/"test/mystery_devices.v",ROOT/"test/tb_queries.v"],
@@ -203,4 +203,4 @@ def test_active_learning(tmp_path):
 
 if __name__=="__main__":
     import sys
-    run(ROOT/"build"/"lstar",Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None)
+    run(ROOT/"build"/("lstar-gates" if len(sys.argv)>1 else "lstar"),Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None)

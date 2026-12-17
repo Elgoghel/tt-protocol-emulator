@@ -6,12 +6,34 @@ module tt_um_transducer_top (
     output wire [7:0] uo_out, uio_out, uio_oe,
     input wire ena, clk, rst_n
 );
+    wire [3:0] pads = {uio_in[5],uio_in[2:0]};
     wire cmd = uio_in[7] && uio_in[6];
     wire data = uio_in[7] && !uio_in[6];
     wire [3:0] op = ui_in[7:4];
     localparam STOP=4'h0, GO=4'h1, CONFIG=4'h2, WRITE=4'h3,
                PUSH=4'h4, POP=4'h5, STATUS=4'h6, CAM=4'h7, LINK=4'hc, EQ=4'hd, READ=4'he;
     reg run;
+    reg [1:0] cfg_pe_pin_sel;
+    reg pe_arm;
+    (* async_reg = "true" *) reg pe_meta, pe_sample;
+    wire [15:0] pe_period;
+    wire pe_locked, pe_idle_level, pe_harmonic_warn, pe_timeout, pe_overrun;
+    wire pe_start = cmd && ui_in[7:3] == 5'b11110;
+    always @(posedge clk) begin
+        pe_meta <= pads[cfg_pe_pin_sel];
+        pe_sample <= pe_meta;
+        if (!rst_n) begin
+            pe_arm <= 0;
+            cfg_pe_pin_sel <= 0;
+        end else if (pe_start) begin
+            pe_arm <= !ui_in[2];
+            cfg_pe_pin_sel <= ui_in[1:0];
+        end
+    end
+    tt_period_estimator pe(.clk(clk),.rst_n(rst_n),.clear(pe_start),.arm(pe_arm),
+        .pin_in(pe_sample),.pe_locked(pe_locked),.pe_period(pe_period),
+        .pe_idle_level(pe_idle_level),.pe_harmonic_warn(pe_harmonic_warn),
+        .pe_timeout(pe_timeout),.pe_overrun(pe_overrun));
     reg [3:0] pending_op;
     reg [3:0] select_lane;
     reg [2:0] left;
@@ -111,6 +133,15 @@ module tt_um_transducer_top (
                     show_reply <= ui_in[2];
                     reply <= {run,|diverged,err[3:2],valid[3:2],ready[3:2]};
                 end
+                4'hf: begin
+                    show_reply <= ui_in[3];
+                    case (ui_in[1:0])
+                        0: reply <= pe_period[7:0];
+                        1: reply <= pe_period[15:8];
+                        default: reply <= {3'b0,pe_locked,pe_idle_level,pe_harmonic_warn,
+                                           pe_timeout,pe_overrun};
+                    endcase
+                end
                 READ: begin
                     show_reply <= 1;
                     reply <= counters[ui_in[2:0]*8 +: 8];
@@ -166,7 +197,6 @@ module tt_um_transducer_top (
         .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0)
     );
 
-    wire [3:0] pads = {uio_in[5],uio_in[2:0]};
     genvar i;
     generate for (i=0; i<4; i=i+1) begin : lanes
         wire [19:0] c = cfg[i][19:0];
