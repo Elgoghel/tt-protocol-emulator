@@ -150,7 +150,7 @@ function proofs(){
  $("body").querySelector("details").open=true;
 }
 $("origin").textContent="Revision "+D.rev+" · "+D.status+" · Functional, zero-delay routed simulation with modeled SRAM. No fabricated silicon was measured.";
-$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",D.slack.toFixed(4)+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
+$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",(D.slack>0?"+":"")+D.slack.toFixed(4)+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
 const pages=[protocols,curves,recorder,mutations,proofs];
 [...$("sections").children].forEach((b,i)=>b.onclick=()=>{
  for(const btn of $("sections").children)btn.setAttribute("aria-pressed",String(btn===b));pages[i]();

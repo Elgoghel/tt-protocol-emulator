@@ -1,6 +1,6 @@
-# Slice 6C routed protocol results
+# Slice 6D routed protocol results
 
-The Arena displays [Run 1](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50176055573) at d4d79bef with functional netlist SHA-256 378b1716d8f4d67761ee06adad5f9d7bf57c7b88a87a6a1951b01da18b2e0847. It is the better of two timing-failing layouts. One slow setup check missed by 105.127 ps. [Run 2](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50192663531) had 38 setup failures. Neither reached hosted Precheck or GL simulation. The table uses local zero-delay routed simulations at a nominal 60 MHz. The additional reactive row is a turnaround benchmark and does not increase the count of distinct protocols. The separate extracted-delay UART and L* tests are documented in [the physical report](SLICE6C_REPORT.md).
+The [passing layout](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50219044142) at 3c3fa2de has functional netlist SHA-256 6d0719ddfdb4610c242ea1f7998593cf46f966f2bdcc063eb437d9fd1c9f2fe0. See the [physical report](SLICE6D_REPORT.md) for STA, hosted checks and SDF-derived replays. The tables use local zero-delay functional replay. The CAM control is separate from the 16 protocols.
 
 | Protocol | Execution | Lanes | SRAM0 /512 | CAM per lane /4 | Traffic | bit/s | Decode |
 |---|---|---:|---:|---|---|---:|---|
