@@ -49,7 +49,14 @@ module tt_subcycle_chain(
             end
         end
     end
-    assign pad=!cfg_subcycle_en ? tx : active ? launch : sc_mux_line[62];
+    // Leave only one selector on the 64-buffer path to the pad.
+    wire fallback=cfg_subcycle_en ? launch : tx;
+    wire use_chain=cfg_subcycle_en && !active;
+`ifdef SYNTHESIS
+    (* keep *) sg13cmos5l_mux2_1 sc_output (.A0(fallback),.A1(sc_mux_line[62]),.S(use_chain),.X(pad));
+`else
+    assign pad=use_chain ? sc_mux_line[62] : fallback;
+`endif
     assign pad_oe=!cfg_subcycle_en ? oe : permit && (active || (run && send_oe));
 
     // Allow the replica to settle for four cycles before each measurement.

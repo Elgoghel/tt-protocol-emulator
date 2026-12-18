@@ -18,6 +18,7 @@ GATE1C = "cb37313bad70aef7e35d0f79a4acb5c826119dc514c221f62107ecbdac3a9300"
 SLICE6B = "9d7193cbed501210201adbabf8693448aa39bdfc28713d88459a23410331f00a"
 SLICE6C = "34447ca68df5bd7e284002dd81f01dbf01ee07568c1c3ab316073d42fbc9af9a"
 SLICE7 = "88cfa229ee80c7946760ca6d02be546802c96bb70ce798d9f3504f66c6676202"
+RUN7B1 = "63ba7880020f5b0eead1838688bcec85813871c6de501cbbc4df31bad08c68eb"
 TOP = "tt_um_transducer_top"
 
 
@@ -29,7 +30,7 @@ def markers(text):
             rule = match[1]
         if line.strip().endswith("um"):
             coords = tuple(round(float(x[:-2])*1000) for x in line.split())
-            if rule not in ("M2.d", "M2.e", "M2.f", "M3.f") or len(coords) != 4:
+            if rule not in ("M2.d", "M2.e", "M2.f", "M3.f", "M4.e") or len(coords) != 4:
                 raise ValueError(f"Review new Magic marker {rule}: {line}")
             rows.append((rule, coords))
     count = int(re.search(r"\[INFO\] COUNT: (\d+)", text)[1])
@@ -69,7 +70,7 @@ def audit(archive):
         for i in range(5):
             x = origin + 259640 + 11240*i
             pins[x,194860,x+260,195120] = f"sram{macro}/A_DOUT[{18+i}]"
-    for metal, layer in (("M2", 10), ("M3", 30)):
+    for metal, layer in (("M2", 10), ("M3", 30), ("M4", 50)):
         region = db.Region(layout.top_cell().begin_shapes_rec(layout.layer(layer,0))).merged()
         if region.is_empty():
             raise ValueError(f"Missing physical {metal}")
@@ -86,8 +87,16 @@ def audit(archive):
                 if (box not in pins or uncovered or connected.count() != 1 or
                         connected.area() < 144000):
                     raise ValueError("Review pin area")
+            elif rule == "M4.e":
+                local = region & probe.sized(1000)
+                pairs = local.space_check(240)
+                print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
+                if (digest,box) != (RUN7B1,(48080,669700,48100,683745)) or (
+                        local.count()!=1 or not pairs.is_empty() or (probe-region).area()):
+                    raise ValueError("Review M4.e spacing")
             elif rule == "M2.e":
                 if (digest,box) not in {
+                    (RUN7B1,(48080,491920,48100,509360)),
                     (SLICE7,(48080,491920,48100,683745)),
                     (SLICE6C,(1262000,491920,1262020,497600)),
                     (GATE1C,(645020,165700,645040,194600)),
@@ -100,7 +109,7 @@ def audit(archive):
                 pairs = local.space_check(240)
                 print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
                 print('Local M2 boxes', sorted(str(poly.bbox()) for poly in local.each()))
-                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3, SLICE7: 3}
+                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3, SLICE7: 3, RUN7B1: 3}
                 if local.count() != expected_shapes[digest] or not pairs.is_empty():
                     raise ValueError("Review M2.e spacing")
             else:

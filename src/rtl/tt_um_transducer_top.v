@@ -421,7 +421,9 @@ module tt_um_transducer_top (
         end
         wire stimulus = pads[c[19:18]];
         // Optional independent synchronous target response for shadow queries.
-        wire observe = cfg[i][21] ? uio_in[5] : stimulus;
+        // Pad 3 already maps to UIO5. Decode the static selector first.
+        (* keep *) wire [1:0] monitor_select = c[19:18] | {2{cfg[i][21]}};
+        wire observe = pads[monitor_select];
         (* async_reg = "true" *) reg meta, sampled;
         always @(posedge clk) begin
             if (!rst_n) begin

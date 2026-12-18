@@ -17,7 +17,7 @@ FILES=dict(zip(('top','lane','period','codec','chain'),RTL))
 # Labels, unique source tokens, replacement tokens.
 CATALOG={
 'chain':[
- ('disable delayed TX','!cfg_subcycle_en ? tx','1 ? tx'),
+ ('disable delayed TX','use_chain=cfg_subcycle_en','use_chain=0'),
  ('wrong tap','selected<=desired','selected<=~desired'),
  ('count falls',' count<=total;',' count<=count;'),
  ('halve replica result',"{total,1'b0}","{1'b0,total}"),

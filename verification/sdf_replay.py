@@ -28,7 +28,7 @@ def prepare(archive,corner):
     if r'subcycle\.sc_' in sdf:
         assert 'island7_' not in sdf+nl
         sdf=sdf.replace(r'subcycle\.sc_','island7_')
-        nl=re.sub(r'\\subcycle\.sc_(feed|(?:ref|tx|mux|sample)_\d+)\s+(?=\()',r'island7_\1 ',nl)
+        nl=re.sub(r'\\subcycle\.sc_(feed|output|(?:ref|tx|mux|sample)_\d+)\s+(?=\()',r'island7_\1 ',nl)
     idx={'fast':0,'typ':1,'slow':2}[corner]
     def pair(r,f):
         def val(x):return float(x.split(':')[idx]) if x else 0.
@@ -82,7 +82,7 @@ def prepare(archive,corner):
     for part in sdf.split(' (CELL\n')[2:]:
         typ,inst=re.search(r'CELLTYPE "(\w+)"\)\s+\(INSTANCE (\w+)\)',part).groups()
         arcs={}
-        for m in re.finditer(r'\(IOPATH (\w+) ([\w\[\]]+) \(([0-9.:]*)\) \(([0-9.:]*)\)',part):
+        for m in re.finditer(r'\(IOPATH (\w+) ([\w\[\]]+) \(([0-9.:]*)\)(?: \(([0-9.:]*)\))?\)',part):
             a,b,r,f=m.groups()
             counts+=1
             v=pair(r,f)
