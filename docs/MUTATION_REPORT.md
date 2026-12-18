@@ -7,8 +7,8 @@ Four unmodified controls passed both checks. Each source copy gets one change be
 | ID | Module | Injected fault | BMC | Failing benches | Result |
 |---:|---|---|---|---|---|
 | 1 | lane | intrusive OE | FAIL | four,up | killed |
-| 2 | lane | rewrite witness | FAIL | four | killed |
-| 3 | lane | ignore witness | FAIL | four,up | killed |
+| 2 | lane | rewrite witness | PASS | four,up | killed |
+| 3 | lane | ignore witness | PASS | four,up | killed |
 | 4 | lane | wrong pin edge | FAIL | fast,four | killed |
 | 5 | lane | swap queue tail | PASS | fast | killed |
 | 6 | lane | drop busy edge | FAIL | fast | killed |

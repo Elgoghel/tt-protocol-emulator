@@ -69,25 +69,28 @@ def streams(p,rng,n):
     return total
 
 
-def deep(p,rng,count,length):
-    post=64
+def deep(p,rng,count,length,post=64):
     p.send(packet(0)+configure(1,mask=4,idle=0)+configure(2,mask=4,oracle=True,split=True)+
            configure(12,drive=False)+link(3,fast=True)+eq(1,60000))
     for b in (0,1):
         p.send(hot_word(3,b,7+b*8,pack_word(0,pin_cmd=1+b,event_mask=4)))
-    p.send(csr(0,16,post)+csr(3,34,1))
+    p.send(csr(0,16,post&255)+csr(0,17,post>>8)+csr(3,34,1))
     for r in range(count):
         header=rng.getrandbits(24)
         prefix=tuple(map(int,format(header,'024b')))+tuple(rng.randrange(2) for _ in range(r%41))
         seed=rng.randrange(1,2**32)
         f=Burst(seed,prefix,60000)
         rec=Recorder(post)
-        fault=length-100
+        fault=length-post-36
         p.send(packet(0)+prefix_config(prefix,seed)+packet(1))
         y=0
         for k in range(length):
             observed=y^(k==fault)
             rec.step(k,observed<<5,0,2 if k==fault else 0,0)
+            if k==fault+post:
+                assert rec.ptr==k%512 and rec.left!=0
+            if k==fault+post+1:
+                assert rec.left==0 and rec.ptr==k%512
             bit=f.step(k==fault)
             if bit is not None:
                 y=bit
@@ -177,6 +180,14 @@ def test_distinguish():
     for a in range(10):
         for b in range(2):
             assert any(w.startswith('1'*a+str(b)) for w in words)
+
+
+def test_trace_boundaries(tmp_path):
+    with (tmp_path/'pins.hex').open('w') as f:
+        p=Pins(f)
+        for post in (0,1,511):
+            deep(p,Random(606),1,1152,post)
+    bench(tmp_path,'tb_pins',None)
 
 
 def test_upgrades(tmp_path):

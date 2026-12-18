@@ -130,9 +130,16 @@ module tt_um_transducer_top (
     reg [7:0] cycle_low;
     reg [7:0] read_addr;
     wire [7:0] states;
-    wire [3:0] recording={4{run && !frozen}} & trace_mode;
-    wire trigger=|mismatch;
-    wire [31:0] trace_word={uio_in,states,mismatch,lane_emit_sync,cycle_low};
+    // Sample all fields together. STOP drains the final valid sample.
+    // Trigger, pointer and write enable all refer to the same staged word.
+    reg trace_valid;
+    reg [31:0] trace_word;
+    wire [3:0] recording={4{trace_valid && !frozen && !write}} & trace_mode;
+    wire trigger=|trace_word[15:12];
+    always @(posedge clk) begin
+        trace_valid<=rst_n && run;
+        trace_word<={uio_in,states,mismatch,lane_emit_sync,cycle_low};
+    end
     wire [31:0] coverage [0:3];
     wire [7:0] fine [0:3];
     wire [15:0] sums [0:3];
@@ -159,6 +166,8 @@ module tt_um_transducer_top (
         end
         if(!rst_n || !run) begin
             ptr<=0; remaining<=0; triggered<=0; frozen<=0; cycle_low<=0;
+        end else if(!trace_valid) begin
+            cycle_low<=1;
         end else if(|recording) begin
             cycle_low<=cycle_low+1'b1;
             ptr<=ptr+1'b1;

@@ -39,14 +39,20 @@ class Recorder:
     left:int=None
     ram:list=field(default_factory=lambda:[None]*512)
 
+    pending:int=None
+
     def step(self,cycle,pads,states,fault,emit):
         if self.left==0:
             return
-        self.ram[self.ptr]=(pads<<24)|(states<<16)|(fault<<12)|(emit<<8)|(cycle&255)
+        word=self.pending
+        self.pending=(pads<<24)|(states<<16)|(fault<<12)|(emit<<8)|(cycle&255)
+        if word is None:
+            return
+        self.ram[self.ptr]=word
         self.ptr=(self.ptr+1)%512
         if self.left is not None:
             self.left-=1
-        elif fault:
+        elif word & 0xf000:
             self.left=self.post
 
 

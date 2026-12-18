@@ -18,7 +18,7 @@ FILES=dict(zip(('top','lane','period','codec'),RTL))
 CATALOG={
 'lane':[
  ('intrusive OE','cfg_drive && !cfg_oracle_mode','cfg_drive && cfg_oracle_mode'),
- ('rewrite witness','next_check && !divergence_flag','next_check && divergence_flag == divergence_flag'),
+ ('rewrite witness','if (!divergence_flag)','if (1)'),
  ('ignore witness','if (mismatch) begin','if (!mismatch) begin'),
  ('wrong pin edge','edge_level ? E_PIN_RISE : E_PIN_FALL','edge_level ? E_PIN_FALL : E_PIN_RISE'),
  ('swap queue tail','? edge_tail : pin_in','? pin_in : edge_tail'),
@@ -117,11 +117,11 @@ CATALOG['top'] += [
  ('wide wrong bit',' : random32[0]', ' : random32[1]'),
  ('zero wide seed','random32<=seed32','random32<=0'),
  ('ignore trace arm','34: trace_mode[i]<=ui_in[0]','34: trace_mode[i]<=0'),
- ('trace overwrite','run && !frozen','run && 1'),
+ ('trace overwrite','trace_valid && !frozen','trace_valid && 1'),
  ('late freeze','frozen<=remaining==1','frozen<=remaining==0'),
- ('missing trigger','trigger=|mismatch','trigger=0'),
+ ('missing trigger','trigger=|trace_word[15:12]','trigger=0'),
  ('stuck pointer',"ptr<=ptr+1'b1","ptr<=ptr"),
- ('wrong trace data','trace_word={uio_in','trace_word={ui_in'),
+ ('wrong trace data','trace_word<={uio_in','trace_word<={ui_in'),
  ('bad trace read','index==19 && trace_mode','index==18 && trace_mode'),
  ('wrong trace slot','recording[i] ? ptr','recording[i] ? ~ptr'),
  ('lost trigger index','remaining<=post_depth','remaining<=post_depth+1'),
