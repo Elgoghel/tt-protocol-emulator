@@ -40,7 +40,7 @@ def verify(archive,libdir):
         for xx in range(x,x+w,480):
             assert (xx,y) not in occupied
             occupied.add((xx,y))
-        assert 48000<x<1260000 and 230000<y<470000
+        assert 485000<x<1240000 and 230000<y<665000
     for group,n in [('tx',64),('ref',208)]:
         coords=[points[f'sc_{group}_{i}'] for i in range(n)]
         delta=[(abs(x-u)+abs(y-v))/1000 for (x,y),(u,v) in zip(coords,coords[1:])]

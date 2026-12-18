@@ -471,7 +471,7 @@ module tt_um_transducer_top (
         assign drive[i]=playing ? run && !trace_mode[i] && c[16] && !c[17] && enables[i] :
                         codec_on[i] ? run && c[16] && !c[17] : core_drive;
         assign pin[i]=playing ? levels[i] : codec_on[i] ? tx_sample : core_pin;
-        tt_lane core (
+        tt_lane #(.PRESERVE_FAULT(i == 1)) core (
             .clk(clk), .rst_n(rst_n), .run(lane_run),
             .trace_state(states[2*i +: 2]),.fine_command(fine[i]),.cov_bitmap(coverage[i]),
             .clear_cov(mine && index==40),.sweep(sweep),.fine_offset(offset),

@@ -40,29 +40,29 @@ def timing_sites():
     """Serpentine chains on CoreSite rows. Units are site/row indexes."""
     for i in range(208):
         row,col=divmod(i,16)
-        x=435+20*(15-col if row%2 else col)
-        y=82+2*row
+        x=1243+20*(15-col if row%2 else col)
+        y=133+2*row
         yield f'sc_ref_{i}',x,y
         yield f'sc_sample_{i}',x+6,y
     for i in range(64):
         row,col=divmod(i,8)
-        x=242+20*(7-col if row%2 else col)
-        y=86+2*row
+        x=1050+20*(7-col if row%2 else col)
+        y=137+2*row
         yield f'sc_tx_{i}',x,y
     # Place the balanced selector between folds, leaving rows for CTS.
     for i in range(32):
         row,col=divmod(i,4)
-        yield f'sc_mux_{i}',242+40*(3-col if row%2 else col)+7,86+2*row
+        yield f'sc_mux_{i}',1050+40*(3-col if row%2 else col)+7,137+2*row
     for i in range(16):
         row,col=divmod(i,2)
-        yield f'sc_mux_{32+i}',242+80*(1-col if row%2 else col)+27,87+2*row
+        yield f'sc_mux_{32+i}',1050+80*(1-col if row%2 else col)+27,138+2*row
     for i in range(8):
-        yield f'sc_mux_{48+i}',309,87+2*i
+        yield f'sc_mux_{48+i}',1117,138+2*i
     for i in range(4):
-        yield f'sc_mux_{56+i}',329,87+4*i
-    yield 'sc_mux_60',289,89
-    yield 'sc_mux_61',289,97
-    yield 'sc_mux_62',289,93
+        yield f'sc_mux_{56+i}',1137,138+4*i
+    yield 'sc_mux_60',1097,140
+    yield 'sc_mux_61',1097,148
+    yield 'sc_mux_62',1097,144
 
 
 def lock_timing_sites(block):

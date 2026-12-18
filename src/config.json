@@ -97,7 +97,7 @@
   "RUN_KLAYOUT_DRC": 1,
   "ERROR_ON_KLAYOUT_DRC": 1,
   "MAX_FANOUT_CONSTRAINT": 6,
-  "RSZ_DONT_TOUCH_RX": ".*(sc_(tx|ref)_[0-9]+$|sc_ref_line|sc_entry$)",
+  "RSZ_DONT_TOUCH_RX": ".*(sc_(tx|ref)_[0-9]+$|sc_(ref|tx)_line|sc_entry$)",
   "PNR_SDC_FILE": "dir::sc_pnr.sdc",
   "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
   "RUN_ANTENNA_REPAIR": 1,
