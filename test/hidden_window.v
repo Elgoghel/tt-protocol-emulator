@@ -16,7 +16,7 @@ module window_scan(input wire clk,data,input wire [31:0] code);
     hidden_window target();
     integer phase,crossing,late,early,id;
     reg before_edge,accept_new,retain_old;
-    always @(posedge clk) if(code<32) begin
+    always @(posedge clk) if(code<64) begin
         id=code;
         crossing=-1; late=-1; early=-1;
         before_edge=data;

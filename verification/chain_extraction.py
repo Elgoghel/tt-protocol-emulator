@@ -6,7 +6,7 @@ from collections import defaultdict
 import klayout.db as db
 
 TOP='tt_um_transducer_top'
-GROUP={'tx':32,'mux':31,'ref':112}
+GROUP={'tx':64,'mux':63,'ref':208,'sample':208}
 
 
 def metrics(y):
@@ -60,9 +60,9 @@ def audit(archive,out):
             k,=[k for k in cells if k.endswith(f'sc_{group}_{i}')]
             names[group,i]=k
             typ,x,y,o=loc[k]
-            assert cells[k]==typ=='sg13cmos5l_'+('mux2' if group=='mux' else 'buf')+'_1',(k,typ)
+            assert cells[k]==typ=='sg13cmos5l_'+('mux2' if group in ('mux','sample') else 'buf')+'_1',(k,typ)
             assert o in ('N','FS','FN','S')
-            width=4800 if group=='mux' else 1920
+            width=4800 if group in ('mux','sample') else 1920
             assert (typ,x+(width if o in ('FN','S') else 0),y+(3780 if o in ('FS','S') else 0)) in actual,(typ,x,y,o)
             result.append([k,x/1000,y/1000,wire_length(nets[k])])
         report[group]=result
@@ -94,7 +94,7 @@ def audit(archive,out):
                 return [paths[names[group,i]+'.X'] for i in range(GROUP[group])]
             tx=curve('tx')
             ref=curve('ref')
-            end=names['mux',30]+'.X'
+            end=names['mux',62]+'.X'
             def branch(i):
                 root=names['tx',i]+'.X'
                 target=names['mux',i//2]+'.A'+str(i%2)

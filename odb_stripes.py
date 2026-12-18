@@ -36,6 +36,56 @@ from reader import click_odb
 SRAM_PINS = {"VPWR": ("VDD!", "VDDARRAY!"), "VGND": ("VSS!",)}   # IHP SRAM macro power pins
 
 
+def timing_sites():
+    """Serpentine chains on CoreSite rows. Units are site/row indexes."""
+    for i in range(208):
+        row,col=divmod(i,16)
+        x=1570+20*(15-col if row%2 else col)
+        y=80+2*row
+        yield f'sc_ref_{i}',x,y
+        yield f'sc_sample_{i}',x+6,y
+    for i in range(64):
+        row,col=divmod(i,8)
+        x=1330+27*(7-col if row%2 else col)
+        y=84+3*row
+        yield f'sc_tx_{i}',x,y
+    # Place the balanced selector between folds, leaving rows for CTS.
+    for i in range(32):
+        row,col=divmod(i,4)
+        yield f'sc_mux_{i}',1330+54*(3-col if row%2 else col)+10,84+3*row
+    for i in range(16):
+        row,col=divmod(i,2)
+        yield f'sc_mux_{32+i}',1330+108*(1-col if row%2 else col)+36,85+3*row
+    for i in range(8):
+        yield f'sc_mux_{48+i}',1418,85+3*i
+    for i in range(4):
+        yield f'sc_mux_{56+i}',1438,86+6*i
+    yield 'sc_mux_60',1458,89
+    yield 'sc_mux_61',1458,101
+    yield 'sc_mux_62',1478,95
+
+
+def lock_timing_sites(block):
+    instances={i.getName():i for i in block.getInsts()}
+    occupied=set()
+    for name,col,row in timing_sites():
+        inst=instances['subcycle.'+name]
+        master=inst.getMaster()
+        width=master.getWidth()
+        if width%480 or master.getHeight()!=3780:
+            raise ValueError('Wrong site geometry for '+name)
+        for site in range(col,col+width//480):
+            if (site,row) in occupied:
+                raise ValueError('Timing island collision '+name)
+            occupied.add((site,row))
+        inst.setOrient('R0' if row%2 else 'MX')
+        inst.setLocation(col*480,row*3780)
+        inst.setPlacementStatus('FIRM')
+        if tuple(inst.getLocation())!=(col*480,row*3780):
+            raise ValueError('Timing island moved '+name)
+    print('[INFO] Fixed 543 timing cells on audited SG13CMOS5L rows')
+
+
 def is_sram(master):
     return master.findMTerm("VDD!") is not None and master.findMTerm("VSS!") is not None
 
@@ -62,6 +112,7 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
     if sram_all_columns and sram_array_every_other:
         raise click.ClickException("--sram-all-columns already covers every column; drop --sram-array-every-other")
     block = reader.block
+    lock_timing_sites(block)
     tech = reader.tech
     m = tech.findLayer(layer)
     core = block.getCoreArea()

@@ -3,21 +3,24 @@ module tb_chain;
     reg clk=0,rst_n=0;
     reg [7:0] ui=0,uio=0;
     wire [7:0] reply,pins,oe;
-    wire #1800 loopback=pins[0] & oe[0];
+    integer f,n=0,tag=-1,r=0,h=0;
+    wire #1800 fixture=pins[0] & oe[0];
+    // Calibrate with the same pad path shorted, then insert 1.8 ns.
+    wire loopback=uio[4] ? (pins[0] & oe[0]) : fixture;
     tt_um_transducer_top dut(.ui_in(ui),.uio_in({uio[7:2],loopback,uio[0]}),
         .uo_out(reply),.uio_out(pins),.uio_oe(oe),.ena(1'b1),.clk(clk),.rst_n(rst_n));
-    integer f,n=0,tag=-1,r=0,h=0;
+
     reg [7:0] mask,want;
     time origin;
 `ifdef CLIFF
     window_scan scan(clk,pins[0],tag);
 `endif
     always @(posedge clk) origin=$time;
-    always @(posedge pins[0]) if(tag>=0 && tag<34 && oe[0]) begin
+    always @(posedge pins[0]) if(tag>=0 && tag<66 && oe[0]) begin
         $display("rise %0d %0d",tag,$time-origin);
         r=r+1;
     end
-    always @(negedge pins[0]) if(tag>=0 && tag<34 && oe[0]) begin
+    always @(negedge pins[0]) if(tag>=0 && tag<66 && oe[0]) begin
         $display("fall %0d %0d",tag,$time-origin);
         h=h+1;
     end
@@ -56,7 +59,7 @@ module tb_chain;
  `ifdef SDC_HOST
         #11000;
  `endif
-        if(r!=34 || h!=34) $fatal(1,"row %0d edges %0d %0d",n,r,h);
+        if(r!=66 || h!=66) $fatal(1,"row %0d edges %0d %0d",n,r,h);
         $display("PASS CSR and edge counts");
         $finish;
     end

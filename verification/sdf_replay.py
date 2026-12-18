@@ -28,7 +28,7 @@ def prepare(archive,corner):
     if r'subcycle\.sc_' in sdf:
         assert 'island7_' not in sdf+nl
         sdf=sdf.replace(r'subcycle\.sc_','island7_')
-        nl=re.sub(r'\\subcycle\.sc_(feed|(?:ref|tx|mux)_\d+)\s+(?=\()',r'island7_\1 ',nl)
+        nl=re.sub(r'\\subcycle\.sc_(feed|(?:ref|tx|mux|sample)_\d+)\s+(?=\()',r'island7_\1 ',nl)
     idx={'fast':0,'typ':1,'slow':2}[corner]
     def pair(r,f):
         def val(x):return float(x.split(':')[idx]) if x else 0.

@@ -41,7 +41,22 @@ module tt_um_transducer_top (
     reg [21:0] cfg [0:3];
     reg [5:0] link_cfg [0:3];
     wire [3:0] lane_emit_sync, mismatch, retire_fault;
-    reg [7:0] reply;
+    // Capture independent byte candidates on the read edge. The last
+    // selection uses registered address bits, preserving same-edge replies.
+    reg [7:0] reply,cmd_reply,prefix_reply,csr_low,csr_high,csr_diag;
+    reg [7:0] reply_index;
+    reg csr_selected;
+    reg [7:0] reply_bus;
+    always @* begin
+        reply_bus=cmd_reply;
+        if(csr_selected) case(reply_index)
+            8,9,10,11,12,13,14,15: reply_bus=csr_low;
+            20,21,22,23,24,25,26,27: reply_bus=reply;
+            28,29,30,31: reply_bus=csr_high;
+            41,42,43,44,45,46: reply_bus=csr_diag;
+            default: reply_bus=prefix_reply;
+        endcase
+    end
     reg show_reply;
     wire [3:0] ready,valid,err,diverged,drive,pin,active,request;
     wire [7:0] rx [0:3];
@@ -51,7 +66,7 @@ module tt_um_transducer_top (
     wire [7:0] status = {run,|diverged,err[1:0],valid[1:0],ready[1:0]};
     wire [3:0] codec_ready, codec_valid, codec_data, codec_bad, codec_on;
     wire [7:0] stream={codec_valid,codec_data};
-    assign uo_out = show_reply ? reply : run && |codec_on && !uio_in[7] ? stream : status;
+    assign uo_out = show_reply ? reply_bus : run && |codec_on && !uio_in[7] ? stream : status;
     wire last = data && left == 1;
     wire write = !run && last && pending_op == WRITE;
     wire cam_write = !run && last && pending_op == CAM;
@@ -67,7 +82,11 @@ module tt_um_transducer_top (
     // launches three clocks apart for cold SRAM hypotheses.
     reg cfg_lfsr_en, paced;
     reg [15:0] cfg_lfsr_seed, cfg_lfsr_poly, cfg_eq_budget;
-    reg [15:0] lfsr, steps, failures;
+    reg [15:0] lfsr, steps, failure_base;
+    // The late mismatch only drives one local FF. Forward its increment
+    // on reads, including the read immediately following a fault.
+    reg failure_pending;
+    wire [15:0] failures=failure_pending && !(&failure_base) ? failure_base+1'b1 : failure_base;
     reg [15:0] cooldown, cfg_spacing;
     wire [4:0] tap [0:3];
     reg sent;
@@ -146,12 +165,15 @@ module tt_um_transducer_top (
     wire [7:0] extra [0:3];
     wire [1:0] bank=select_lane[1:0];
     wire sc_pad,sc_oe,cfg_subcycle_en,cfg_deskew_en,sc_busy,sc_valid,sc_error;
-    wire [7:0] cal_taps_per_clk,deskew_offset_taps;
-    wire [4:0] sc_selected;
+    wire [8:0] cal_taps_per_clk;
+    wire [7:0] deskew_offset_taps;
+    wire deskew_sat_flag;
+    wire [5:0] sc_selected;
     tt_subcycle_chain subcycle(
-        .clk(clk),.rst_n(rst_n),.run(run),.tx(pin[0]),.oe(drive[0]),.fine(fine[0][7:3]),
+        .clk(clk),.rst_n(rst_n),.run(run),.tx(pin[0]),.oe(drive[0]),.fine(fine[0][7:2]),
         .loop_in(uio_in[1]),.permit(cfg[0][16] && !cfg[0][17]),
         .write_cfg(csr_write && bank==0 && index==43),.control(ui_in[1:0]),
+        .zero_fixture(ui_in[1]),.deskew_sat_flag(deskew_sat_flag),
         .start(csr_write && bank==0 && index==44 && ui_in[0]),
         .pad(sc_pad),.pad_oe(sc_oe),.cfg_subcycle_en(cfg_subcycle_en),
         .cfg_deskew_en(cfg_deskew_en),.busy(sc_busy),.valid(sc_valid),
@@ -229,8 +251,12 @@ module tt_um_transducer_top (
                 cooldown <= paced ? cfg_spacing - 1'b1 : 0;
             end else if (cooldown != 0) cooldown <= cooldown - 1'b1;
         end
-        if (!rst_n || (!run && cmd && ui_in == 8'he8)) failures <= 0;
-        else if (mismatch[1] && !(&failures)) failures <= failures + 1'b1;
+        if (!rst_n || (!run && cmd && ui_in == 8'he8)) begin
+            failure_base<=0; failure_pending<=0;
+        end else begin
+            failure_base<=failures;
+            failure_pending<=mismatch[1];
+        end
     end
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -240,11 +266,11 @@ module tt_um_transducer_top (
             payload <= 0;
             select_lane <= 0;
             show_reply <= 0;
-            reply <= 0;
+            cmd_reply <= 0; csr_selected<=0;
         end else if (cmd) begin
             // Any command aborts a partial packet. A write takes effect
             // only on the sixth data byte while halted.
-            pending_op <= op;
+            pending_op <= op; csr_selected<=0;
             select_lane <= ui_in[3:0];
             left <= 0;
             show_reply <= 0;
@@ -258,28 +284,28 @@ module tt_um_transducer_top (
                     else if (!run) left <= ui_in[2] ? 2 : 6;
                 PUSH: if (run) left <= 1;
                 POP: begin
-                    reply <= rx[lane_sel];
+                    cmd_reply <= rx[lane_sel];
                     show_reply <= 1;
                 end
                 STATUS: begin
                     show_reply <= ui_in[2];
-                    reply <= {run,|diverged,err[3:2],valid[3:2],ready[3:2]};
+                    cmd_reply <= {run,|diverged,err[3:2],valid[3:2],ready[3:2]};
                 end
                 4'hf: begin
                     show_reply <= ui_in[3];
                     case (ui_in[1:0])
-                        0: reply <= pe_period[7:0];
-                        1: reply <= pe_period[15:8];
-                        default: reply <= {3'b0,pe_locked,pe_idle_level,pe_harmonic_warn,
+                        0: cmd_reply <= pe_period[7:0];
+                        1: cmd_reply <= pe_period[15:8];
+                        default: cmd_reply <= {3'b0,pe_locked,pe_idle_level,pe_harmonic_warn,
                                            pe_timeout,pe_overrun};
                     endcase
                 end
                 READ: begin
                     show_reply <= 1;
-                    reply <= ui_in[3] ? {3'b0,tap[ui_in[1:0]]} : counters[ui_in[2:0]*8 +: 8];
+                    cmd_reply <= ui_in[3] ? {3'b0,tap[ui_in[1:0]]} : counters[ui_in[2:0]*8 +: 8];
                 end
                 4'h8,4'h9,4'ha,4'hb: begin
-                    reply <= selected[ui_in[5:4]*8 +: 8];
+                    cmd_reply <= selected[ui_in[5:4]*8 +: 8];
                     show_reply <= 1;
                 end
                 default: left <= 0;
@@ -287,25 +313,30 @@ module tt_um_transducer_top (
         end else if (data && left != 0) begin
             if(csr && select_lane[2]) begin
                 show_reply<=1;
-                case(ui_in)
-                    8: reply<={wide,prefix_len};
-                    9: reply<={1'b0,used};
-                    10: reply<=ptr[7:0];
-                    11: reply<={5'b0,frozen,triggered,ptr[8]};
-                    12,13,14,15: reply<=seed32[ui_in[1:0]*8 +: 8];
-                    20,21,22,23: reply<=trace_data[ui_in[1:0]*8 +: 8];
-                    24,25,26,27: reply<=coverage[bank][ui_in[1:0]*8 +: 8];
-                    41: reply<={6'd0,done,vector_mode};
-                    42: reply<=samples;
-                    43: reply<={3'b0,sc_error,sc_valid,sc_busy,cfg_deskew_en,cfg_subcycle_en};
-                    44: reply<=cal_taps_per_clk;
-                    45: reply<=deskew_offset_taps;
-                    46: reply<={3'd0,sc_selected};
-                    28: reply<=fine[bank];
-                    29: reply<=sums[bank][7:0];
-                    30: reply<=sums[bank][15:8];
-                    31: reply<=extra[bank];
-                    default: reply<=prefix[ui_in[2:0]*8 +: 8];
+                csr_selected<=1; reply_index<=ui_in;
+                prefix_reply<=prefix[ui_in[2:0]*8 +: 8];
+                if(ui_in[3]) reply<=coverage[bank][ui_in[1:0]*8 +: 8];
+                else reply<=trace_data[ui_in[1:0]*8 +: 8];
+                if(ui_in[2]) csr_low<=seed32[ui_in[1:0]*8 +: 8];
+                else case(ui_in[1:0])
+                    0: csr_low<={wide,prefix_len};
+                    1: csr_low<={1'b0,used};
+                    2: csr_low<=ptr[7:0];
+                    3: csr_low<={5'b0,frozen,triggered,ptr[8]};
+                endcase
+                case(ui_in[1:0])
+                    0: csr_high<=fine[bank];
+                    1: csr_high<=sums[bank][7:0];
+                    2: csr_high<=sums[bank][15:8];
+                    3: csr_high<=extra[bank];
+                endcase
+                case(ui_in[2:0])
+                    1: csr_diag<={6'd0,done,vector_mode};
+                    2: csr_diag<=samples;
+                    3: csr_diag<={1'b0,cal_taps_per_clk[8],deskew_sat_flag,sc_error,sc_valid,sc_busy,cfg_deskew_en,cfg_subcycle_en};
+                    4: csr_diag<=cal_taps_per_clk[7:0];
+                    5: csr_diag<=deskew_offset_taps;
+                    default: csr_diag<={2'd0,sc_selected};
                 endcase
             end
             payload <= {ui_in,payload[39:8]};
@@ -511,6 +542,8 @@ module tt_um_transducer_top (
                 assert(steps==$past(steps)+1'b1);
                 assert(lfsr==(($past(lfsr)>>1) ^ ($past(lfsr[0]) ? $past(cfg_lfsr_poly) : 16'd0)));
             end
+            if ($past(rst_n && run && mismatch[1] && !(&failures)))
+                assert(failures==$past(failures)+1'b1);
             if (frozen) assert(recording==0);
             if ($past(rst_n && run && frozen)) begin
                 assert(ptr==$past(ptr) && frozen);

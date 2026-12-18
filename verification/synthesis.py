@@ -37,7 +37,7 @@ if __name__ == '__main__':
     cells=json.loads(Path('build/core.json').read_text())['modules'][TOP]['cells']
     assert cells['subcycle.sc_feed']['type']=='sg13cmos5l_buf_8'
     assert cells['subcycle.sc_feed']['connections']['X']==cells['subcycle.sc_ref_0']['connections']['A']
-    for family,size,kind in [('tx',32,'buf'),('ref',112,'buf'),('mux',31,'mux2')]:
+    for family,size,kind in [('tx',64,'buf'),('ref',208,'buf'),('mux',63,'mux2'),('sample',208,'mux2')]:
         group={k:v for k,v in cells.items() if f'sc_{family}_' in k}
         assert len(group)==size,(family,len(group))
         for i in range(size):
