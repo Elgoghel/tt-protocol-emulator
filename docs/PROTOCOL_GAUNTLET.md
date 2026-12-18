@@ -1,6 +1,6 @@
-# Slice 6B routed protocol results
+# Slice 6C routed protocol results
 
-The [physical run](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50156479038) produced revision c913ebf3 and functional netlist SHA-256 `3180e2a36811583054779a44b988f02518b20c6447c66cef2b4ad7b5081b591b`. 60 MHz timing failed · 2 setup and 6 hold violations · Precheck skipped. All independent decoders ran locally on the same post-route binary, without SDF. Frequencies below use the nominal 60 MHz clock and describe the digital stimuli. This table supersedes the original streaming benchmark for the eight autonomous cases.
+The Arena displays [Run 1](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50176055573) at d4d79bef with functional netlist SHA-256 378b1716d8f4d67761ee06adad5f9d7bf57c7b88a87a6a1951b01da18b2e0847. It is the better of two timing-failing layouts. One slow setup check missed by 105.127 ps. [Run 2](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50192663531) had 38 setup failures. Neither reached hosted Precheck or GL simulation. The table uses local zero-delay routed simulations at a nominal 60 MHz. The additional reactive row is a turnaround benchmark and does not increase the count of distinct protocols. The separate extracted-delay UART and L* tests are documented in [the physical report](SLICE6C_REPORT.md).
 
 | Protocol | Execution | Lanes | SRAM0 /512 | CAM per lane /4 | Traffic | bit/s | Decode |
 |---|---|---:|---:|---|---|---:|---|
@@ -20,6 +20,13 @@ The [physical run](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs
 | MIDI | Host-Framed | 1 | 0 | 0 | 16 frames / 48 B | 31,250 | PASS |
 | I2S | Host-Framed | 3 | 0 | 0 | 16 frames / 64 B | 3,000,000 | PASS |
 | NEC | Host-Framed | 1 | 0 | 0 | 4 frames / 16 B | 888 | PASS |
+| Hot-edge responder | Reactive | 1 | 4 | 4 | 4,096 edges per case | 60,000,000 edges/s | PASS |
+
+## Reactive turnaround control
+
+One lane samples UIO1 through two synchronizer stages and drives UIO0. D0 and D1 in the viewer are stimulus and response. The four slots cover rising and falling events in two alternating states. The same four words are resident in SRAM0 throughout. At one edge per three clocks, the SRAM-only control misses every one of 4,096 one-clock turnaround deadlines. It still returns every correct value two clocks later. With all four slots enabled the response is correct on all 4,096 deadlines. At one edge per clock the CAM also meets 4,096/4,096 deadlines. A toggling input at 60 million edges/s is a 30 MHz square wave. These are digital cycle counts, not physical SPI rates.
+
+Run `python -m sim.test_reactive_cam build/routed.v`. Each case checks the complete output waveform, drive enable and the two-state coverage bitmap. An unexpected control success fails the test.
 
 ## What autonomy covers
 

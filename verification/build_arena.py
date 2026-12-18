@@ -20,7 +20,7 @@ def generate(folder, output):
         data['protocols'].append(dict(name=name,mode='Host-Framed',lanes=lanes,rate=rate,
             rows='0',cam=cam,verdict='PASS',capture=r['capture'],frames=frames,size=size))
     cases=load('cam.json')
-    data['protocols'].append(dict(name='Hot-edge responder',mode='Reactive',lanes=2,rate=60000000,
+    data['protocols'].append(dict(name='Hot-edge responder',mode='Reactive',lanes=1,rate=60000000,
         rows='4',cam='4',verdict='PASS',capture=cases[1]['capture'],cases=cases))
     transcript=read('deep.txt')
     assert transcript.count('holdout 2000 symbols 38000 mismatches=0 SRAM ')==2

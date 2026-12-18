@@ -101,7 +101,7 @@ function protocols(){
      cam.onchange=()=>{p={...p,capture:p.cases[cam.value].capture};s.oninput()};
    }
    s.max=Math.max(0,p.capture.length-64);s.value=0;
-   s.oninput=()=>{$("wireName").textContent=p.name+" · segment "+(+s.value+1)+" / "+p.capture.length;wave("wire",p.capture,p.lanes,+s.value)};s.oninput();
+   s.oninput=()=>{$("wireName").textContent=p.name+" · segment "+(+s.value+1)+" / "+p.capture.length;wave("wire",p.capture,p.cases?2:p.lanes,+s.value)};s.oninput();
  }
  rows.forEach((r,i)=>{r.tabIndex=0;r.onclick=()=>select(i);r.onkeydown=e=>{if(e.key==="Enter")select(i)}});select(0);
 }
@@ -150,7 +150,7 @@ function proofs(){
  $("body").querySelector("details").open=true;
 }
 $("origin").textContent="Revision "+D.rev+" · "+D.status+" · Functional, zero-delay routed simulation with modeled SRAM. No fabricated silicon was measured.";
-$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",D.slack+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
+$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",D.slack.toFixed(4)+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
 const pages=[protocols,curves,recorder,mutations,proofs];
 [...$("sections").children].forEach((b,i)=>b.onclick=()=>{
  for(const btn of $("sections").children)btn.setAttribute("aria-pressed",String(btn===b));pages[i]();
