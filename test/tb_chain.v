@@ -21,6 +21,17 @@ module tb_chain;
         $display("fall %0d %0d",tag,$time-origin);
         h=h+1;
     end
+    integer checked_row,checked_tag;
+    reg [7:0] checked_mask,checked_want;
+`ifdef SDC_HOST
+    always @(posedge clk) if(rst_n) begin
+        checked_row=n; checked_tag=tag; checked_mask=mask; checked_want=want;
+        #13332;
+        if(checked_tag>=100) $display("csr %0d %0d",checked_tag-100,reply);
+        if ((reply & checked_mask)!==checked_want)
+            $fatal(1,"row %0d reply=%h expected=%h",checked_row,reply,checked_want);
+    end
+`endif
     initial begin
 `ifdef POST
         $sdf_annotate("cells.sdf",dut);
@@ -29,12 +40,22 @@ module tb_chain;
         rst_n=1;
         f=$fopen("chain.hex","r");
         while ($fscanf(f,"%h %h %h %h %d\n",ui,uio,mask,want,tag)==5) begin
+ `ifdef SDC_HOST
+            if(n==0) #8333; else #13332;
+            clk=1; fork begin #8333 clk=0; end join_none
+            #3334;
+            n=n+1;
+ `else
             #8333 clk=1;
             #8332;
             if(tag>=100) $display("csr %0d %0d",tag-100,reply);
             if ((reply & mask)!==want) $fatal(1,"row %0d reply=%h expected=%h",n,reply,want);
             #1 clk=0; n=n+1;
+ `endif
         end
+ `ifdef SDC_HOST
+        #11000;
+ `endif
         if(r!=34 || h!=34) $fatal(1,"row %0d edges %0d %0d",n,r,h);
         $display("PASS CSR and edge counts");
         $finish;

@@ -24,6 +24,11 @@ def prepare(archive,corner):
         nl=z.read('runs/wokwi/final/nl/'+TOP+'.nl.v').decode()
     print(path,hashlib.sha256(sdf.encode()).hexdigest(),flush=True)
     assert '(TIMESCALE 1ns)' in sdf and '(DIVIDER .)' in sdf
+    # Flatten escaped structural instance identifiers bijectively for Icarus.
+    if r'subcycle\.sc_' in sdf:
+        assert 'island7_' not in sdf+nl
+        sdf=sdf.replace(r'subcycle\.sc_','island7_')
+        nl=re.sub(r'\\subcycle\.sc_(feed|(?:ref|tx|mux)_\d+)\s+(?=\()',r'island7_\1 ',nl)
     idx={'fast':0,'typ':1,'slow':2}[corner]
     def pair(r,f):
         def val(x):return float(x.split(':')[idx]) if x else 0.
@@ -121,12 +126,13 @@ def prepare(archive,corner):
     return d,probe
 
 
-def run(archive,corner):
+def run(archive,corner,phase="half"):
+    assert phase in ("half","sdc_host")
     d,probe=prepare(archive,corner)
     subprocess.run(['iverilog','-g2012','-gspecify','-DFUNCTIONAL','-DSIM','-s','tb_sdf',
         '-o','run.vvp','dut.v',*sorted((ROOT/'test/sram_model').glob('*.v')),ROOT/'test/tb_sdf.v'],cwd=d,check=True)
     print('compiled',flush=True)
-    sim=subprocess.run(['vvp','-N','run.vvp'],cwd=d,stdout=subprocess.PIPE,
+    sim=subprocess.run(['vvp','-N','run.vvp','+'+phase],cwd=d,stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT,text=True)
     print(sim.stdout,flush=True)
     sim.check_returncode()

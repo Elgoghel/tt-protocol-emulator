@@ -17,6 +17,7 @@ BASELINE = "734f4ff71658ba72da3447c24bb0de0712e094efb43a07382aa9e839ac6046b2"
 GATE1C = "cb37313bad70aef7e35d0f79a4acb5c826119dc514c221f62107ecbdac3a9300"
 SLICE6B = "9d7193cbed501210201adbabf8693448aa39bdfc28713d88459a23410331f00a"
 SLICE6C = "34447ca68df5bd7e284002dd81f01dbf01ee07568c1c3ab316073d42fbc9af9a"
+SLICE7 = "88cfa229ee80c7946760ca6d02be546802c96bb70ce798d9f3504f66c6676202"
 TOP = "tt_um_transducer_top"
 
 
@@ -87,6 +88,7 @@ def audit(archive):
                     raise ValueError("Review pin area")
             elif rule == "M2.e":
                 if (digest,box) not in {
+                    (SLICE7,(48080,491920,48100,683745)),
                     (SLICE6C,(1262000,491920,1262020,497600)),
                     (GATE1C,(645020,165700,645040,194600)),
                     (SLICE6B,(645020,484360,645040,676185)),
@@ -98,7 +100,7 @@ def audit(archive):
                 pairs = local.space_check(240)
                 print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
                 print('Local M2 boxes', sorted(str(poly.bbox()) for poly in local.each()))
-                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3}
+                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3, SLICE7: 3}
                 if local.count() != expected_shapes[digest] or not pairs.is_empty():
                     raise ValueError("Review M2.e spacing")
             else:

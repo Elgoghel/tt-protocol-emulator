@@ -27,7 +27,7 @@ def vectors(path,ps=100,timed=False):
         for _ in range(236):
             m.step(ps,1800)
             row()
-        read(43,11)
+        read(43,11,7 if timed else 255)
         read(44,m.scale,0 if timed else 255)
         read(45,m.skew,0 if timed else 255)
         for i in list(range(32))+[32,33]:
@@ -42,10 +42,12 @@ def vectors(path,ps=100,timed=False):
         send(packet(0))
 
 
-def replay(d,ps=100,timed=False,cliff=False):
+def replay(d,ps=100,timed=False,cliff=False,sdc_host=False):
     d.mkdir(parents=True,exist_ok=True)
     vectors(d/'chain.hex',ps,timed)
     src=['-gspecify','-DPOST','dut.v'] if timed else [f'-DSC_PS={ps}',*[ROOT/x for x in RTL]]
+    if sdc_host:
+        src=['-DSDC_HOST',*src]
     if cliff:
         src=['-DCLIFF',*src,ROOT/'test/hidden_window.v']
     subprocess.run(['iverilog','-g2012','-DFUNCTIONAL','-DSIM','-s','tb_chain',
@@ -53,6 +55,10 @@ def replay(d,ps=100,timed=False,cliff=False):
     sim=subprocess.run(['vvp','-N','chain.vvp'],cwd=d,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (d/'chain.log').write_text(sim.stdout)
     assert sim.returncode==0 and 'PASS' in sim.stdout and 'WARNING' not in sim.stdout,sim.stdout[-800:]
+    if timed:
+        status=int(sim.stdout.split('csr 43 ')[1].split()[0])
+        assert status in (11,19)
+        print('Calibration', 'VALID' if status==11 else 'RANGE ERROR')
     if cliff:
         windows=[list(map(int,l.split()[1:])) for l in sim.stdout.splitlines() if l.startswith('window ')]
         assert sorted((i,j) for i,j,*_ in windows)==[(i,j) for i in range(32) for j in (0,1)]
