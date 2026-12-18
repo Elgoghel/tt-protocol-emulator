@@ -145,6 +145,18 @@ module tt_um_transducer_top (
     wire [15:0] sums [0:3];
     wire [7:0] extra [0:3];
     wire [1:0] bank=select_lane[1:0];
+    wire sc_pad,sc_oe,cfg_subcycle_en,cfg_deskew_en,sc_busy,sc_valid,sc_error;
+    wire [7:0] cal_taps_per_clk,deskew_offset_taps;
+    wire [4:0] sc_selected;
+    tt_subcycle_chain subcycle(
+        .clk(clk),.rst_n(rst_n),.run(run),.tx(pin[0]),.oe(drive[0]),.fine(fine[0][7:3]),
+        .loop_in(uio_in[1]),.permit(cfg[0][16] && !cfg[0][17]),
+        .write_cfg(csr_write && bank==0 && index==43),.control(ui_in[1:0]),
+        .start(csr_write && bank==0 && index==44 && ui_in[0]),
+        .pad(sc_pad),.pad_oe(sc_oe),.cfg_subcycle_en(cfg_subcycle_en),
+        .cfg_deskew_en(cfg_deskew_en),.busy(sc_busy),.valid(sc_valid),
+        .range_error(sc_error),.cal_taps_per_clk(cal_taps_per_clk),
+        .deskew_offset_taps(deskew_offset_taps),.selected(sc_selected));
     wire [31:0] trace_data=word[bank];
     always @(posedge clk) begin
         if(!rst_n) begin
@@ -285,6 +297,10 @@ module tt_um_transducer_top (
                     24,25,26,27: reply<=coverage[bank][ui_in[1:0]*8 +: 8];
                     41: reply<={6'd0,done,vector_mode};
                     42: reply<=samples;
+                    43: reply<={3'b0,sc_error,sc_valid,sc_busy,cfg_deskew_en,cfg_subcycle_en};
+                    44: reply<=cal_taps_per_clk;
+                    45: reply<=deskew_offset_taps;
+                    46: reply<={3'd0,sc_selected};
                     28: reply<=fine[bank];
                     29: reply<=sums[bank][7:0];
                     30: reply<=sums[bank][15:8];
@@ -453,11 +469,12 @@ module tt_um_transducer_top (
     // Lane 2 takes the IRQ pad when explicitly enabled. Lane 3 shares
     // the synchronous response pad. Disable lane 3 for split monitoring.
     wire use2 = playing || (cfg[2][16] && !cfg[2][17]);
-    assign uio_oe = {2'b00,drive[3],use2 ? drive[2] : !cfg[2][17],run && |cs_en,drive[1],1'b0,drive[0]};
-    assign uio_out = {2'b00,pin[3],use2 ? pin[2] : |diverged,~|(active & cs_en),pin[1],1'b0,pin[0]};
+    assign uio_oe = {2'b00,drive[3],use2 ? drive[2] : !cfg[2][17],run && |cs_en,drive[1],1'b0,sc_oe};
+    assign uio_out = {2'b00,pin[3],use2 ? pin[2] : |diverged,~|(active & cs_en),pin[1],1'b0,sc_pad};
 `ifdef FORMAL
     reg past_valid = 0;
     always @(posedge clk) if (past_valid) begin
+        if(!cfg_subcycle_en) assert(uio_out[0]==pin[0] && uio_oe[0]==drive[0]);
         assert(lanes[0].lane_run == (run && !trace_mode[0] && !playing));
         assert(lanes[1].lane_run == (run && !trace_mode[1] && !playing));
         assert(lanes[2].lane_run == (run && !trace_mode[2] && !playing));

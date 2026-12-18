@@ -13,9 +13,17 @@ from sim.test_period_estimator import vectors as periods
 from sim.test_4lane_concurrent import vectors as four
 from sim.test_timed_spacing import spacing_vectors
 
-FILES=dict(zip(('top','lane','period','codec'),RTL))
+FILES=dict(zip(('top','lane','period','codec','chain'),RTL))
 # Labels, unique source tokens, replacement tokens.
 CATALOG={
+'chain':[
+ ('disable delayed TX','!cfg_subcycle_en ? tx','1 ? tx'),
+ ('wrong tap','selected<=desired','selected<=~desired'),
+ ('count falls','count<=total[6:0]','count<=count'),
+ ('halve replica result',"{total[6:0],1'b0}","total"),
+ ('no deskew correction','cfg_deskew_en && valid','0 && valid'),
+ ('wrong loop pin','returning ? loop_in','returning ? launch'),
+],
 'lane':[
  ('intrusive OE','cfg_drive && !cfg_oracle_mode','cfg_drive && cfg_oracle_mode'),
  ('rewrite witness','if (!divergence_flag)','if (1)'),
@@ -141,7 +149,8 @@ def experiment(job,base):
     unit,label,old,new=job
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         d=Path(tmp)
-        for f in [*RTL,'src/sram_bb.v',f'formal/{unit}_formal.sby']:
+        task='top' if unit=='chain' else unit
+        for f in [*RTL,'src/sram_bb.v',f'formal/{task}_formal.sby']:
             (d/f).parent.mkdir(exist_ok=True,parents=True)
             shutil.copy(ROOT/f,d/f)
         path=d/FILES[unit]
@@ -151,17 +160,17 @@ def experiment(job,base):
             body,tail=s.split(chr(96)+'ifdef FORMAL',1)
             assert body.count(old)==1,(label,body.count(old))
             path.write_text(body.replace(old,new)+chr(96)+'ifdef FORMAL'+tail)
-        rc,proof=execute(['sby','-f','-d','check',f'{unit}_formal.sby','quick'],d/'formal')
+        rc,proof=execute(['sby','-f','-d','check',f'{task}_formal.sby','quick'],d/'formal')
         fail=rc==2 and 'Assert failed' in proof and 'DONE (FAIL' in proof
         assert fail or (rc==0 and 'DONE (PASS' in proof),proof[-1400:]
-        benches={'period':['period'],'lane':['fast','four','up'],'top':['four','spacing','fast','up'],'codec':['up']}[unit]
+        benches={'chain':['chain'],'period':['period'],'lane':['fast','four','up'],'top':['four','spacing','fast','up'],'codec':['up']}[unit]
         killed=[]
         for b in benches:
             tb={'four':'pins','spacing':'pins','up':'pins'}.get(b,b)
-            fname={'period':'period.txt','fast':'fast.hex','pins':'pins.hex'}[tb]
+            fname={'chain':'chain.hex','period':'period.txt','fast':'fast.hex','pins':'pins.hex'}[tb]
             shutil.copy(base/b,d/fname)
             if not (d/(tb+'.vvp')).exists():
-                rc,log=execute(['iverilog','-g2012','-DFUNCTIONAL','-DSIM','-s','tb_'+tb,
+                rc,log=execute(['iverilog','-g2012','-DSC_PS=100','-DFUNCTIONAL','-DSIM','-s','tb_'+tb,
                         '-o',tb+'.vvp',*RTL,*sorted((ROOT/'test/sram_model').glob('*.v')),
                         ROOT/f'test/tb_{tb}.v'],d)
                 assert rc==0,log
@@ -182,6 +191,8 @@ def main():
         base=Path(path)
         with contextlib.redirect_stdout(io.StringIO()):
             from sim.test_slice6_upgrades import vectors as upgrades
+            from sim.test_slice7_subcycle import vectors as chain
+            chain(base/'chain')
             upgrades(base/'up',short=True)
             fast(base/'fast',3500)
             periods(base/'period',8)
@@ -198,8 +209,8 @@ def main():
     result=f'Killed {n}/{len(rows)} ({100*n/len(rows):.2f}%).'
     print(result)
     lines=['# Mutation results','',result,'',
-        'Four unmodified controls passed both checks. Each source copy gets one change before the formal block. '
-        'Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 10 for top) and at least one Icarus replay. '
+        'Five unmodified controls passed both checks. Each source copy gets one change before the formal block. '
+        'Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 10 for top and chain) and at least one Icarus replay. '
         'FAIL denotes an assertion counterexample. A bench name denotes a mismatched row. '
         'Compiler and tool failures abort the run. A bounded PASS does not establish correctness. '
         'The score applies to this fixed catalog only.','',

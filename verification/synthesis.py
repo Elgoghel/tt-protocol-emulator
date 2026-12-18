@@ -29,8 +29,18 @@ def check(path, count=4):
 
 if __name__ == '__main__':
     Path('build').mkdir(exist_ok=True)
-    script = ('read_verilog -sv src/sram_bb.v ' + ' '.join(RTL) +
+    script = ('read_verilog -lib verification/sc_cells.v; read_verilog -sv src/sram_bb.v ' + ' '.join(RTL) +
               f'; synth -flatten -top {TOP}; check -assert; write_json build/core.json; write_verilog -noattr build/core.v')
     print('yosys -ql build/synth.log -p', script, flush=True)
     subprocess.run(['yosys','-ql','build/synth.log','-p',script], check=True)
     check('build/core.json')
+    cells=json.loads(Path('build/core.json').read_text())['modules'][TOP]['cells']
+    for family,size,kind in [('tx',32,'buf'),('ref',112,'buf'),('mux',31,'mux2')]:
+        group={k:v for k,v in cells.items() if f'sc_{family}_' in k}
+        assert len(group)==size,(family,len(group))
+        for i in range(size):
+            c=group[f'subcycle.sc_{family}_{i}']
+            assert c['type']==f'sg13cmos5l_{kind}_1' and 'keep' in c['attributes']
+        print(f'{family}: preserved {size}/{size}')
+    with Path('build/core.v').open('a') as f:
+        f.write(Path('verification/sc_cells.v').read_text())

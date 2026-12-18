@@ -15,7 +15,7 @@ quick: depth 10
 smtbmc bitwuzla
 
 [script]
-read -formal -sv -D TOP_ONLY sram_bb.v tt_lane.v tt_codec.v tt_period_estimator.v tt_um_transducer_top.v
+read -formal -sv -D TOP_ONLY sram_bb.v tt_lane.v tt_codec.v tt_subcycle_chain.v tt_period_estimator.v tt_um_transducer_top.v
 prep -top tt_um_transducer_top -flatten
 # Actual control pins, arbitrary SRAM output data.
 delete t:RM_IHPSG13_1P_512x32_c2_bm_bist
@@ -25,5 +25,6 @@ setundef -undriven -anyseq
 ../src/sram_bb.v
 ../src/tt_lane.v
 ../src/tt_codec.v
+../src/tt_subcycle_chain.v
 ../src/tt_period_estimator.v
 ../src/rtl/tt_um_transducer_top.v

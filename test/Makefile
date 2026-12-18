@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = rtl/tt_um_transducer_top.v tt_lane.v tt_codec.v tt_period_estimator.v sram_bb.v
+PROJECT_SOURCES = rtl/tt_um_transducer_top.v tt_lane.v tt_codec.v tt_subcycle_chain.v tt_period_estimator.v sram_bb.v
 
 # Behavioural model of the IHP SRAM macro (RTL and gate level simulation).
 # SIM also skips the macro's blackbox declaration in src/sram_bb.v.

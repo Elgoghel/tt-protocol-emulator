@@ -28,7 +28,7 @@ class Hardware:
         self.path = directory
         self.path.mkdir(exist_ok=True, parents=True)
         env, iv, vvp = toolchain()
-        sources = [netlist] if netlist else [ROOT/"src/rtl/tt_um_transducer_top.v", ROOT/"src/tt_lane.v", ROOT/"src/tt_period_estimator.v",ROOT/"src/tt_codec.v"]
+        sources = [netlist] if netlist else [ROOT/"src/rtl/tt_um_transducer_top.v", ROOT/"src/tt_lane.v", ROOT/"src/tt_period_estimator.v",ROOT/"src/tt_codec.v",ROOT/"src/tt_subcycle_chain.v"]
         subprocess.run([iv,"-g2012","-DFUNCTIONAL","-DSIM","-s",fixture,
                         "-o","chip.vvp",*sources,*sorted((ROOT/"test/sram_model").glob("*.v")),
                         ROOT/f"test/{peer}.v",ROOT/f"test/{fixture}.v"],
