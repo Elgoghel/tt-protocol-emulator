@@ -382,6 +382,20 @@ module tt_um_transducer_top (
         .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0)
     );
 
+    // Decode on the same edge as each mode write. Only a local 4:1
+    // selector remains between the peer sources and the receive engines.
+    reg [1:0] peer_select;
+    wire peer_core, peer_tx, peer_mode;
+    wire next_eq = eq_load ? select_lane[0] : cfg_lfsr_en;
+    wire next_vector = csr_write && index==41 ? ui_in[0] : vector_mode;
+    wire next_trace = csr_write && bank==0 && index==34 ? ui_in[0] : trace_mode[0];
+    wire next_codec = csr_write && bank==0 && index==35 ? ui_in[7] : peer_mode;
+    always @(posedge clk) begin
+        if (!rst_n) peer_select <= 0;
+        else if (!run)
+            peer_select <= !next_eq ? 2'd0 : next_trace ? 2'd1 :
+                           next_vector ? 2'd3 : next_codec ? 2'd2 : 2'd1;
+    end
     genvar i;
     generate for (i=0; i<4; i=i+1) begin : lanes
         wire [19:0] c = cfg[i][19:0];
@@ -449,7 +463,9 @@ module tt_um_transducer_top (
             end
         end
         wire eq_driver = cfg_lfsr_en && i == 0;
-        wire eq_peer = cfg_lfsr_en && (i == 1 || i == 2);
+        wire [3:0] peer_inputs = {levels[0],peer_tx,peer_core,sampled};
+        wire input_level = eq_driver ? symbol :
+            (i == 1 || i == 2) ? peer_inputs[peer_select] : sampled;
         wire token = |(lane_emit_sync & link_cfg[i][5:2]);
         wire ext = eq_driver ? launch : (cfg_lfsr_en && i == 1) ? sent : token;
         wire core_pin, core_drive, serial, valid_bit, decoded_bit;
@@ -462,6 +478,11 @@ module tt_um_transducer_top (
             end else if(!uio_in[7] && ui_in[4+i]) begin
                 tx_sample<=serial; rx_sample<=decoded_bit; rx_strobe<=valid_bit;
             end
+        end
+        if (i == 0) begin : peer_sources
+            assign peer_core = core_pin;
+            assign peer_tx = tx_sample;
+            assign peer_mode = mode[7];
         end
         assign codec_on[i]=mode[7] && !trace_mode[i];
         assign extra[i]={4'd0,codec_ready[i],codec_valid[i],codec_data[i],codec_bad[i]};
@@ -483,7 +504,7 @@ module tt_um_transducer_top (
             .cfg_frame_bits(c[12:8]), .cfg_shift_msb_first(c[13]),
             .cfg_idle_pin(c[14]), .cfg_idle_z(c[15]),
             .cfg_drive(c[16]), .cfg_oracle_mode(c[17]),
-            .pin_in(eq_driver ? symbol : eq_peer ? pin[0] : sampled),
+            .pin_in(input_level),
             .compare_retire_only(cfg_lfsr_en && i == 1),
             .mismatch(mismatch[i]), .retire_fault(retire_fault[i]), .observe(observe),
             .pin_out(core_pin), .pin_oe(core_drive),
@@ -508,6 +529,9 @@ module tt_um_transducer_top (
     reg past_valid = 0;
     always @(posedge clk) if (past_valid) begin
         if(!cfg_subcycle_en) assert(uio_out[0]==pin[0] && uio_oe[0]==drive[0]);
+        assert(peer_select == (!cfg_lfsr_en ? 2'd0 : playing ? 2'd3 : codec_on[0] ? 2'd2 : 2'd1));
+        assert(lanes[1].input_level == (cfg_lfsr_en ? pin[0] : lanes[1].sampled));
+        assert(lanes[2].input_level == (cfg_lfsr_en ? pin[0] : lanes[2].sampled));
         assert(lanes[0].lane_run == (run && !trace_mode[0] && !playing));
         assert(lanes[1].lane_run == (run && !trace_mode[1] && !playing));
         assert(lanes[2].lane_run == (run && !trace_mode[2] && !playing));
