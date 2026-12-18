@@ -61,9 +61,23 @@ function experiment(target, baud, lo, hi) {
   const sweep=Array.from({length:256},(_,i)=>Number(pass(i*step)));
   const left=sweep.indexOf(1),right=sweep.lastIndexOf(1);
   const code=left<0?null:Math.round((left+right)/2);
-  let q=0,y="",r=0,observed="";
-  for(const x of "0111111110011011"){
-    let u=h[q][x],v=target[r][x];q=u[0];r=v[0];y+=u[1];observed+=v[1];
+  // The judge can inspect the fixture AFTER learning. Reset between
+  // experiments so disjoint terminal components can both be exercised.
+  const paths=new Map([[0,""]]),traces=[];
+  for(const [s,prefix] of paths)for(const bit of [0,1]){
+    const next=target[s][bit][0],word=prefix+bit;
+    if(!paths.has(next))paths.set(next,word);
+    let q=0,r=0,y="",observed="";
+    for(const x of word){
+      const u=h[q][x],v=target[r][x];q=u[0];r=v[0];y+=u[1];observed+=v[1];
+    }
+    traces.push({s,bit,word,y,observed});
   }
-  return {tick,rate:Math.round(6e7/tick),history,h,step,sweep,left,right,code,y,observed};
+  const y=traces.map(t=>t.y).join(""),observed=traces.map(t=>t.observed).join("");
+  const hidden=[];
+  for(let s=0;s<n;s++)if(!paths.has(s))for(const bit of [0,1]){
+    const [next,out]=target[s][bit];
+    if(out)hidden.push({s,bit,next,out});
+  }
+  return {tick,rate:Math.round(6e7/tick),history,h,step,sweep,left,right,code,y,observed,traces,hidden,reachable:paths.size};
 }

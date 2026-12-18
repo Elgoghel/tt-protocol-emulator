@@ -35,10 +35,18 @@ def verify(path):
     raw,js=parser.scripts
     data=json.loads(raw)
     assert data==json.loads(path.with_name('captures.json').read_bytes())
-    assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==16
+    assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==17
     assert sum(p['mode']=='Autonomous Burst' for p in data['protocols'])==8
+    assert data['precheck'] and data['gl']
+    cam=data['protocols'][-1]['cases']
+    assert [(r['enabled'],r['spacing'],r['misses'],r['count']) for r in cam]==[
+        (False,3,4096,4096),(True,3,0,4096),(True,1,0,4096)]
+    for r in cam:
+        pins=[v for v,t in r['capture']]
+        latency=2 if r['enabled'] else 4
+        assert [v>>1 for v in pins]==[0]*latency+[v&1 for v in pins[:-latency]]
     for p in data['protocols']:
-        assert p['mode'] in ['Autonomous Burst','Host-Framed'] and 1<=p['lanes']<=4
+        assert p['mode'] in ['Autonomous Burst','Host-Framed','Reactive'] and 1<=p['lanes']<=4
         assert p['verdict']=='PASS' and 0<p['rate']<=60000000 and p['capture']
         assert all(0<=v<16 and t>0 for v,t in p['capture'])
         if 'entries' in p:assert len(p['entries'])==16 and max(p['entries'])<=512
@@ -68,6 +76,14 @@ for(let n=1;n<=8;n++) for(let j=0;j<125;j++){
  const r=experiment(t,115200,1520,9010);
  if(r.y!==r.observed||r.h.length>n||r.history.at(-1).fail||r.code===null)throw Error("learn");
 
+ const reach=new Set([0]);
+ for(const q of reach)for(const [next] of t[q])reach.add(next);
+ if(r.traces.length!==2*reach.size)throw Error("coverage");
+ for(const q of reach)for(const b of [0,1]){
+   const tr=r.traces.find(a=>a.s===q&&a.bit===b);
+   if(!tr||tr.y!==tr.observed||!tr.y.endsWith(String(t[q][b][1])))throw Error("missed output");
+ }
+ if(t.flat().some(edge=>edge[1])&&!r.y.includes("1")&&!r.hidden.length)throw Error("silent one");
  for(let i=0;i<r.h.length;i++)for(let j=0;j<i;j++){
   let todo=[[i,j]],seen=new Set(),ok=false;
   for(let [a,b] of todo)for(let x of [0,1]){
@@ -78,10 +94,12 @@ for(let n=1;n<=8;n++) for(let j=0;j<125;j++){
   if(!ok)throw Error("nonminimal");
  }
 }
+const isolated=experiment([[[0,0],[0,0]],[[1,1],[1,0]]],1e6,0,1000);
+if(isolated.hidden.length!==1||isolated.y.includes("1"))throw Error("unreachable");
 if(experiment([[[0,0],[0,0]]],1e6,1,2).code!==null)throw Error("empty window");
 console.log("1000 custom machines, minimality, empty window PASS");
 """).encode(),check=True)
-    print("HTML, inline JS, offline links, 16 protocols, 1024 words, D/E probes, 100 mutants, 8 formal logs PASS")
+    print("HTML, inline JS, offline links, 16 protocols + CAM, 1024 words, D/E probes, 100 mutants, 8 formal logs PASS")
 
 def browser(path):
     from playwright.sync_api import sync_playwright
@@ -97,7 +115,9 @@ def browser(path):
         page.wait_for_function("document.querySelector('#stage').textContent==='Complete'")
         assert len(page.locator('#graph circle').all())==8
         page.click('#proofTab')
-        for j in range(16):page.locator('#matrix tbody tr').nth(j).click()
+        for j in range(17):page.locator('#matrix tbody tr').nth(j).click()
+        page.select_option('#camCase','0')
+        page.select_option('#camCase','2')
         for i in range(1,5):
             page.locator('#sections button').nth(i).click()
             if i in [1,2]:page.select_option('#peer','E')

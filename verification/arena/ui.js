@@ -59,7 +59,18 @@ async function run(instant=false){
    $("model").innerHTML=graph(r.h);
    await add("Minimal machine · "+r.h.length+" reachable states","Equivalent and unreachable states collapse.");
    eye(r);await add("Cliff scan · 256 offsets","Ideal step "+fmt(r.step)+" ps");
-   if(r.code!==null)await add("Centered emulation · "+(r.y===r.observed?"16/16 match":"mismatch"),"Input 0111111110011011 · output "+r.y);
+   if(r.code!==null){
+     const first=r.traces.find(t=>t.observed.endsWith("1"));
+     await add("Centered emulation · "+(r.y===r.observed?r.y.length+"/"+r.y.length+" bits match":"mismatch"),
+       r.reachable+"/"+rows.length+" states reachable · "+r.traces.length+" edges · "+(first?
+         "Input "+first.word+" → "+first.y:"Every reachable output is zero"));
+     if(r.hidden.length){
+       const x=r.hidden[0];
+       await add("Unreachable output · direct fixture check","S"+x.s+" + "+x.bit+" → S"+x.next+" / "+x.out+". No input from S0 can test this edge. It is excluded from the learned match count.");
+     }
+     $("model").insertAdjacentHTML("afterbegin","<details><summary>Verification sequences · reset before each</summary>"+
+       table(["Edge","Input","Device","Learned"],r.traces.map(t=>["S"+t.s+" / "+t.bit,t.word,t.observed,t.y]))+"</details>");
+   }
    $("stage").textContent=r.code===null?"No eye":"Complete";
  }catch(e){$("error").textContent=e.message;$("stage").textContent="Check input"}
  finally{controls.forEach(e=>e.disabled=false)}
@@ -79,11 +90,17 @@ function wave(id,cap,lines,first=0,amount=64,mark=-1){
 }
 function protocols(){
  const list=D.protocols;
- $("body").innerHTML='<h2>Wire captures</h2><p>Select a row to inspect its first capture. The nominal clock is 60 MHz. Host-framed rates exclude host overhead. Burst programs include the serialized frame and line coding. Some lanes emulate peers.</p><div id="wireName" class="k"></div><canvas id="wire" width="920"></canvas><label>First segment<input id="segment" type="range" min="0"></label>'+table(["Program","Execution","Lanes","SRAM 0","CAM","bit/s","Decoder"],list.map(p=>[p.name,p.mode,p.lanes,p.rows,p.cam,fmt(p.rate),p.verdict]),"matrix");
+ $("body").innerHTML='<h2>Wire captures</h2><p>Select a row to inspect its first capture. The nominal clock is 60 MHz. Host-framed rates exclude host overhead. Burst programs include the serialized frame and line coding. Some lanes emulate peers.</p><div id="compare" hidden><p>D0 is the input and D1 the response. After two synchronizer stages the CAM responds on the next edge. SRAM takes two more clocks.</p><label>Turnaround comparison<select id="camCase"></select></label></div><div id="wireName" class="k"></div><canvas id="wire" width="920"></canvas><label>First segment<input id="segment" type="range" min="0"></label>'+table(["Program","Execution","Lanes","SRAM 0","CAM","bit/s","Decoder"],list.map(p=>[p.name,p.mode,p.lanes,p.rows,p.cam,fmt(p.rate),p.verdict]),"matrix");
  const rows=[...$("matrix").tBodies[0].rows];
  function select(i){
    rows.forEach((r,j)=>r.classList.toggle("active",i===j));
-   const p=list[i],s=$("segment");s.max=Math.max(0,p.capture.length-64);s.value=0;
+   let p=list[i];const s=$("segment"),cam=$("camCase");$("compare").hidden=!p.cases;
+   if(p.cases){
+     cam.innerHTML=options(p.cases.map(c=>(c.enabled?"4 CAM slots":"SRAM alone")+" · "+(60/c.spacing)+" M edges/s · "+c.misses+" / "+c.count+" misses"));
+     cam.value="1";
+     cam.onchange=()=>{p={...p,capture:p.cases[cam.value].capture};s.oninput()};
+   }
+   s.max=Math.max(0,p.capture.length-64);s.value=0;
    s.oninput=()=>{$("wireName").textContent=p.name+" · segment "+(+s.value+1)+" / "+p.capture.length;wave("wire",p.capture,p.lanes,+s.value)};s.oninput();
  }
  rows.forEach((r,i)=>{r.tabIndex=0;r.onclick=()=>select(i);r.onkeydown=e=>{if(e.key==="Enter")select(i)}});select(0);
@@ -133,7 +150,7 @@ function proofs(){
  $("body").querySelector("details").open=true;
 }
 $("origin").textContent="Revision "+D.rev+" · "+D.status+" · Functional, zero-delay routed simulation with modeled SRAM. No fabricated silicon was measured.";
-$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",D.slack+" ns"]]);
+$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",D.slack+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
 const pages=[protocols,curves,recorder,mutations,proofs];
 [...$("sections").children].forEach((b,i)=>b.onclick=()=>{
  for(const btn of $("sections").children)btn.setAttribute("aria-pressed",String(btn===b));pages[i]();
