@@ -484,35 +484,40 @@ module tt_lane (
         end
     endfunction
 
-    wire table_fault = fails(table_data[25:23], checking, pin_v, pin_z, observe, tx_bit, crc[15]);
-    wire [3:0] slot_fault;
-    wire [1:0] choice_fault;
-    genvar j;
-    generate for (j=0;j<4;j=j+1) begin : commands
-        assign slot_fault[j] = fails(cam_word[j][25:23], checking, pin_v, pin_z, observe, tx_bit, crc[15]);
-    end endgenerate
-    genvar level;
-    generate for (level=0;level<2;level=level+1) begin : lookahead
-        wire sample_value = queued ? edge_head : (level != 0);
-        wire edge_event = queued || (mask[1] && last_in != (level != 0));
-        wire time_event = mask[0] && deadline;
-        wire [2:0] code = edge_event ? (sample_value ? E_PIN_RISE : E_PIN_FALL) :
-                          time_event ? (bit_cnt == 0 ? E_TIMER_LAST_BIT : E_TIMER_EXPIRED) :
-                          !mask[2] ? E_NONE : tx_ready ? E_FIFO_TX_READY :
-                          glitch ? E_GLITCH_OR_SKEW : ext_sync ? E_EXT_SYNC : E_NONE;
-        wire [8:0] candidate = {state,sample_value,code};
-        wire [3:0] match;
-        for (j=0;j<4;j=j+1) begin : slots
-            assign match[j] = cam_valid[j] && cam_key[j] == candidate;
+    // The synchronous monitor can arrive after the action is known.
+    // Precompute both outcomes, then select at the comparison boundary.
+    wire [1:0] fault_by_observation;
+    genvar obs, level, j;
+    generate for (obs=0;obs<2;obs=obs+1) begin : observations
+        wire table_fault = fails(table_data[25:23], checking, pin_v, pin_z, (obs != 0), tx_bit, crc[15]);
+        wire [3:0] slot_fault;
+        wire [1:0] choice_fault;
+        for (j=0;j<4;j=j+1) begin : commands
+            assign slot_fault[j] = fails(cam_word[j][25:23], checking, pin_v, pin_z, (obs != 0), tx_bit, crc[15]);
         end
-        wire prediction = spec[1] && tag == candidate && timer_is_zero && !edge_event;
-        assign choice_fault[level] = code != E_NONE &&
-            (match[0] ? slot_fault[0] : match[1] ? slot_fault[1] :
-             match[2] ? slot_fault[2] : match[3] ? slot_fault[3] :
-             prediction && table_fault);
+        for (level=0;level<2;level=level+1) begin : lookahead
+            wire sample_value = queued ? edge_head : (level != 0);
+            wire edge_event = queued || (mask[1] && last_in != (level != 0));
+            wire time_event = mask[0] && deadline;
+            wire [2:0] code = edge_event ? (sample_value ? E_PIN_RISE : E_PIN_FALL) :
+                              time_event ? (bit_cnt == 0 ? E_TIMER_LAST_BIT : E_TIMER_EXPIRED) :
+                              !mask[2] ? E_NONE : tx_ready ? E_FIFO_TX_READY :
+                              glitch ? E_GLITCH_OR_SKEW : ext_sync ? E_EXT_SYNC : E_NONE;
+            wire [8:0] candidate = {state,sample_value,code};
+            wire [3:0] match;
+            for (j=0;j<4;j=j+1) begin : slots
+                assign match[j] = cam_valid[j] && cam_key[j] == candidate;
+            end
+            wire prediction = spec[1] && tag == candidate && timer_is_zero && !edge_event;
+            assign choice_fault[level] = code != E_NONE &&
+                (match[0] ? slot_fault[0] : match[1] ? slot_fault[1] :
+                 match[2] ? slot_fault[2] : match[3] ? slot_fault[3] :
+                 prediction && table_fault);
+        end
+        assign fault_by_observation[obs] = run && cfg_oracle_mode && !divergence_flag &&
+            ((pending[1] && table_fault) || (pending == 0 && choice_fault[pin_in]));
     end endgenerate
-    assign retire_fault = run && cfg_oracle_mode && !divergence_flag &&
-        ((pending[1] && table_fault) || (pending == 0 && choice_fault[pin_in]));
+    assign retire_fault = fault_by_observation[observe];
     wire [2:0] checked_event = bypass ? evt : pending[1] ? event_q : E_NONE;
     always @(posedge clk) begin
         if (!run || !rst_n) begin

@@ -137,10 +137,12 @@ class RuntimeLane(Lane):
             self.timer = max(0, self.timer - (1 if self.fast else 2))
         if ((word >> 23) & 7) != PIN_HOLD:
             self.checking = self.pin_level is not None
-        mismatch = (self.cfg_oracle_mode and self.checking and self.witness is None
-                    and self.pin_level != observe)
+        armed = self.cfg_oracle_mode and self.checking and self.witness is None
+        mismatch = armed and self.pin_level != observe
         # The parallel RTL selector is equivalent to this same-edge predicate.
-        self.retire_fault = bool(event and mismatch)
+        fault_by_observation = tuple(bool(event and armed and self.pin_level != bit)
+                                     for bit in (0, 1))
+        self.retire_fault = fault_by_observation[int(observe)] if observe in (0, 1) else bool(event and mismatch)
         if mismatch and (not self.compare_retire_only or self.retire_fault):
             self.witness = ((cycle & 65535) << 16 | state << 11 | event << 8
                             | self.pin_level << 7 | int(observe) << 6)
