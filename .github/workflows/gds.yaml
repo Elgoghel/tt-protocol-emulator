@@ -37,43 +37,8 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
-  # Keep the reviewed layout live during experiments. Use the exact
-  # published OAS/GDS from the passing Slice 6D run, plus its Signal Lab.
-  baseline_pages:
-    if: github.ref == 'refs/heads/slice7-subcycle'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: b80f3df5c4acebfe67d8106aa3a30b54bebae798
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: github-pages-1
-          run-id: 50219044142
-          github-token: ${{ github.token }}
-          path: green
-      - name: Verify baseline viewer and add the offline lab
-        run: |
-          mkdir site
-          tar -xf green/artifact.tar -C site ./index.html ./tinytapeout.oas ./tinytapeout.gds ./gds_render.png
-          echo '42d4ab8af04772aea2cfb1774f72dd6de9c87c468183148a53482d446db360f7  site/tinytapeout.gds' | sha256sum -c -
-          echo 'e9abe63f46320792ad43a21cbd486668a0e3c888fc4a8a97a12aae7682c0317c  site/tinytapeout.oas' | sha256sum -c -
-          cp -r docs/arena site/arena
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: publish
-        uses: actions/deploy-pages@v5
-
+  # Slice 7 is experimental. Pages is protected for cmos5l.
+  # The baseline-only lab deployment remains in the first Slice 7 run.
   viewer:
     if: github.ref != 'refs/heads/slice7-subcycle'
     needs: gds

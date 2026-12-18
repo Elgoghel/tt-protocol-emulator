@@ -7,7 +7,7 @@ The project clock is 16.666 ns. All core paths, including SRAM, reply, output en
 - src/sc_pnr.sdc line 1 sources the unmodified LibreLane fallback clock, uncertainty, IO and load constraints at placement and routing.
 - Line 2 sets a false path through nets named *sc_ref_line* only. These are the wavefront taps feeding the thermometer sampler. Their arrival relative to the rising edge is the measurement. Setup and hold there cannot be guaranteed. This exception includes the asynchronous pad return through that line. It excludes all TX taps, sampler Q to count, CSR controls, and core paths.
 - src/signoff.sdc keeps the baseline maximum fanout of eight at final analysis. Resizer targets six. The file sources the same fallback SDC then applies exactly the same replica exception. No additional clock, multicycle, input, output or core exception is introduced.
-- RSZ_DONT_TOUCH_RX targets numbered TX and replica buffers. Structural cells also carry keep and dont_touch. Check final cell names, types and connectivity independently because annotations alone cannot guarantee preservation.
+- RSZ_DONT_TOUCH_RX targets numbered TX and replica buffers, the replica interstage nets and the entry net. A separate unprotected buf_8 drives the replica. OpenROAD may repair its input feed. Its propagation delay consumes part of the measurement aperture and is excluded from the count of physical stages. The zero-delay functional view treats this common feed as a wire. Structural cells also carry keep and dont_touch. Check final cell names, types and connectivity independently because annotations alone cannot guarantee preservation.
 
 ## Operation
 

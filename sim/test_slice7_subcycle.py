@@ -42,15 +42,23 @@ def vectors(path,ps=100,timed=False):
         send(packet(0))
 
 
-def replay(d,ps=100,timed=False):
+def replay(d,ps=100,timed=False,cliff=False):
     d.mkdir(parents=True,exist_ok=True)
     vectors(d/'chain.hex',ps,timed)
     src=['-gspecify','-DPOST','dut.v'] if timed else [f'-DSC_PS={ps}',*[ROOT/x for x in RTL]]
+    if cliff:
+        src=['-DCLIFF',*src,ROOT/'test/hidden_window.v']
     subprocess.run(['iverilog','-g2012','-DFUNCTIONAL','-DSIM','-s','tb_chain',
         '-o','chain.vvp',*src,*sorted((ROOT/'test/sram_model').glob('*.v')),ROOT/'test/tb_chain.v'],cwd=d,check=True)
     sim=subprocess.run(['vvp','-N','chain.vvp'],cwd=d,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (d/'chain.log').write_text(sim.stdout)
     assert sim.returncode==0 and 'PASS' in sim.stdout and 'WARNING' not in sim.stdout,sim.stdout[-800:]
+    if cliff:
+        windows=[list(map(int,l.split()[1:])) for l in sim.stdout.splitlines() if l.startswith('window ')]
+        assert sorted((i,j) for i,j,*_ in windows)==[(i,j) for i in range(32) for j in (0,1)]
+        recovered={(late-edge,edge-early-1) for _,_,edge,late,early in windows}
+        print('Receiver setup/hold recovered ps',recovered,'edges',len(windows))
+        assert recovered=={(137,83)}
     return sim.stdout
 
 

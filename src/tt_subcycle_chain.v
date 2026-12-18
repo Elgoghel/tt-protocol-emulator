@@ -121,7 +121,10 @@ module tt_subcycle_chain(
     (* keep, dont_touch *) sg13cmos5l_buf_1 sc_tx_29 (.A(sc_tx_line[28]),.X(sc_tx_line[29]));
     (* keep, dont_touch *) sg13cmos5l_buf_1 sc_tx_30 (.A(sc_tx_line[29]),.X(sc_tx_line[30]));
     (* keep, dont_touch *) sg13cmos5l_buf_1 sc_tx_31 (.A(sc_tx_line[30]),.X(sc_tx_line[31]));
-    (* keep, dont_touch *) sg13cmos5l_buf_1 sc_ref_0 (.A(cal_source),.X(sc_ref_line[0]));
+    // Isolate the long, repairable feed from the protected measured line.
+    wire sc_entry;
+    (* keep *) sg13cmos5l_buf_8 sc_feed (.A(cal_source),.X(sc_entry));
+    (* keep, dont_touch *) sg13cmos5l_buf_1 sc_ref_0 (.A(sc_entry),.X(sc_ref_line[0]));
     (* keep, dont_touch *) sg13cmos5l_buf_1 sc_ref_1 (.A(sc_ref_line[0]),.X(sc_ref_line[1]));
     (* keep, dont_touch *) sg13cmos5l_buf_1 sc_ref_2 (.A(sc_ref_line[1]),.X(sc_ref_line[2]));
     (* keep, dont_touch *) sg13cmos5l_buf_1 sc_ref_3 (.A(sc_ref_line[2]),.X(sc_ref_line[3]));

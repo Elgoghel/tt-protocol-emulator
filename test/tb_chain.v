@@ -9,6 +9,9 @@ module tb_chain;
     integer f,n=0,tag=-1,r=0,h=0;
     reg [7:0] mask,want;
     time origin;
+`ifdef CLIFF
+    window_scan scan(clk,pins[0],tag);
+`endif
     always @(posedge clk) origin=$time;
     always @(posedge pins[0]) if(tag>=0 && tag<34 && oe[0]) begin
         $display("rise %0d %0d",tag,$time-origin);

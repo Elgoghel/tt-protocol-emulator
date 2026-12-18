@@ -35,6 +35,8 @@ if __name__ == '__main__':
     subprocess.run(['yosys','-ql','build/synth.log','-p',script], check=True)
     check('build/core.json')
     cells=json.loads(Path('build/core.json').read_text())['modules'][TOP]['cells']
+    assert cells['subcycle.sc_feed']['type']=='sg13cmos5l_buf_8'
+    assert cells['subcycle.sc_feed']['connections']['X']==cells['subcycle.sc_ref_0']['connections']['A']
     for family,size,kind in [('tx',32,'buf'),('ref',112,'buf'),('mux',31,'mux2')]:
         group={k:v for k,v in cells.items() if f'sc_{family}_' in k}
         assert len(group)==size,(family,len(group))
