@@ -17,13 +17,18 @@ class Burst:
     steps:int=0
     halted:bool=False
 
+    def __post_init__(self):
+        self.head=self.prefix[self.used] if self.used<len(self.prefix) else None
+
     def step(self,divergence=False):
         self.halted |= divergence
         if self.halted:
             return None
-        if self.used<len(self.prefix):
+        if self.head is not None:
+            bit=self.head
             self.used+=1
-            return self.prefix[self.used-1]
+            self.head=self.prefix[self.used] if self.used<len(self.prefix) else None
+            return bit
         if self.steps==self.budget:
             return None
         x=self.seed&1

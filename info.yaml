@@ -18,6 +18,7 @@ project:
     - "rtl/tt_um_transducer_top.v"
     - "tt_lane.v"
     - "tt_codec.v"
+    - "tt_live.v"
     - "tt_subcycle_chain.v"
     - "tt_period_estimator.v"
     - "sram_bb.v"

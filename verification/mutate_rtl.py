@@ -13,7 +13,7 @@ from sim.test_period_estimator import vectors as periods
 from sim.test_4lane_concurrent import vectors as four
 from sim.test_timed_spacing import spacing_vectors
 
-FILES=dict(zip(('top','lane','period','codec','chain'),RTL))
+FILES=dict(zip(('top','lane','period','codec','chain','live'),RTL))
 # Labels, unique source tokens, replacement tokens.
 CATALOG={
 'chain':[
@@ -118,8 +118,8 @@ CATALOG['lane'] += [
  ('bad base command',"{w_dtc_tap,3'b0}","{w_dtc_tap,3'b1}"),
 ]
 CATALOG['top'] += [
- ('prefix reverse bit','prefix[used[5:0]]','prefix[~used[5:0]]'),
- ('wrong prefix count','used<prefix_len','used<=prefix_len'),
+ ('prefix reverse bit','prefix[next_used[5:0]]','prefix[~next_used[5:0]]'),
+ ('wrong prefix count','next_used<prefix_len','next_used<=prefix_len'),
  ('wide disabled','wide<=ui_in[7]','wide<=0'),
  ('Galois feedback',"32'h80200003","32'h80200002"),
  ('wide wrong bit',' : random32[0]', ' : random32[1]'),
@@ -139,6 +139,34 @@ CATALOG['top'] += [
  ('bad coverage bank','reply<=coverage[bank]','reply<=~coverage[bank]'),
 ]
 
+
+CATALOG['live']=[
+ ('wrong CAN polynomial',"16'h4599","16'h4598"),
+ ('wrong token polynomial',"16'h0014","16'h0015"),
+ ('wrong USB16 polynomial',"16'ha001","16'ha000"),
+ ('skip FIFO writes','fifo[wr]<=data','fifo[wr]<=~data'),
+ ('stuck write pointer','wr<=!wr','wr<=wr'),
+ ('stuck read pointer','rd<=!rd','rd<=rd'),
+ ('one slot only','space = count!=2','space = count==0'),
+ ('off-by-one pop','take && pos==7','take && pos==6'),
+ ('flip TX order','fifo[rd][pos]','fifo[rd][7-pos]'),
+ ('truncate field','left<=length','left<=length-1'),
+ ('wrong CAN limit',"streak == (usb ? 3'd6 : 3'd5","streak == (usb ? 3'd6 : 3'd4"),
+ ('wrong USB limit',"streak == (usb ? 3'd6 : 3'd5","streak == (usb ? 3'd5 : 3'd5"),
+ ('drop NRZI','symbol ? line : !line','symbol ? !line : line'),
+ ('corrupt CRC input','mix = raw ^','mix = !raw ^'),
+ ('wrong USB init',"16'd31","16'd30"),
+ ('wrong CAN count',': 15;',': 14;'),
+ ('wire inversion',': symbol;\n                last',': !symbol;\n                last'),
+ ('no divider','phase<=divider','phase<=0'),
+ ('no phase decrement',"phase<=phase-1'b1","phase<=phase"),
+ ('no destuff','if (!skip) recovered','if (1) recovered'),
+ ('decode inversion','line==prior_line','line!=prior_line'),
+ ('bad recovery','{decoded,recovered[7:1]}','{!decoded,recovered[7:1]}'),
+ ('sticky idle','done<=1','done<=0'),
+ ('missing underflow','|| empty_read ||','|| 0 ||'),
+ ('missing overflow','(push && !space)','(push && space)'),
+]
 
 def execute(cmd,wd):
     p=subprocess.run(cmd,cwd=wd,capture_output=True,text=True,timeout=150)
@@ -163,10 +191,10 @@ def experiment(job,base):
         rc,proof=execute(['sby','-f','-d','check',f'{task}_formal.sby','quick'],d/'formal')
         fail=rc==2 and 'Assert failed' in proof and 'DONE (FAIL' in proof
         assert fail or (rc==0 and 'DONE (PASS' in proof),proof[-1400:]
-        benches={'chain':['chain'],'period':['period'],'lane':['fast','four','up'],'top':['four','spacing','fast','up'],'codec':['up']}[unit]
+        benches={'chain':['chain'],'period':['period'],'lane':['fast','four','up'],'top':['four','spacing','fast','up'],'codec':['up'],'live':['live']}[unit]
         killed=[]
         for b in benches:
-            tb={'four':'pins','spacing':'pins','up':'pins'}.get(b,b)
+            tb={'four':'pins','spacing':'pins','up':'pins','live':'pins'}.get(b,b)
             fname={'chain':'chain.hex','period':'period.txt','fast':'fast.hex','pins':'pins.hex'}[tb]
             shutil.copy(base/b,d/fname)
             if not (d/(tb+'.vvp')).exists():
@@ -186,12 +214,15 @@ def experiment(job,base):
 
 def main():
     jobs=[(unit,*row) for unit,items in CATALOG.items() for row in items]
-    assert len(jobs)>=100
+    assert len(jobs)>=125
+    assert len({(u,a,b) for u,_,a,b in jobs})==len(jobs)
     with tempfile.TemporaryDirectory() as path:
         base=Path(path)
         with contextlib.redirect_stdout(io.StringIO()):
             from sim.test_slice6_upgrades import vectors as upgrades
             from sim.test_slice7_subcycle import vectors as chain
+            from sim.test_live import vectors as live
+            live(base/'live',48)
             chain(base/'chain')
             upgrades(base/'up',short=True)
             fast(base/'fast',3500)
@@ -209,8 +240,8 @@ def main():
     result=f'Killed {n}/{len(rows)} ({100*n/len(rows):.2f}%).'
     print(result)
     lines=['# Mutation results','',result,'',
-        'Five unmodified controls passed both checks. Each source copy gets one change before the formal block. '
-        'Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 10 for top and chain) and at least one Icarus replay. '
+        'Six unmodified controls passed both checks. Each source copy gets one change before the formal block. '
+        'Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 6 for live, 10 for top and chain) and at least one Icarus replay. '
         'FAIL denotes an assertion counterexample. A bench name denotes a mismatched row. '
         'Compiler and tool failures abort the run. A bounded PASS does not establish correctness. '
         'The score applies to this fixed catalog only.','',

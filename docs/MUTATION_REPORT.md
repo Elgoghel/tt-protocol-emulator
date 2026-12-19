@@ -1,8 +1,8 @@
 # Mutation results
 
-Killed 106/106 (100.00%).
+Killed 131/131 (100.00%).
 
-Five unmodified controls passed both checks. Each source copy gets one change before the formal block. Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 10 for top and chain) and at least one Icarus replay. FAIL denotes an assertion counterexample. A bench name denotes a mismatched row. Compiler and tool failures abort the run. A bounded PASS does not establish correctness. The score applies to this fixed catalog only.
+Six unmodified controls passed both checks. Each source copy gets one change before the formal block. Every mutant runs Bitwuzla bounded checking (5 clocks for lane/period/codec, 6 for live, 10 for top and chain) and at least one Icarus replay. FAIL denotes an assertion counterexample. A bench name denotes a mismatched row. Compiler and tool failures abort the run. A bounded PASS does not establish correctness. The score applies to this fixed catalog only.
 
 | ID | Module | Injected fault | BMC | Failing benches | Result |
 |---:|---|---|---|---|---|
@@ -53,7 +53,7 @@ Five unmodified controls passed both checks. Each source copy gets one change be
 | 45 | top | wrong TX lane | PASS | four | killed |
 | 46 | top | bad upper mux | PASS | four | killed |
 | 47 | top | pace too slow | PASS | spacing | killed |
-| 48 | top | prefix reverse bit | FAIL | up | killed |
+| 48 | top | prefix reverse bit | PASS | up | killed |
 | 49 | top | wrong prefix count | PASS | up | killed |
 | 50 | top | wide disabled | PASS | up | killed |
 | 51 | top | Galois feedback | PASS | up | killed |
@@ -112,3 +112,28 @@ Five unmodified controls passed both checks. Each source copy gets one change be
 | 104 | codec | initial line low | PASS | up | killed |
 | 105 | codec | insert sets error | PASS | up | killed |
 | 106 | codec | wrong USB reset | PASS | up | killed |
+| 107 | live | wrong CAN polynomial | PASS | live | killed |
+| 108 | live | wrong token polynomial | PASS | live | killed |
+| 109 | live | wrong USB16 polynomial | PASS | live | killed |
+| 110 | live | skip FIFO writes | PASS | live | killed |
+| 111 | live | stuck write pointer | PASS | live | killed |
+| 112 | live | stuck read pointer | PASS | live | killed |
+| 113 | live | one slot only | PASS | live | killed |
+| 114 | live | off-by-one pop | PASS | live | killed |
+| 115 | live | flip TX order | PASS | live | killed |
+| 116 | live | truncate field | PASS | live | killed |
+| 117 | live | wrong CAN limit | PASS | live | killed |
+| 118 | live | wrong USB limit | PASS | live | killed |
+| 119 | live | drop NRZI | FAIL | live | killed |
+| 120 | live | corrupt CRC input | PASS | live | killed |
+| 121 | live | wrong USB init | PASS | live | killed |
+| 122 | live | wrong CAN count | PASS | live | killed |
+| 123 | live | wire inversion | FAIL | live | killed |
+| 124 | live | no divider | PASS | live | killed |
+| 125 | live | no phase decrement | PASS | live | killed |
+| 126 | live | no destuff | PASS | live | killed |
+| 127 | live | decode inversion | PASS | live | killed |
+| 128 | live | bad recovery | FAIL | live | killed |
+| 129 | live | sticky idle | PASS | live | killed |
+| 130 | live | missing underflow | PASS | live | killed |
+| 131 | live | missing overflow | PASS | live | killed |

@@ -46,6 +46,7 @@ module tt_um_transducer_top (
     reg [7:0] reply,cmd_reply,prefix_reply,csr_low,csr_high,csr_diag;
     reg [7:0] reply_index;
     reg csr_selected;
+    wire [7:0] live_status,live_rx;
     reg [7:0] reply_bus;
     always @* begin
         reply_bus=cmd_reply;
@@ -54,6 +55,8 @@ module tt_um_transducer_top (
             20,21,22,23,24,25,26,27: reply_bus=reply;
             28,29,30,31: reply_bus=csr_high;
             41,42,43,44,45,46: reply_bus=csr_diag;
+            49: reply_bus=live_status;
+            51: reply_bus=live_rx;
             default: reply_bus=prefix_reply;
         endcase
     end
@@ -98,8 +101,11 @@ module tt_um_transducer_top (
     reg [6:0] prefix_len, used;
     reg [31:0] seed32, random32;
     reg wide;
-    wire in_prefix=wide && used<prefix_len;
-    wire symbol=wide ? (in_prefix ? prefix[used[5:0]] : random32[0]) : lfsr[0];
+    // Fetch the next prefix bit during the preceding symbol. GO samples
+    // the stopped configuration. A paced stall or halt holds both registers.
+    reg in_prefix, prefix_head;
+    wire [6:0] next_used=used+1'b1;
+    wire symbol=wide ? (in_prefix ? prefix_head : random32[0]) : lfsr[0];
     reg [3:0] trace_mode;
     // CSR 41 selects the SRAM0 vector transmitter while halted.
     // The registered SRAM path is two cycles. Hold the prefetched word
@@ -164,6 +170,21 @@ module tt_um_transducer_top (
     wire [15:0] sums [0:3];
     wire [7:0] extra [0:3];
     wire [1:0] bank=select_lane[1:0];
+    // Dedicated two-byte streaming FIFO. CSR 50 writes can overlap serialization.
+    reg [7:0] live_cfg, live_period;
+    wire live_on = |live_cfg[6:0] && !trace_mode[0] && !playing;
+    wire live_bit;
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            live_cfg<=0;
+            live_period<=0;
+        end else if (!run && csr_write && bank==0) begin
+            if (index==47) live_cfg<=ui_in;
+            if (index==48) live_period<=ui_in;
+        end
+    end
+    tt_live stream_tx(clk,rst_n,run && live_on,csr_write && bank==0 && index==50,
+        ui_in,live_cfg[6:0],live_period,live_cfg[7],live_cfg[6:0]!=11,live_bit,live_rx,live_status);
     wire sc_pad,sc_oe,cfg_subcycle_en,cfg_deskew_en,sc_busy,sc_valid,sc_error;
     wire [8:0] cal_taps_per_clk;
     wire [7:0] deskew_offset_taps;
@@ -236,13 +257,19 @@ module tt_um_transducer_top (
         if (!rst_n || !run) begin
             lfsr <= eq_load ? payload[15:0] : cfg_lfsr_seed;
             used<=0; random32<=seed32;
+            in_prefix<=wide && prefix_len!=0;
+            prefix_head<=prefix[0];
             steps <= 0;
             cooldown <= 0;
             sent <= 0;
         end else begin
             sent <= launch;
             if (launch) begin
-                if(in_prefix) used<=used+1'b1;
+                if(in_prefix) begin
+                    used<=next_used;
+                    prefix_head<=prefix[next_used[5:0]];
+                    in_prefix<=next_used<prefix_len;
+                end
                 else begin
                     steps <= steps + 1'b1;
                     random32<=(random32>>1) ^ (random32[0] ? 32'h80200003 : 32'd0);
@@ -480,8 +507,8 @@ module tt_um_transducer_top (
             end
         end
         if (i == 0) begin : peer_sources
-            assign peer_core = core_pin;
-            assign peer_tx = tx_sample;
+            assign peer_core = live_on ? live_bit : core_pin;
+            assign peer_tx = live_on ? live_bit : tx_sample;
             assign peer_mode = mode[7];
         end
         assign codec_on[i]=mode[7] && !trace_mode[i];
@@ -490,8 +517,8 @@ module tt_um_transducer_top (
             ui_in[i],sampled,mode,poly,init_crc,serial,codec_ready[i],
             decoded_bit,valid_bit,codec_bad[i],sums[i]);
         assign drive[i]=playing ? run && !trace_mode[i] && c[16] && !c[17] && enables[i] :
-                        codec_on[i] ? run && c[16] && !c[17] : core_drive;
-        assign pin[i]=playing ? levels[i] : codec_on[i] ? tx_sample : core_pin;
+                        (codec_on[i] || (i==0 && live_on)) ? run && c[16] && !c[17] : core_drive;
+        assign pin[i]=(i==0 && live_on) ? live_bit : playing ? levels[i] : codec_on[i] ? tx_sample : core_pin;
         tt_lane #(.PRESERVE_FAULT(i == 1)) core (
             .clk(clk), .rst_n(rst_n), .run(lane_run),
             .trace_state(states[2*i +: 2]),.fine_command(fine[i]),.cov_bitmap(coverage[i]),
@@ -581,6 +608,7 @@ module tt_um_transducer_top (
                 assert(used==$past(used)+1'b1 && steps==$past(steps));
                 assert(random32==$past(random32));
             end
+            if (run) assert(in_prefix==(wide && used<prefix_len));
             if (run && in_prefix) assert(symbol==prefix[used[5:0]]);
             cover(run && |trace_mode && frozen && triggered && wen==0);
             cover(run && used!=0 && steps!=0);
