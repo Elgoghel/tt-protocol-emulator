@@ -39,3 +39,18 @@ jobs:
         with:
           name: upstream-decodes
           path: build/sigrok/
+  constraints:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: python verification/freeze_guard.py
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys opensta
+          bash scripts/recovered_sdc.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: constraint-checks
+          path: build/sdc/*.rpt
