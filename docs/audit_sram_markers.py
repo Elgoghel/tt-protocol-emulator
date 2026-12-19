@@ -18,6 +18,7 @@ GATE1C = "cb37313bad70aef7e35d0f79a4acb5c826119dc514c221f62107ecbdac3a9300"
 SLICE6B = "9d7193cbed501210201adbabf8693448aa39bdfc28713d88459a23410331f00a"
 SLICE6C = "34447ca68df5bd7e284002dd81f01dbf01ee07568c1c3ab316073d42fbc9af9a"
 SLICE7 = "88cfa229ee80c7946760ca6d02be546802c96bb70ce798d9f3504f66c6676202"
+RUN7B10 = "cca6354a07107b8249231ff4df4a57aef535a4feab79ecf9f18115770d9f98a6"
 RUN7B6 = "bbf2a7db23ac8515cc3e8910ccc34a3709e1e5277b892e26cd20488d6f9c35f1"
 RUN7B5 = "2edc8ce195a12547cd0008a653ca2eeb6c78d01fb9ab192836d881adcf91c9da"
 RUN7B3 = "cb739b11e55c26b55190e04e365f61d0f5d7e527f25ed777e72239798125f2ae"
@@ -55,6 +56,8 @@ def audit(archive):
         layout.read(str(path))
     if layout.dbu != .001 or layout.top_cell().name != TOP:
         raise ValueError("Unexpected top or database unit")
+    if digest == RUN7B10 and Counter(r for r, _ in rows) != {"M2.e": 1, "M2.f": 2, "M3.f": 17}:
+        raise ValueError("Mismatched Slice 7B build 10 reports")
     if digest == BASELINE and Counter(r for r, _ in rows) != {"M2.d": 10, "M2.f": 2, "M3.f": 9}:
         raise ValueError("Mismatched reference reports")
     if digest == GATE1C and Counter(r for r, _ in rows) != {
@@ -104,6 +107,7 @@ def audit(archive):
                     (1262000,216100,1262020,217280): 1,
                 }
                 if not (digest == RUN7B3 and box in run3_shapes) and (digest,box) not in {
+                    (RUN7B10,(1262000,216100,1262020,217280)),
                     (RUN7B6,(48080,25455,48100,217280)),
                     (RUN7B5,(48080,491920,48100,493820)),
                     (RUN7B1,(48080,491920,48100,509360)),
@@ -119,7 +123,11 @@ def audit(archive):
                 pairs = local.space_check(240)
                 print(rule, box, "polygons", local.count(), "pairs below 240 nm", pairs.count())
                 print('Local M2 boxes', sorted(str(poly.bbox()) for poly in local.each()))
-                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3, SLICE7: 3, RUN7B1: 3, RUN7B5: 3, RUN7B6: 2}
+                expected_shapes = {GATE1C: 2, SLICE6B: 4, SLICE6C: 3, SLICE7: 3, RUN7B1: 3, RUN7B5: 3, RUN7B6: 2, RUN7B10: 2}
+                if digest == RUN7B10 and ((probe-region).area() or
+                        sorted(str(poly.bbox()) for poly in local.each()) != [
+                            "(1261000,217415;1261065,218280)", "(1261340,215100;1262020,218280)"]):
+                    raise ValueError("Unexpected M2.e geometry in Slice 7B build 10")
                 expected = run3_shapes[box] if digest == RUN7B3 else expected_shapes[digest]
                 if local.count() != expected or not pairs.is_empty():
                     raise ValueError("Review M2.e spacing")

@@ -110,12 +110,3 @@ class CheckExtendedGrid(OpenROADStep):
                                for a in self.alerts or []):
             raise RuntimeError("SRAM grid failed after stripe insertion")
         return views, metrics
-
-
-@Step.factory.register()
-class ResizeTxBuffer(OdbpyStep):
-    id = "Project.ResizeTxBuffer"
-    name = "Resize shared TX fanout before legalization"
-
-    def get_script_path(self):
-        return os.path.join(HERE, "odb_resize_tx.py")
