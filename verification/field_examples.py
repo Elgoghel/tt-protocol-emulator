@@ -31,4 +31,4 @@ if __name__ == "__main__":
     # Open-drain bus levels are high only if both contributors release them.
     bus = [(int(x & 5 == 5) + 2*int(x & 10 == 10), t) for x, t in waves["I2C"]]
     export(root, "i2c_bus", bus, 2)
-    export(root, "onewire_bus", [(int(x == 3), t) for x, t in waves["1-Wire"]], 1)
+    export(root, "onewire_bus", [(int(x & 3 == 3), t) for x, t in waves["1-Wire"]], 1)
