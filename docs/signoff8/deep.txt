@@ -1,0 +1,11 @@
+legacy 65535 phases hits=0 recovered 11010100101100101110010101010100
+D period 11 MQ 132 EQ 4 trials 146 states 10 bitmap 0x3ff witnesses [(1, '001101', 3802944), (8, '100', 1644352), (9, '100011', 3809088)]
+filtered False shots 21760 rejected 0 MAE ps 16.374 max 34.505
+filtered True shots 21760 rejected 21 MAE ps 16.374 max 34.505
+trace verified 512 trigger 652 witness 0x28c2f80
+holdout 2000 symbols 38000 mismatches=0 SRAM 20
+E period 9 MQ 34 EQ 2 trials 59 states 5 bitmap 0x1f witnesses [(2, '001', 1378112)]
+filtered False shots 10880 rejected 0 MAE ps 15.951 max 32.552
+filtered True shots 10880 rejected 4 MAE ps 15.951 max 32.552
+trace verified 512 trigger 534 witness 0x2160740
+holdout 2000 symbols 38000 mismatches=0 SRAM 10

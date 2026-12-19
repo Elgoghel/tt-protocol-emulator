@@ -1,0 +1,6 @@
+SBY 10:22:39 [../build/s8b_live_cover] engine_0: smtbmc bitwuzla
+SBY 10:22:40 [../build/s8b_live_cover] engine_0: ##   0:00:00  Reached cover statement in step 5 at tt_live: tt_live.v:132.13-132.25 (_witness_.check_tt_live_v_132_cover_196)
+SBY 10:22:40 [../build/s8b_live_cover] engine_0: ##   0:00:00  Reached cover statement in step 9 at tt_live: tt_live.v:131.13-131.45 (_witness_.check_tt_live_v_131_cover_194)
+SBY 10:22:40 [../build/s8b_live_cover] engine_0: ##   0:00:00  Reached cover statement in step 9 at tt_live: tt_live.v:130.13-130.35 (_witness_.check_tt_live_v_130_cover_192)
+SBY 10:22:40 [../build/s8b_live_cover] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 10:22:40 [../build/s8b_live_cover] DONE (PASS, rc=0)

@@ -1,0 +1,6 @@
+$ python -m sim.device_xray build/routed.v [.]
+trace verified 512 trigger 770 witness 0x3022740
+flash {'period': 13, 'mq': 110, 'eq': 2, 'trials': 65, 'states': 6, 'entries': 12, 'witnesses': [(3, '00110101011110011', 13832064)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 203, 'trace_witness': 50472768}
+trace verified 512 trigger 534 witness 0x2160740
+eeprom {'period': 9, 'mq': 145, 'eq': 3, 'trials': 97, 'states': 8, 'entries': 16, 'witnesses': [(3, '0011010101', 5508992), (7, '100011001', 4919168)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 150, 'trace_witness': 34998080}
+exit 0 (24.11 s) 00.txt

@@ -1,0 +1,6 @@
+$ sby -f -d ../build/s8c_top_cover top_formal.sby cover [formal]
+SBY  7:49:34 [../build/s8c_top_cover] summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_614_cover_3885 at tt_um_transducer_top.v:614.13-614.46 step 15
+SBY  7:49:34 [../build/s8c_top_cover] summary: and 5 further traces
+SBY  7:49:34 [../build/s8c_top_cover] summary: see ../build/s8c_top_cover/PASS for a complete summary
+SBY  7:49:34 [../build/s8c_top_cover] DONE (PASS, rc=0)
+exit 0 (902.47 s) 00.txt

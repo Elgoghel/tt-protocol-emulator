@@ -1,0 +1,380 @@
+{
+  "UART 8N1": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 80,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "uart_8n1.vcd",
+    "decoder": "PASS"
+  },
+  "SPI 0": {
+    "mode": "Autonomous burst",
+    "lanes": 4,
+    "sram": 72,
+    "cam": 0,
+    "rate": 10000000,
+    "vcd": "spi_0.vcd",
+    "decoder": "PASS"
+  },
+  "SPI 3": {
+    "mode": "Host-framed",
+    "lanes": 4,
+    "sram": 0,
+    "cam": "2/0/0/0",
+    "rate": 30000000,
+    "vcd": "spi_3.vcd",
+    "decoder": "PASS"
+  },
+  "I2C": {
+    "mode": "Autonomous burst",
+    "lanes": 4,
+    "sram": 118,
+    "cam": 0,
+    "rate": 100000,
+    "vcd": "i2c.vcd",
+    "decoder": "PASS"
+  },
+  "1-Wire": {
+    "mode": "Autonomous burst",
+    "lanes": 2,
+    "sram": 212,
+    "cam": 0,
+    "rate": 14285,
+    "vcd": "1_wire.vcd",
+    "decoder": "PASS"
+  },
+  "10BASE-T": {
+    "mode": "Host-framed",
+    "lanes": 1,
+    "sram": 0,
+    "cam": "0",
+    "rate": 10000000,
+    "vcd": "10base_t.vcd",
+    "decoder": "PASS"
+  },
+  "WS2812B": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 97,
+    "cam": 0,
+    "rate": 800000,
+    "vcd": "ws2812b.vcd",
+    "decoder": "PASS"
+  },
+  "PS/2": {
+    "mode": "Host-framed",
+    "lanes": 4,
+    "sram": 0,
+    "cam": "2 each",
+    "rate": 15000,
+    "vcd": "ps_2.vcd",
+    "decoder": "PASS"
+  },
+  "DMX512": {
+    "mode": "Host-framed",
+    "lanes": 1,
+    "sram": 0,
+    "cam": "0",
+    "rate": 250000,
+    "vcd": "dmx512.vcd",
+    "decoder": "PASS"
+  },
+  "MIDI": {
+    "mode": "Host-framed",
+    "lanes": 1,
+    "sram": 0,
+    "cam": "0",
+    "rate": 31250,
+    "vcd": "midi.vcd",
+    "decoder": "PASS"
+  },
+  "I2S": {
+    "mode": "Host-framed",
+    "lanes": 3,
+    "sram": 0,
+    "cam": "0",
+    "rate": 3000000,
+    "vcd": "i2s.vcd",
+    "decoder": "PASS"
+  },
+  "JTAG": {
+    "mode": "Autonomous burst",
+    "lanes": 4,
+    "sram": 86,
+    "cam": 0,
+    "rate": 10000000,
+    "vcd": "jtag.vcd",
+    "decoder": "PASS"
+  },
+  "NEC": {
+    "mode": "Host-framed",
+    "lanes": 1,
+    "sram": 0,
+    "cam": "0",
+    "rate": 888,
+    "vcd": "nec.vcd",
+    "decoder": "PASS"
+  },
+  "UART 8E1": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 44,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "uart_8e1.vcd",
+    "decoder": "PASS"
+  },
+  "UART 8O1": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 44,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "uart_8o1.vcd",
+    "decoder": "PASS"
+  },
+  "UART 9-bit": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 44,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "uart_9_bit.vcd",
+    "decoder": "PASS"
+  },
+  "LIN 2.1": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 72,
+    "cam": 0,
+    "rate": 20000,
+    "vcd": "lin_2_1.vcd",
+    "decoder": "PASS"
+  },
+  "Modbus RTU": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 90,
+    "cam": 0,
+    "rate": 100000,
+    "vcd": "modbus_rtu.vcd",
+    "decoder": "PASS"
+  },
+  "RS-485 DE turnaround": {
+    "mode": "Autonomous burst",
+    "lanes": 2,
+    "sram": 42,
+    "cam": 0,
+    "rate": 100000,
+    "vcd": "rs_485_de_turnaround.vcd",
+    "decoder": "PASS"
+  },
+  "SPI 1": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 19,
+    "cam": 0,
+    "rate": 5000000,
+    "vcd": "spi_1.vcd",
+    "decoder": "PASS"
+  },
+  "SPI 2": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 19,
+    "cam": 0,
+    "rate": 5000000,
+    "vcd": "spi_2.vcd",
+    "decoder": "PASS"
+  },
+  "Dual SPI data": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 32,
+    "cam": 0,
+    "rate": 5000000,
+    "vcd": "dual_spi_data.vcd",
+    "decoder": "PASS"
+  },
+  "Microwire write": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 52,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "microwire_write.vcd",
+    "decoder": "PASS"
+  },
+  "TDM audio": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 64,
+    "cam": 0,
+    "rate": 5000000,
+    "vcd": "tdm_audio.vcd",
+    "decoder": "PASS"
+  },
+  "MDIO Clause 22": {
+    "mode": "Autonomous burst",
+    "lanes": 2,
+    "sram": 128,
+    "cam": 0,
+    "rate": 2500000,
+    "vcd": "mdio_clause_22.vcd",
+    "decoder": "PASS"
+  },
+  "APA102": {
+    "mode": "Autonomous burst",
+    "lanes": 2,
+    "sram": 192,
+    "cam": 0,
+    "rate": 5000000,
+    "vcd": "apa102.vcd",
+    "decoder": "PASS"
+  },
+  "SD SPI CMD0": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 272,
+    "cam": 0,
+    "rate": 400000,
+    "vcd": "sd_spi_cmd0.vcd",
+    "decoder": "PASS"
+  },
+  "DShot150": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 33,
+    "cam": 0,
+    "rate": 150000,
+    "vcd": "dshot150.vcd",
+    "decoder": "PASS"
+  },
+  "DShot300": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 33,
+    "cam": 0,
+    "rate": 300000,
+    "vcd": "dshot300.vcd",
+    "decoder": "PASS"
+  },
+  "DHT11": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 83,
+    "cam": 0,
+    "rate": "26/70 us",
+    "vcd": "dht11.vcd",
+    "decoder": "PASS"
+  },
+  "DHT22": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 83,
+    "cam": 0,
+    "rate": "26/70 us",
+    "vcd": "dht22.vcd",
+    "decoder": "PASS"
+  },
+  "RC5": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 28,
+    "cam": 0,
+    "rate": "889 us half",
+    "vcd": "rc5.vcd",
+    "decoder": "PASS"
+  },
+  "Wiegand 26": {
+    "mode": "Autonomous burst",
+    "lanes": 2,
+    "sram": 52,
+    "cam": 0,
+    "rate": 1000,
+    "vcd": "wiegand_26.vcd",
+    "decoder": "PASS"
+  },
+  "MFM channel bits": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 64,
+    "cam": 0,
+    "rate": 500000,
+    "vcd": "mfm_channel_bits.vcd",
+    "decoder": "PASS"
+  },
+  "Biphase mark": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 64,
+    "cam": 0,
+    "rate": 500000,
+    "vcd": "biphase_mark.vcd",
+    "decoder": "PASS"
+  },
+  "HDLC": {
+    "mode": "Autonomous burst",
+    "lanes": 1,
+    "sram": 84,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "hdlc.vcd",
+    "decoder": "PASS"
+  },
+  "SMBus PEC": {
+    "mode": "Autonomous burst",
+    "lanes": 4,
+    "sram": 77,
+    "cam": 0,
+    "rate": 100000,
+    "vcd": "smbus_pec.vcd",
+    "decoder": "PASS"
+  },
+  "SWD turnaround": {
+    "mode": "Autonomous burst",
+    "lanes": 3,
+    "sram": 96,
+    "cam": 0,
+    "rate": 5000000,
+    "vcd": "swd_turnaround.vcd",
+    "decoder": "PASS"
+  },
+  "CAN 2.0A": {
+    "mode": "Live FIFO protected field",
+    "lanes": 1,
+    "sram": 0,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "can_2_0a.vcd",
+    "decoder": "PASS"
+  },
+  "CAN 2.0B": {
+    "mode": "Live FIFO protected field",
+    "lanes": 1,
+    "sram": 0,
+    "cam": 0,
+    "rate": 1000000,
+    "vcd": "can_2_0b.vcd",
+    "decoder": "PASS"
+  },
+  "USB LS": {
+    "mode": "Live FIFO protected field",
+    "lanes": 1,
+    "sram": 0,
+    "cam": 0,
+    "rate": 1500000,
+    "vcd": "usb_ls.vcd",
+    "decoder": "PASS"
+  },
+  "15 MHz SPI response": {
+    "mode": "CAM 1-cycle reactive",
+    "lanes": 1,
+    "sram": 4,
+    "cam": 4,
+    "rate": 15000000,
+    "vcd": "15_mhz_spi_response.vcd",
+    "decoder": "PASS"
+  }
+}

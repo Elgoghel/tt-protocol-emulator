@@ -1,0 +1,6 @@
+SBY 10:33:25 [../build/s8b_period_cover] engine_0: smtbmc bitwuzla
+SBY 10:33:26 [../build/s8b_period_cover] engine_0: ##   0:00:00  Reached cover statement in step 2 at tt_period_estimator: tt_period_estimator.v:97.13-98.47 (_witness_.check_tt_period_estimator_v_97_cover_97)
+SBY 10:33:26 [../build/s8b_period_cover] engine_0: ##   0:00:00  Reached cover statement in step 28 at tt_period_estimator: tt_period_estimator.v:95.13-95.62 (_witness_.check_tt_period_estimator_v_95_cover_90)
+SBY 10:33:27 [../build/s8b_period_cover] engine_0: ##   0:00:01  Reached cover statement in step 35 at tt_period_estimator: tt_period_estimator.v:96.13-96.63 (_witness_.check_tt_period_estimator_v_96_cover_93)
+SBY 10:33:28 [../build/s8b_period_cover] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 10:33:28 [../build/s8b_period_cover] DONE (PASS, rc=0)

@@ -1,0 +1,16 @@
+$ python -m verification.routed $WORK/gate1c/144c1594/GDS_logs.zip $WORK/lib5 $WORK/night [.]
+nl sha256 6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c
+46 distinct routed cell types
+exit 0 (1.70 s) 00.txt
+$ python -m sim.fastpins build/routed.v [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 16.020 MB sources in 87 modules, into 10.927 MB in 17 C++ files needing 0.000 MB
+- Verilator: Walltime 15.403 s (elab=2.587, cvt=11.354, bld=0.000); cpu 0.000 s on 1 threads; allocated 575.887 MB
+$REPO\build\fast_routed\Vchip.exe
+exit 0 (45.47 s) 01.txt
+$ python -m sim.test_slice6_deep_xray build/routed.v [.]
+filtered False shots 10880 rejected 0 MAE ps 15.951 max 32.552
+filtered True shots 10880 rejected 4 MAE ps 15.951 max 32.552
+trace verified 512 trigger 534 witness 0x2160740
+holdout 2000 symbols 38000 mismatches=0 SRAM 10
+exit 0 (27.16 s) 02.txt

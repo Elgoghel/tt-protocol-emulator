@@ -1,0 +1,11 @@
+tx cell origin bounds um 504.0 517.86 571.2 570.78 wire mean/max um 13.523515625 20.46
+ref cell origin bounds um 596.64 502.74 740.64 593.46 wire mean/max um 13.190889423076923 20.76
+fast status [75, 75, 107] taps/clock 314 offset 36
+fast rise span ps 3145 minimum step ps 38 max relative graph error ps 0 1800 ps fixture signed residual ps 18
+fast fall span ps 3047 minimum step ps 39 max relative graph error ps 0 1800 ps fixture signed residual ps 72
+typ status [11, 11, 43] taps/clock 192 offset 22
+typ rise span ps 4899 minimum step ps 60 max relative graph error ps 0 1800 ps fixture signed residual ps 128
+typ fall span ps 4685 minimum step ps 60 max relative graph error ps 0 1800 ps fixture signed residual ps 194
+slow status [11, 11, 43] taps/clock 110 offset 13
+slow rise span ps 8052 minimum step ps 100 max relative graph error ps 0 1800 ps fixture signed residual ps 168
+slow fall span ps 7655 minimum step ps 96 max relative graph error ps 0 1800 ps fixture signed residual ps 243

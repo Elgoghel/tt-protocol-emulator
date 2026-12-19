@@ -1,0 +1,214 @@
+$ python -m pytest -q sim [.]
+..............................................................           [100%]
+62 passed in 335.63s (0:05:35)
+exit 0 (338.44 s) 00.txt
+$ verilator_bin.exe --lint-only -Wall --top-module tt_um_transducer_top src/rtl/tt_um_transducer_top.v src/tt_lane.v src/tt_period_estimator.v src/tt_codec.v src/tt_subcycle_chain.v src/tt_live.v src/sram_bb.v [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 0.522 MB sources in 9 modules, into 0.799 MB in 6 C++ files needing 0.000 MB
+- Verilator: Walltime 0.243 s (elab=0.030, cvt=0.165, bld=0.000); cpu 0.000 s on 1 threads; allocated 28.133 MB
+exit 0 (0.86 s) 01.txt
+$ python -m verification.synthesis [.]
+tx: preserved 64/64
+ref: preserved 208/208
+mux: preserved 63/63
+sample: preserved 208/208
+exit 0 (16.23 s) 02.txt
+$ python -m verification.check_4sram_floorplan [.]
+sram3 N (1262.24,491.40) um
+SRAM2 top clearance=46.80 um, M3 track centers=110
+overlaps=0 channels=[250.92, 273.6, 797.28] um halo>=20 um pitch=11.24 um hooks=8
+SRAM=318879.5904 um^2 die=1225257.0624 um^2 fraction=26.02553%
+exit 0 (0.12 s) 03.txt
+$ python -m verification.mutate_rtl [.]
+('live', 'sticky idle', 'PASS', 'live', True)
+('live', 'missing underflow', 'PASS', 'live', True)
+('live', 'missing overflow', 'PASS', 'live', True)
+Killed 131/131 (100.00%).
+exit 0 (143.98 s) 04.txt
+$ sby -f -d ../build/s8b_live_prove live_formal.sby prove [formal]
+SBY 10:22:39 [../build/s8b_live_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:22:39 [../build/s8b_live_prove] summary: engine_0 did not produce any traces
+SBY 10:22:39 [../build/s8b_live_prove] summary: successful proof by k-induction.
+SBY 10:22:39 [../build/s8b_live_prove] DONE (PASS, rc=0)
+exit 0 (1.08 s) 05.txt
+$ sby -f -d ../build/s8b_live_cover live_formal.sby cover [formal]
+SBY 10:22:40 [../build/s8b_live_cover] summary:   reached cover statement tt_live._witness_.check_tt_live_v_131_cover_194 at tt_live.v:131.13-131.45 step 9
+SBY 10:22:40 [../build/s8b_live_cover] summary: cover trace: ..\build\s8b_live_cover\engine_0\trace2.vcd
+SBY 10:22:40 [../build/s8b_live_cover] summary:   reached cover statement tt_live._witness_.check_tt_live_v_130_cover_192 at tt_live.v:130.13-130.35 step 9
+SBY 10:22:40 [../build/s8b_live_cover] DONE (PASS, rc=0)
+exit 0 (1.41 s) 06.txt
+$ sby -f -d ../build/s8b_top_prove top_formal.sby prove [formal]
+SBY 10:22:46 [../build/s8b_top_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:22:46 [../build/s8b_top_prove] summary: engine_0 did not produce any traces
+SBY 10:22:46 [../build/s8b_top_prove] summary: successful proof by k-induction.
+SBY 10:22:46 [../build/s8b_top_prove] DONE (PASS, rc=0)
+exit 0 (5.66 s) 07.txt
+$ sby -f -d ../build/s8b_top_cover top_formal.sby cover [formal]
+SBY 10:33:15 [../build/s8b_top_cover] summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_614_cover_3885 at tt_um_transducer_top.v:614.13-614.46 step 15
+SBY 10:33:15 [../build/s8b_top_cover] summary: and 5 further traces
+SBY 10:33:15 [../build/s8b_top_cover] summary: see ../build/s8b_top_cover/PASS for a complete summary
+SBY 10:33:15 [../build/s8b_top_cover] DONE (PASS, rc=0)
+exit 0 (628.97 s) 08.txt
+$ sby -f -d ../build/s8b_lane_prove lane_formal.sby prove [formal]
+SBY 10:33:17 [../build/s8b_lane_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:17 [../build/s8b_lane_prove] summary: engine_0 did not produce any traces
+SBY 10:33:17 [../build/s8b_lane_prove] summary: successful proof by k-induction.
+SBY 10:33:17 [../build/s8b_lane_prove] DONE (PASS, rc=0)
+exit 0 (2.05 s) 09.txt
+$ sby -f -d ../build/s8b_lane_cover lane_formal.sby cover [formal]
+SBY 10:33:22 [../build/s8b_lane_cover] summary:   reached cover statement tt_lane._witness_.check_tt_lane_v_636_cover_611 at tt_lane.v:636.9-636.63 step 5
+SBY 10:33:22 [../build/s8b_lane_cover] summary: and 3 further traces
+SBY 10:33:22 [../build/s8b_lane_cover] summary: see ../build/s8b_lane_cover/PASS for a complete summary
+SBY 10:33:22 [../build/s8b_lane_cover] DONE (PASS, rc=0)
+exit 0 (4.50 s) 10.txt
+$ sby -f -d ../build/s8b_codec_prove codec_formal.sby prove [formal]
+SBY 10:33:23 [../build/s8b_codec_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:23 [../build/s8b_codec_prove] summary: engine_0 did not produce any traces
+SBY 10:33:23 [../build/s8b_codec_prove] summary: successful proof by k-induction.
+SBY 10:33:23 [../build/s8b_codec_prove] DONE (PASS, rc=0)
+exit 0 (1.03 s) 11.txt
+$ sby -f -d ../build/s8b_codec_cover codec_formal.sby cover [formal]
+SBY 10:33:24 [../build/s8b_codec_cover] summary:   reached cover statement tt_codec._witness_.check_tt_codec_v_65_cover_108 at tt_codec.v:65.9-65.85 step 3
+SBY 10:33:24 [../build/s8b_codec_cover] summary: cover trace: ..\build\s8b_codec_cover\engine_0\trace2.vcd
+SBY 10:33:24 [../build/s8b_codec_cover] summary:   reached cover statement tt_codec._witness_.check_tt_codec_v_67_cover_123 at tt_codec.v:67.9-67.68 step 7
+SBY 10:33:24 [../build/s8b_codec_cover] DONE (PASS, rc=0)
+exit 0 (1.02 s) 12.txt
+$ sby -f -d ../build/s8b_period_prove period_formal.sby prove [formal]
+SBY 10:33:25 [../build/s8b_period_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:25 [../build/s8b_period_prove] summary: engine_0 did not produce any traces
+SBY 10:33:25 [../build/s8b_period_prove] summary: successful proof by k-induction.
+SBY 10:33:25 [../build/s8b_period_prove] DONE (PASS, rc=0)
+exit 0 (1.03 s) 13.txt
+$ sby -f -d ../build/s8b_period_cover period_formal.sby cover [formal]
+SBY 10:33:28 [../build/s8b_period_cover] summary:   reached cover statement tt_period_estimator._witness_.check_tt_period_estimator_v_95_cover_90 at tt_period_estimator.v:95.13-95.62 step 28
+SBY 10:33:28 [../build/s8b_period_cover] summary: cover trace: ..\build\s8b_period_cover\engine_0\trace2.vcd
+SBY 10:33:28 [../build/s8b_period_cover] summary:   reached cover statement tt_period_estimator._witness_.check_tt_period_estimator_v_96_cover_93 at tt_period_estimator.v:96.13-96.63 step 35
+SBY 10:33:28 [../build/s8b_period_cover] DONE (PASS, rc=0)
+exit 0 (3.34 s) 14.txt
+
+
+$ python -m sim.test_protocol_gauntlet_35 build/routed.v 4 [.]
+WS2812B 1 97 97 800000 4 PASS
+JTAG 4 86 86 10000000 4 PASS
+total clocks 9382230
+PASS 42 distinct exercises, clocks 13408108
+exit 0 (101.17 s) 00.txt
+$ python -m verification.field_examples [.]
+[(34, 445), (103, 28462)]
+exit 0 (0.28 s) 01.txt
+$ python -m sim.device_xray build/routed.v [.]
+trace verified 512 trigger 770 witness 0x3022740
+flash {'period': 13, 'mq': 110, 'eq': 2, 'trials': 65, 'states': 6, 'entries': 12, 'witnesses': [(3, '00110101011110011', 13832064)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 203, 'trace_witness': 50472768}
+trace verified 512 trigger 534 witness 0x2160740
+eeprom {'period': 9, 'mq': 145, 'eq': 3, 'trials': 97, 'states': 8, 'entries': 16, 'witnesses': [(3, '0011010101', 5508992), (7, '100011001', 4919168)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 150, 'trace_witness': 34998080}
+exit 0 (21.67 s) 02.txt
+$ python -m sim.test_slice6_deep_xray build/routed.v [.]
+filtered False shots 10880 rejected 0 MAE ps 15.951 max 32.552
+filtered True shots 10880 rejected 4 MAE ps 15.951 max 32.552
+trace verified 512 trigger 534 witness 0x2160740
+holdout 2000 symbols 38000 mismatches=0 SRAM 10
+exit 0 (23.14 s) 03.txt
+$ python -m sim.test_reactive_cam build/routed.v [.]
+CAM 0 spacing 3 edges 4096 turnaround misses 4096 post-sync clocks 3
+CAM 4 spacing 3 edges 4096 turnaround misses 0 post-sync clocks 1
+CAM 4 spacing 1 edges 4096 turnaround misses 0 post-sync clocks 1
+exit 0 (0.47 s) 04.txt
+$ python -m sim.test_live build/routed.v [.]
+PASS pin rows=59215
+$REPO\test\tb_pins.v:22: $finish called at 986960520 (1ps)
+protected fields 72 underflow and overflow checked
+exit 0 (189.83 s) 05.txt
+$ python -m verification.post_pnr [.]
+Warning: Replacing memory \cfg with list of registers. See src/rtl/tt_um_transducer_top.v:472
+Warning: Replacing memory \link_cfg with list of registers. See src/rtl/tt_um_transducer_top.v:471
+Warning: Replacing memory \wdata with list of registers. See src/rtl/tt_um_transducer_top.v:445
+Bijection including clock edge, DFFs 3807
+exit 0 (143.67 s) 06.txt
+
+
+$ python -c "from verify_submission import physical,Path;physical(Path('$WORK/gate1c/144c1594/GDS_logs.zip'),Path('build/macro.lef'))" [.]
+typ fall {'reversals': 0, 'ties': 0, 'min_ps': 60, 'mean_ps': 74.36507936507937, 'DNL_ps': 14.365079365079367, 'INL_ps': 30.031746031746025, 'span_ns': 4.685} half-cycle buffers 112
+slow rise {'reversals': 0, 'ties': 0, 'min_ps': 100, 'mean_ps': 127.80952380952381, 'DNL_ps': 27.80952380952381, 'INL_ps': 63.80952380952385, 'span_ns': 8.052} half-cycle buffers 65
+slow fall {'reversals': 0, 'ties': 0, 'min_ps': 96, 'mean_ps': 121.5079365079365, 'DNL_ps': 25.507936507936506, 'INL_ps': 53.17460317460336, 'span_ns': 7.655} half-cycle buffers 68
+Layout, routed guards and SDF curves reproduced
+exit 0 (46.03 s) 00.txt
+
+
+$ python -m verification.routed $WORK/gate1c/144c1594/GDS_logs.zip $WORK/lib5 $WORK/night [.]
+nl sha256 6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c
+46 distinct routed cell types
+exit 0 (1.70 s) 00.txt
+$ python -m sim.fastpins build/routed.v [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 16.020 MB sources in 87 modules, into 10.927 MB in 17 C++ files needing 0.000 MB
+- Verilator: Walltime 15.403 s (elab=2.587, cvt=11.354, bld=0.000); cpu 0.000 s on 1 threads; allocated 575.887 MB
+$REPO\build\fast_routed\Vchip.exe
+exit 0 (45.47 s) 01.txt
+$ python -m sim.test_slice6_deep_xray build/routed.v [.]
+filtered False shots 10880 rejected 0 MAE ps 15.951 max 32.552
+filtered True shots 10880 rejected 4 MAE ps 15.951 max 32.552
+trace verified 512 trigger 534 witness 0x2160740
+holdout 2000 symbols 38000 mismatches=0 SRAM 10
+exit 0 (27.16 s) 02.txt
+
+
+$ python -m sim.fastpins [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 0.680 MB sources in 10 modules, into 0.965 MB in 9 C++ files needing 0.000 MB
+- Verilator: Walltime 0.399 s (elab=0.046, cvt=0.268, bld=0.000); cpu 0.000 s on 1 threads; allocated 29.289 MB
+$REPO\build\fast_rtl\Vchip.exe
+exit 0 (7.23 s) 00.txt
+$ python -m verification.timed_vectors [.]
+Autonomous SPI 20139
+Local CAN fields 25593
+USB fields 27767
+total clocks 27767
+exit 0 (1.59 s) 01.txt
+
+
+$ python -c "from verification.sdf_replay import prepare;from sim.test_slice7_subcycle import replay;d,p=prepare(r'$WORK/gate1c/144c1594/GDS_logs.zip','fast');print(replay(d,timed=True,cliff=True,sdc_host=True))" [.]
+csr 46 0
+fall 65 1892
+PASS CSR and edge counts
+$REPO\test\tb_chain.v:64: $finish called at 54737145000 (1fs)
+exit 0 (440.25 s) 00.txt
+
+
+$ python -c "from verification.sdf_replay import prepare;from sim.test_slice7_subcycle import replay;d,p=prepare(r'$WORK/gate1c/144c1594/GDS_logs.zip','typ');print(replay(d,timed=True,cliff=True,sdc_host=True))" [.]
+csr 46 0
+fall 65 2852
+PASS CSR and edge counts
+$REPO\test\tb_chain.v:64: $finish called at 54737145000 (1fs)
+exit 0 (451.80 s) 00.txt
+
+
+$ python -c "from verification.sdf_replay import prepare;from sim.test_slice7_subcycle import replay;d,p=prepare(r'$WORK/gate1c/144c1594/GDS_logs.zip','slow');print(replay(d,timed=True,cliff=True,sdc_host=True))" [.]
+csr 46 0
+fall 65 4526
+PASS CSR and edge counts
+$REPO\test\tb_chain.v:64: $finish called at 54737145000 (1fs)
+exit 0 (449.58 s) 00.txt
+
+
+$ python -m verification.sdf_replay $WORK/gate1c/144c1594/GDS_logs.zip fast sdc_host [.]
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 237 ps. No annotation warnings or errors.
+exit 0 (572.58 s) 00.txt
+
+
+$ python -m verification.sdf_replay $WORK/gate1c/144c1594/GDS_logs.zip typ sdc_host [.]
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 321 ps. No annotation warnings or errors.
+exit 0 (582.06 s) 00.txt
+
+
+$ python -m verification.sdf_replay $WORK/gate1c/144c1594/GDS_logs.zip slow sdc_host [.]
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 467 ps. No annotation warnings or errors.
+exit 0 (567.22 s) 00.txt

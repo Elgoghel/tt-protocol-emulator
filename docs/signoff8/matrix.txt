@@ -1,0 +1,30 @@
+iteration 1 clocks 5970929
+iteration 2 clocks 6528679
+iteration 3 clocks 7101707
+iteration 4 clocks 7655975
+| UART 8N1 | 1 | 0 | 0 | 4 | 12 | 1000000 | PASS |
+| UART parity | 1 | 0 | 0 | 4 | 4 | 1000000 | PASS |
+| SPI 0 | 4 | 0 | 2/0/0/0 | 4 | 8 | 30000000 | PASS |
+| SPI 3 | 4 | 0 | 2/0/0/0 | 4 | 8 | 30000000 | PASS |
+| I2C | 4 | 0 | 2 each | 4 | 8 | 100000 | PASS |
+| 1-Wire | 2 | 0 | 2 each | 4 | 32 | 14285 | PASS |
+| CAN | 2 | 0 | 0 | 4 | 32 | 1000000 | PASS |
+| USB LS | 2 | 0 | 0 | 8 | 40 | 1500000 | PASS |
+| 10BASE-T | 1 | 0 | 0 | 4 | 240 | 10000000 | PASS |
+| WS2812B | 1 | 0 | 0 | 4 | 12 | 800000 | PASS |
+| PS/2 | 4 | 0 | 2 each | 4 | 4 | 15000 | PASS |
+| DMX512 | 1 | 0 | 0 | 4 | 540 | 250000 | PASS |
+| MIDI | 1 | 0 | 0 | 4 | 12 | 31250 | PASS |
+| I2S | 3 | 0 | 0 | 4 | 16 | 3000000 | PASS |
+| JTAG | 4 | 0 | 0 | 4 | 32 | 15000000 | PASS |
+| NEC | 1 | 0 | 0 | 1 | 4 | 888 | PASS |
+UART 8N1 1 80 80 1000000 4 PASS
+SPI 0 4 72 72 10000000 4 PASS
+I2C 4 118 118 100000 4 PASS
+1-Wire 2 212 212 14285 4 PASS
+CAN 2 112 115 1000000 4 PASS
+USB LS 2 133 135 1500000 4 PASS
+WS2812B 1 97 97 800000 4 PASS
+JTAG 4 86 86 10000000 4 PASS
+total clocks 9382230
+PASS 42 distinct exercises, clocks 13408108

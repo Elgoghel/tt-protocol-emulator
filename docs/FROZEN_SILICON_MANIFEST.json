@@ -1,0 +1,34 @@
+{
+  "commit": "144c159438749040406d4b266bf9345289d5a434",
+  "run": "https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435167",
+  "jobs": {
+    "gds": "success",
+    "precheck": "success",
+    "gl_test": "success",
+    "viewer": "skipped"
+  },
+  "gds_sha256": "292651ccdbd981a3d5eddaf8e01e3b68acc28f217755c40e2cbf7e717d4ea08e",
+  "netlist_sha256": "6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c",
+  "src_sha256": "761d35ab7c50e5e6738ff703da6496728e94add674895c13fd4cd466e3206668",
+  "src_files": {
+    "src/config.json": "2bce9bff64e27467cbe52ba204feeeef1b4f011764b59ff129c18b0c6dbc8cbc",
+    "src/experimental/macro_placement_plan.md": "30cabb12491af4a0ea26876270d7bf09b0ecaf78180992dcf0be3b6c1cbbb444",
+    "src/experimental/subcycle_constraints.sdc": "295e26ac1f6d0340a5f943230874266b2a4c63e582fc06c94c35c04401235bde",
+    "src/experimental/tt_chain_ring.v": "f804c3a36b327c04e4a65d9c804dd49fc6fdc48e7c1449ec4bf71a837b0520f2",
+    "src/experimental/tt_sector_clamp.v": "ead55a102dd29a5315b83c0ccf8a4a374ca622bfbb066adf9e52b0f096690f5b",
+    "src/experimental/tt_subcycle_32x8_macro.v": "db7f21548487338d17c1275e45301e30f286b0ef0c36d546db188a95eaa7d3c9",
+    "src/experimental/tt_subcycle_ring11_macro.v": "537b318efb8cbf8e190233f01e7591f88b742e298a25bd0b1a17fcc49eb34b55",
+    "src/pdn_cfg.tcl": "6f13b7f20100877abcac493a2eb2674e35dcb1774b889aeebdf3886496f0d9f4",
+    "src/rtl/tt_um_transducer_top.v": "bd00e1670802db327f5a95c7a9f9fb46295515011e6f81900a736fbdee4fe99e",
+    "src/sc_pnr.sdc": "eb1e0134e19625ee07b85fc7d6c4ec7fe9644cc7988dc0fd6ec8838329b43e96",
+    "src/signoff.sdc": "c06847ae1ab2003593ce0950b8b9304510edf152c315f42cab7281bf49d29afe",
+    "src/sram_bb.v": "161654658d8a2bb217f91b89fae15b7744e4a3b546ce355d72d5a8d538758a77",
+    "src/tt_codec.v": "65de268c1e8e51cb5e64e3e8a8998f4f996ba54e4f32a661de9ac5510894b201",
+    "src/tt_lane.v": "da392b33ac17fa9616a0c759bc3b15af5f4eee304c9033bca519a5185b363952",
+    "src/tt_live.v": "4b5dac5f64bd3d98b9a43a1c611c345ef4be0333dd27be58d0720711be50f303",
+    "src/tt_period_estimator.v": "e02fd5c1315d6c47564e1e3a734fb831aaf8378cec2d3a7977d20879d4ea9196",
+    "src/tt_subcycle_chain.v": "b68708a4bfde114df8df60738e968f8d43ce3a3cc9ffadf758d77a45fa90424f"
+  },
+  "precheck_passed": 10,
+  "src_definition": "SHA256 of sorted rows of lowercase SHA256, two spaces, Git path and LF. Blobs are raw git bytes."
+}

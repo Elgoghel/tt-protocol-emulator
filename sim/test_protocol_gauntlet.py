@@ -7,8 +7,8 @@ from verification.decoders import analyze as a
 from sim.fastpins import Chip
 
 
-def check(net=None,n=16):
-    chip=Chip(net)
+def check(net=None,n=16,shared=None):
+    chip=shared or Chip(net)
     d=w.Wire(chip)
     r=Random(16161)
     metrics={}
@@ -30,7 +30,7 @@ def check(net=None,n=16):
             data=r.randbytes(3)
             t=[60,120,520][i%3]
             uart=raw(w.serial(data,t))
-            assert a.uart(uart,t)==data
+            assert a.uart(capture('UART 8N1',uart),t)==data
             broken=raw(w.serial([b],t)[:-1]+[(0,t)])
             try: a.uart(broken,t)
             except AssertionError: pass
@@ -58,11 +58,11 @@ def check(net=None,n=16):
             stretch=r.randrange(7,30)
             holds=iter(([False]*stretch+[True])*2)
             cap=d.stretched(addr,b,odd,lambda j: j!=4 or next(holds))
-            assert a.i2c(cap)==(addr,b,odd,120*stretch)
+            assert a.i2c(capture('I2C',cap))==(addr,b,odd,120*stretch)
             log('I2C',2,4,100000,'2 each')
             frame=bytes([0x33])+r.randbytes(7)
             _,crc=d.encode(w.octets(frame[1:]),40,140)
-            assert a.one(d.drain(w.onewire(frame+bytes([crc])),2))==frame
+            assert a.one(capture('1-Wire',d.drain(w.onewire(frame+bytes([crc])),2)))==frame
             log('1-Wire',8,2,14285,'2 each')
             ident=r.randrange(2048)
             payload=bytes([0,255])+r.randbytes(6)
@@ -87,7 +87,7 @@ def check(net=None,n=16):
             assert w.read(chip,0,31)&1==0
             log('10BASE-T',60,1,10000000)
             led=[v for x in data for bit in w.bits(x,8,True) for t1 in [42 if bit else 21] for v in [(1,t1),(0,75-t1)]]
-            assert a.leds(raw(led+[(0,18000)]))==data
+            assert a.leds(capture('WS2812B',raw(led+[(0,18000)])))==data
             log('WS2812B',3,1,800000)
             ps=[]
             for x,_ in w.serial([b],1,1):
@@ -109,7 +109,7 @@ def check(net=None,n=16):
             log('I2S',4,3,3000000)
             td,rd=r.getrandbits(32),r.getrandbits(32)
             taps=[4]*5+[0,4,0,0]+[x+8*y+4*int(j==31) for j,(x,y) in enumerate(zip(w.bits(td,32),w.bits(rd,32)))]+[4,0]
-            assert a.tap(raw(clock(taps,2),4))==(td,rd)
+            assert a.tap(capture('JTAG',raw(clock(taps,2),4)))==(td,rd)
             log('JTAG',8,4,15000000)
             if i%4==0:
                 assert a.nec(capture('NEC',raw(w.nec(addr,b))))==(addr,b)
@@ -120,8 +120,9 @@ def check(net=None,n=16):
             json.dumps({k:dict(capture=v,results=metrics[k]) for k,v in captures.items()}))
         for key,(frames,size,lanes,rate,cam) in metrics.items():
             print(f'| {key} | {lanes} | 0 | {cam} | {frames} | {size} | {rate} | PASS |')
+        return metrics,captures
     finally:
-        chip.close()
+        if shared is None: chip.close()
 
 
 if __name__=='__main__':

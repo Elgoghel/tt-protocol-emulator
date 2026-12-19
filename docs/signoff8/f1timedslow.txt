@@ -1,0 +1,6 @@
+$ python -m verification.sdf_replay $WORK/gate1c/144c1594/GDS_logs.zip slow sdc_host [.]
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 467 ps. No annotation warnings or errors.
+exit 0 (567.22 s) 00.txt

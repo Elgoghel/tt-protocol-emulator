@@ -1,0 +1,6 @@
+$ python -m verification.post_pnr [.]
+Warning: Replacing memory \cfg with list of registers. See src/rtl/tt_um_transducer_top.v:472
+Warning: Replacing memory \link_cfg with list of registers. See src/rtl/tt_um_transducer_top.v:471
+Warning: Replacing memory \wdata with list of registers. See src/rtl/tt_um_transducer_top.v:445
+Bijection including clock edge, DFFs 3807
+exit 0 (215.56 s) 00.txt

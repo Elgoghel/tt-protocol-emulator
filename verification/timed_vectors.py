@@ -48,6 +48,31 @@ def record(destination):
         h=learner.learn()
         assert len(h)==5 and learner.history
         print('E states',len(h),'MQ',learner.queries,'EQ',learner.rounds,'witnesses',learner.history)
+        assert c.cycles==19389
+        c.phase=2
+        from compiler.runtime import eq,configure
+        from sim.test_bursts import decode
+        from sim.test_protocol_gauntlet_35 import live
+        from compiler.protocols.fields import ms
+        from compiler.protocols.wires import unpack,bits,octets
+        c.send(packet(0)+eq(1,0,enable=False)+csr(0,8,0)+csr(3,34,0)+configure(15))
+        name,n,wave,_=list(programs(data))[1]
+        assert name=='SPI 0'
+        _,setup=compile_burst(name,n,wave)
+        c.send(setup)
+        out=c.run([(0,4,2)]+[(0,4|(v>>1&2),t) for v,t in wave]+[(0,4,1)])
+        decode(name,[(unpack(x>>8),t) for x,(_,t) in zip(out[1:-1],wave)],data,0)
+        print('Autonomous SPI',c.cycles)
+        c.phase=3
+        caps=[]
+        for byte in [0x22,0x67]:
+            caps.append(live(c,[0]+ms(0x215,11)+[0]*3+ms(1,4)+ms(byte),False))
+        assert caps[0]!=caps[1]
+        print('Local CAN fields',c.cycles)
+        c.phase=4
+        live(c,bits(0x523,11),True)
+        live(c,octets(b'\xff\x01'),True)
+        print('USB fields',c.cycles)
         print('total clocks',c.cycles)
     finally:
         c.f.close()

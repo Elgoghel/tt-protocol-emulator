@@ -32,8 +32,8 @@ def decode(name, cap, data, stretch):
         raise AssertionError(name)
 
 
-def check(net=None, trials=16):
-    c=Chip(net)
+def check(net=None, trials=16, shared=None):
+    c=shared or Chip(net)
     rng=random.Random(610)
     records={}
     try:
@@ -81,8 +81,9 @@ def check(net=None, trials=16):
             print(k,v['lanes'],min(v['rows']),max(v['rows']),v['rate'],len(v['rows']),'PASS')
         print('total clocks',c.cycles)
         Path('build/bursts-'+(Path(net).stem if net else 'rtl')+'.json').write_text(json.dumps(records))
+        return records
     finally:
-        c.close()
+        if shared is None: c.close()
 
 
 if __name__=='__main__':

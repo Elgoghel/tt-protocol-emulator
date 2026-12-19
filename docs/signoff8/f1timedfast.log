@@ -1,0 +1,9 @@
+runs/wokwi/final/sdf/nom_fast_1p32V_m40C/tt_um_transducer_top__nom_fast_1p32V_m40C.sdf 2953989dfa9f261e09331c838fe82c784ece7412f00d50a2403d3ebcac00e3ad
+raw IOPATH 91002 annotated paths 64453 SRAM arcs 128 INTERCONNECT 68944 nonzero 40167
+compiled
+Clock probe delay 237 ps
+UART=5372 L-star=14017 SPI=750 CAN=5454 USB=2174 mismatches=0
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 237 ps. No annotation warnings or errors.

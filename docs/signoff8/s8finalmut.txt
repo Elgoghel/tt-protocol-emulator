@@ -1,0 +1,6 @@
+$ python -m verification.mutate_rtl [.]
+('live', 'sticky idle', 'PASS', 'live', True)
+('live', 'missing underflow', 'PASS', 'live', True)
+('live', 'missing overflow', 'PASS', 'live', True)
+Killed 131/131 (100.00%).
+exit 0 (152.98 s) 00.txt

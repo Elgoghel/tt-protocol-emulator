@@ -1,0 +1,84 @@
+$timescale 1 ps $end
+$scope module frozen $end
+$var wire 1 A L0 $end
+$var wire 1 B L1 $end
+$var wire 1 C L2 $end
+$upscope $end
+$enddefinitions $end
+#0
+0A
+1B
+1C
+#100000
+0A
+1B
+0C
+#200000
+1A
+1B
+0C
+#300000
+1A
+0B
+0C
+#400000
+0A
+1B
+0C
+#500000
+0A
+0B
+0C
+#600000
+1A
+1B
+0C
+#700000
+1A
+0B
+0C
+#800000
+0A
+1B
+0C
+#900000
+0A
+0B
+0C
+#1000000
+0A
+1B
+0C
+#1100000
+0A
+0B
+0C
+#1200000
+1A
+1B
+0C
+#1300000
+1A
+0B
+0C
+#1400000
+0A
+1B
+0C
+#1500000
+0A
+0B
+0C
+#1600000
+1A
+1B
+0C
+#1700000
+1A
+0B
+0C
+#1800000
+0A
+1B
+1C
+#1900000

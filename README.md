@@ -2,13 +2,26 @@
 
 # Programmable protocol emulator
 
-This Tiny Tapeout design uses two 512×32 IHP SRAMs. One lane can stimulate a device while the other records the first response that differs from a candidate model. A host-side Mealy learner uses that witness to refine the next program.
+Four programmable lanes share a 60 MHz clock. Each has a 512×32 SRAM for transitions, waveforms or a trace. A host-side Mealy learner uses the first observed disagreement to refine its next program. The routed design includes a 64-tap output chain, matched replica and live FIFO serializer for protected CAN and USB fields.
+
+[The frozen build](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435167) passed timing, 10/10 Precheck and hosted gate-level simulation. All numbers describe simulation or extracted layout. No fabricated silicon has been measured.
+
+- [Final audit, reproduction instructions and limitations](docs/FINAL_MARATHON_REPORT.md)
+- [Technical paper](docs/TECHNICAL_PAPER.md) and [post-route equivalence](docs/POST_PNR_LEC.md)
+- [42 routed exercises and waveform downloads](docs/SIGROK_VERIFICATION.md)
+- [Live FIFO control](docs/LIVE_FIELDS.md) and [extended host commands](docs/SLICE6_HOST.md)
+
+Open [Signal Lab](docs/arena/index.html) locally in a browser for the self-contained demo. The interactive learner runs in JavaScript. The evidence tab displays archived gate-model results. Rebuild this version with `python -m verification.frozen_arena`.
+
+```sh
+python verify_submission.py --quick
+```
+
+## Earlier experiments
 
 - [Slice 4 learning experiment and formal checks](docs/SLICE4.md)
 - [Host bus and pin assignments](docs/info.md)
 - [Numerical budget for the proposed 32×8 timing front end](docs/PHYSICS_BUDGET.md)
-
-The digital design has been simulated with the IHP functional SRAM models. Physical signoff is pending.
 
 ## Tiny Tapeout template references
 

@@ -1,0 +1,6 @@
+$ python -c "from verify_submission import physical,Path;physical(Path('$WORK/gate1c/144c1594/GDS_logs.zip'),Path('build/macro.lef'))" [.]
+typ fall {'reversals': 0, 'ties': 0, 'min_ps': 60, 'mean_ps': 74.36507936507937, 'DNL_ps': 14.365079365079367, 'INL_ps': 30.031746031746025, 'span_ns': 4.685} half-cycle buffers 112
+slow rise {'reversals': 0, 'ties': 0, 'min_ps': 100, 'mean_ps': 127.80952380952381, 'DNL_ps': 27.80952380952381, 'INL_ps': 63.80952380952385, 'span_ns': 8.052} half-cycle buffers 65
+slow fall {'reversals': 0, 'ties': 0, 'min_ps': 96, 'mean_ps': 121.5079365079365, 'DNL_ps': 25.507936507936506, 'INL_ps': 53.17460317460336, 'span_ns': 7.655} half-cycle buffers 68
+Layout, routed guards and SDF curves reproduced
+exit 0 (46.03 s) 00.txt

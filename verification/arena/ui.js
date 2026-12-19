@@ -90,7 +90,7 @@ function wave(id,cap,lines,first=0,amount=64,mark=-1){
 }
 function protocols(){
  const list=D.protocols;
- $("body").innerHTML='<h2>Wire captures</h2><p>Select a row to inspect its first capture. The nominal clock is 60 MHz. Host-framed rates exclude host overhead. Burst programs include the serialized frame and line coding. Some lanes emulate peers.</p><div id="compare" hidden><p>D0 is the input and D1 the response. After two synchronizer stages the CAM responds on the next edge. SRAM takes two more clocks.</p><label>Turnaround comparison<select id="camCase"></select></label></div><div id="wireName" class="k"></div><canvas id="wire" width="920"></canvas><label>First segment<input id="segment" type="range" min="0"></label>'+table(["Program","Execution","Lanes","SRAM 0","CAM","bit/s","Decoder"],list.map(p=>[p.name,p.mode,p.lanes,p.rows,p.cam,fmt(p.rate),p.verdict]),"matrix");
+ $("body").innerHTML='<h2>Wire captures</h2><label>Execution<select id="filter"><option>All</option><option>Autonomous burst</option><option>Host-framed</option><option>Live FIFO protected field</option><option>CAM 1-cycle reactive</option></select></label><p>Select a row to inspect its first capture. The nominal clock is 60 MHz. Host-framed rates exclude host overhead. Burst programs include the serialized frame and line coding. Some lanes emulate peers.</p><div id="compare" hidden><p>D0 is the input and D1 the response. After two synchronizer stages the CAM responds on the next edge. SRAM takes two more clocks.</p><label>Turnaround comparison<select id="camCase"></select></label></div><div id="wireName" class="k"></div><canvas id="wire" width="920"></canvas><label>First segment<input id="segment" type="range" min="0"></label>'+table(["Program","Execution","Lanes","SRAM 0","CAM","Rate","Decoder","sigrok"],list.map(p=>[p.name,p.mode,p.lanes,p.rows,p.cam,typeof p.rate==='number'?fmt(p.rate):p.rate,p.verdict,p.sigrok]),"matrix");
  const rows=[...$("matrix").tBodies[0].rows];
  function select(i){
    rows.forEach((r,j)=>r.classList.toggle("active",i===j));
@@ -101,9 +101,10 @@ function protocols(){
      cam.onchange=()=>{p={...p,capture:p.cases[cam.value].capture};s.oninput()};
    }
    s.max=Math.max(0,p.capture.length-64);s.value=0;
-   s.oninput=()=>{$("wireName").textContent=p.name+" · segment "+(+s.value+1)+" / "+p.capture.length;wave("wire",p.capture,p.cases?2:p.lanes,+s.value)};s.oninput();
+   s.oninput=()=>{$("wireName").textContent=p.name+" · segment "+(+s.value+1)+" / "+p.capture.length;wave("wire",p.capture,(p.cases||p.name==='15 MHz SPI response')?2:p.lanes,+s.value)};s.oninput();
  }
- rows.forEach((r,i)=>{r.tabIndex=0;r.onclick=()=>select(i);r.onkeydown=e=>{if(e.key==="Enter")select(i)}});select(0);
+ $("filter").onchange=()=>{rows.forEach((r,i)=>r.hidden=$("filter").value!=="All"&&list[i].mode!==$("filter").value);select(rows.findIndex(r=>!r.hidden))};
+  rows.forEach((r,i)=>{r.tabIndex=0;r.onclick=()=>select(i);r.onkeydown=e=>{if(e.key==="Enter")select(i)}});select(0);
 }
 function peerPicker(draw){
  $("peer").onchange=()=>draw(D.targets[$("peer").value]);$("peer").onchange();
@@ -138,20 +139,58 @@ function recorder(){
  for(const id of ["cursor","span","byte","peer"])$(id).oninput=draw;$("fault").click();
 }
 function mutations(){
- $("body").innerHTML='<h2>Fault injection · 100 / 100 detected</h2><label>Filter by fault, module or bench<input id="find" type="search"></label><p>FAIL means bounded checking found a counterexample. PASS here only covers its finite search depth.</p><div id="faults"></div>';
+ $("body").innerHTML='<h2>Fault injection · 131 / 131 detected</h2><label>Filter by fault, module or bench<input id="find" type="search"></label><p>FAIL means bounded checking found a counterexample. PASS here only covers its finite search depth.</p><div id="faults"></div>';
  $("find").oninput=()=>{$("faults").innerHTML=table(["ID","Block","Injected fault","BMC","Replays","Result"],D.mutations.filter(r=>r.join(" ").toLowerCase().includes($("find").value.toLowerCase())))};
  $("find").oninput();
 }
 function proofs(){
- $("body").innerHTML='<h2>Bitwuzla · proof and reachability logs</h2><p>Actual SymbiYosys summaries for the lane, top, period estimator and codec. Reachable cover traces accompany the induction runs. These cover the asserted digital properties.</p>';
+ $("body").innerHTML='<h2>Post-route equivalence · PASS</h2><p>3,807 paired flip-flops. Reset and legal-state SAT checks included every SRAM boundary and external port.</p><pre id="digest"></pre><h2>Bitwuzla · proof and reachability logs</h2><p>Actual SymbiYosys summaries for the lane, top, period estimator and both codecs. Reachable cover traces accompany the induction runs. These cover the asserted digital properties.</p>';
+ $("digest").textContent="GDS  "+D.frozen.gds_sha256+"\nRTL  "+D.frozen.src_sha256+"\nNet  "+D.frozen.netlist_sha256;
  for(const [name,log] of Object.entries(D.proofs)){
    const d=document.createElement("details");d.innerHTML='<summary>'+name+' · PASS</summary><pre></pre>';d.querySelector("pre").textContent=log;$("body").append(d);
  }
  $("body").querySelector("details").open=true;
 }
 $("origin").textContent="Revision "+D.rev+" · "+D.status+" · Functional, zero-delay routed simulation with modeled SRAM. No fabricated silicon was measured.";
-$("stats").innerHTML=stats([["Protocols","16 / 16"],["Autonomous","8 bursts"],["Deep holdouts","4,000"],["Mutants","100 / 100"],["SS setup",(D.slack>0?"+":"")+D.slack.toFixed(4)+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
-const pages=[protocols,curves,recorder,mutations,proofs];
+$("stats").innerHTML=stats([["Protocols","42 / 42"],["Autonomous","31 bursts"],["Deep holdouts","10,000"],["Mutants","131 / 131"],["SS setup",(D.slack>0?"+":"")+D.slack.toFixed(4)+" ns"],["Precheck",D.precheck],["Hosted GL",D.gl]]);
+function timingPanel(){
+ $("body").innerHTML='<h2>64-tap delay line</h2><p>Post-route SDF replay · 60 MHz · picoseconds relative to tap zero. DNL is the step error and INL is the error from the endpoint line.</p><div class="bar"><label>Corner and edge<select id="series">'+options(Object.keys(D.curves))+'</select></label><label>Metric<select id="metric">'+options(["Delay","DNL","INL"])+'</select></label></div><div class="stats" id="tapStats"></div><canvas id="ticks" width="920" height="250"></canvas><h3>Loopback residual · 1,800 ps fixture</h3><canvas id="residual" width="920" height="190"></canvas><details><summary>Calibration and bounds</summary><pre id="raw"></pre></details>';
+ $("raw").textContent=D.deskew;
+ function draw(){
+  const v=Object.values(D.curves)[+$("series").value],mean=v[63]/63,step=v.slice(1).map((y,i)=>y-v[i]);
+  const vals=[v,step.map(x=>x-mean),v.map((x,i)=>x-i*mean)][+$("metric").value];
+  const lo=Math.min(0,...vals),hi=Math.max(1,...vals),y=x=>205-172*(x-lo)/(hi-lo);
+  $("tapStats").innerHTML=stats([["Span",v[63]+" ps"],["Mean step",fmt(mean)+" ps"],["Minimum",Math.min(...step)+" ps"],["Reversals",step.filter(x=>x<=0).length]]);
+  const ctx=chart("ticks");
+  ctx.strokeStyle="#42556c";ctx.beginPath();ctx.moveTo(95,y(0));ctx.lineTo(902,y(0));ctx.stroke();
+  ctx.fillText(fmt(hi),5,38);ctx.fillText(fmt(lo),5,207);ctx.fillText("Tap 0",94,237);ctx.fillText("Tap 63",821,237);
+  ctx.strokeStyle=colors[0];ctx.lineWidth=2;ctx.beginPath();
+  vals.forEach((v,i)=>ctx.lineTo(95+i*806/(vals.length-1),y(v)));ctx.stroke();
+ }
+ $("metric").onchange=draw;$("series").onchange=draw;draw();
+ const c=chart("residual");
+ [...D.deskew.matchAll(/signed residual ps (-?\d+)/g)].forEach((m,i)=>{
+  const x=i*150+8,h=Number(m[1])*0.43;c.fillStyle=colors[i%2];c.fillRect(x,142-h,106,h);
+  c.fillText(m[1]+" ps",x,135-h);c.fillText(Object.keys(D.curves)[i],x,170);
+ });
+}
+function devices(){
+ const list=Object.keys(D.devices);
+ $("body").innerHTML='<h2>Blind discovery</h2><p>Simulated peripherals with binary command tokens. The learner uses routed pins. Timing windows use the measured SDF tap curves from the lane 0 actuator and the command read back on lane 1.</p><label>Fixture<select id="device">'+options(list)+'</select></label><div class="stats" id="deviceStats"></div><div id="automaton"></div><h3>Common eye across corners</h3><div id="windows"></div><h3>Flight recorder · 512 words</h3><details><summary>Trigger and samples</summary><pre id="samples"></pre></details>';
+ $("device").onchange=()=>{
+   const a=D.devices[list[+$("device").value]];
+   $("deviceStats").innerHTML=stats([["Period",a.period+" clocks"],["MQ",a.mq],["EQ",a.eq],["States",a.states],["Holdouts",fmt(a.holdout)],["Margin",a.min_margin_ps+" ps"]]);
+   $("automaton").innerHTML=graph(a.machine).replace('id="graph"','id="targetGraph"').replaceAll('id="a','id="devA').replaceAll('url(#a','url(#devA');
+   $("samples").textContent=a.trace.map(([t,v],i)=>(i==447?"▶ ":"  ")+t+"   "+v).join("\n");
+   $("windows").innerHTML=table(["State","Bit","Tap","Margin ps","FF ↑/↓","TT ↑/↓","SS ↑/↓"],a.eyes.map(([q,b,t,m,eyes])=>[q,b,t,m,...["fast","typ","slow"].map(k=>["rise","fall"].map(e=>eyes[k+"_"+e].join("–")).join(" / "))]));
+ };$("device").onchange();
+}
+function payload(){
+ $("body").innerHTML='<h2>FIFO field comparison</h2><p>Two locally generated CAN fields share the same identifier. Only the input payload byte changes. The hardware regenerates the CRC and inserts stuff bits. Both captured fields have zero polynomial remainder.</p>'+D.pair.map((r,i)=>'<h3>Payload 0x'+r.byte.toString(16)+' · CRC-15 0x'+r.crc.toString(16).padStart(4,"0")+'</h3><canvas id="pair'+i+'" width="920"></canvas>').join("");
+ D.pair.forEach((r,i)=>wave("pair"+i,r.capture,1));
+}
+
+const pages=[protocols,curves,recorder,mutations,proofs,timingPanel,devices,payload];
 [...$("sections").children].forEach((b,i)=>b.onclick=()=>{
  for(const btn of $("sections").children)btn.setAttribute("aria-pressed",String(btn===b));pages[i]();
 });

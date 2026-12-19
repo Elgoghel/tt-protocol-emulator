@@ -8,6 +8,8 @@ module tb_sdf;
     wire [23:0] got={reply,pins,oe};
     reg [23:0] mask,want;
     integer f,n=0,phase,errors=0,burst=0,delta=0;
+    integer phases [0:4];
+    integer j;
     realtime edge_time;
     always @(posedge clk) edge_time=$realtime;
     always @(posedge dut.clkbuf_regs_0_clk.X) if (n==1) begin
@@ -30,8 +32,10 @@ module tb_sdf;
         $sdf_annotate("cells.sdf",dut);
         repeat (6) begin #8.333 clk=1; #8.333 clk=0; end
         rst_n=1;
+        for(j=0;j<5;j=j+1) phases[j]=0;
         f=$fopen("../timed6c.hex","r");
         while ($fscanf(f,"%h %h %h %h %d\n",ui,uio,mask,want,phase)==5) begin
+            phases[phase]=phases[phase]+1;
             if ($test$plusargs("sdc_host")) begin
                 if(n==0) #8.333; else #13.332;
                 clk=1;
@@ -51,8 +55,9 @@ module tb_sdf;
             end
         end
         if ($test$plusargs("sdc_host")) #11;
-        $display("UART clocks=%0d L-star clocks=%0d mismatches=%0d",burst,n-burst,errors);
-        if (errors || n!=19389 || burst!=5372 || delta<=0) $fatal(1,"timed replay failed");
+        $display("UART=%0d L-star=%0d SPI=%0d CAN=%0d USB=%0d mismatches=%0d",
+                 phases[0],phases[1],phases[2],phases[3],phases[4],errors);
+        if (errors || n!=27767 || burst!=5372 || phases[1]!=14017 || phases[2]!=750 || phases[3]!=5454 || phases[4]!=2174 || delta<=0) $fatal(1,"timed replay failed");
         $display("PASS timed replay");
         $finish;
     end

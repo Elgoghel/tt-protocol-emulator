@@ -1,0 +1,166 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+243 (git sha1 f67048a5f, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `build/base.ys' --
+
+1. Executing JSON frontend.
+Importing module gate from JSON tree.
+Importing module gold from JSON tree.
+
+2. Executing Verilog-2005 frontend: build/base.v
+Parsing Verilog input from `build/base.v' to AST representation.
+Generating RTLIL representation for module `\base'.
+Successfully finished Verilog frontend.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \base
+Used module:     \gate
+Used module:     \gold
+
+3.2. Analyzing design hierarchy..
+Top module:  \base
+Used module:     \gate
+Used module:     \gold
+Removed 0 unused modules.
+
+4. Executing FLATTEN pass (flatten design).
+Deleting now unused module gold.
+Deleting now unused module gate.
+<suppressed ~6 debug messages>
+
+5. Executing OPT pass (performing simple optimizations).
+
+5.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module base.
+<suppressed ~121646 debug messages>
+
+5.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\base'.
+Computing hashes of 175644 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 170256 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 169482 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 168943 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 168323 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 167996 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 167757 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 167524 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 167275 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 166962 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 166699 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 166522 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 166491 cells of `\base'.
+Finding duplicate cells in `\base'.
+Computing hashes of 166472 cells of `\base'.
+Finding duplicate cells in `\base'.
+<suppressed ~27516 debug messages>
+Removed a total of 9172 cells.
+
+5.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \base..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~6 debug messages>
+
+5.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \base.
+Performed a total of 0 changes.
+
+5.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\base'.
+Computing hashes of 166472 cells of `\base'.
+Finding duplicate cells in `\base'.
+Removed a total of 0 cells.
+
+5.6. Executing OPT_SHARE pass.
+
+5.7. Executing OPT_DFF pass (perform DFF optimizations).
+
+5.8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \base..
+Removed 48781 unused cells and 192338 unused wires.
+<suppressed ~147765 debug messages>
+
+5.9. Executing OPT_EXPR pass (perform const folding).
+Optimizing module base.
+<suppressed ~418 debug messages>
+
+5.10. Rerunning OPT passes. (Maybe there is more to do..)
+
+5.11. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \base..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+5.12. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \base.
+Performed a total of 0 changes.
+
+5.13. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\base'.
+Computing hashes of 117691 cells of `\base'.
+Finding duplicate cells in `\base'.
+Removed a total of 0 cells.
+
+5.14. Executing OPT_SHARE pass.
+
+5.15. Executing OPT_DFF pass (perform DFF optimizations).
+
+5.16. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \base..
+
+5.17. Executing OPT_EXPR pass (perform const folding).
+Optimizing module base.
+
+5.18. Finished fast OPT passes. (There is nothing left to do.)
+
+6. Executing CHECK pass (checking for obvious problems).
+Checking module base...
+Found and reported 0 problems.
+
+7. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 117691 cells to SAT database.
+Import proof-constraint: \bad = 1'0
+Final proof equation: \bad = 1'0
+
+Solving problem with 5362 variables and 13774 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+End of script. Logfile hash: 73715ee750
+Yosys 0.71+243 (git sha1 f67048a5f, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 7% 3x opt_merge (0 sec), 7% 3x opt_expr (0 sec), ...

@@ -78,11 +78,16 @@ def vectors(path, trials=72):
     print('protected fields',trials,'underflow and overflow checked')
 
 
-def test_live():
+def replay(netlist=None):
     with TemporaryDirectory() as path:
         vectors(Path(path)/'pins.hex')
-        bench(path,'tb_pins')
+        bench(path,'tb_pins',netlist)
+
+
+def test_live():
+    replay()
 
 
 if __name__=='__main__':
-    test_live()
+    import sys
+    replay(*sys.argv[1:])

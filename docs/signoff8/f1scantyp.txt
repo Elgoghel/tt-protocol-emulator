@@ -1,0 +1,6 @@
+$ python -c "from verification.sdf_replay import prepare;from sim.test_slice7_subcycle import replay;d,p=prepare(r'$WORK/gate1c/144c1594/GDS_logs.zip','typ');print(replay(d,timed=True,cliff=True,sdc_host=True))" [.]
+csr 46 0
+fall 65 2852
+PASS CSR and edge counts
+$REPO\test\tb_chain.v:64: $finish called at 54737145000 (1fs)
+exit 0 (451.80 s) 00.txt

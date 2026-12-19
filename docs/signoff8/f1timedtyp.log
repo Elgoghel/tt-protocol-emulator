@@ -1,0 +1,9 @@
+runs/wokwi/final/sdf/nom_typ_1p20V_25C/tt_um_transducer_top__nom_typ_1p20V_25C.sdf bef807432bcb8d27c76a4e6c19d194dccc60f6ace8b30150676ee90388dde61b
+raw IOPATH 91002 annotated paths 64453 SRAM arcs 128 INTERCONNECT 68944 nonzero 40766
+compiled
+Clock probe delay 321 ps
+UART=5372 L-star=14017 SPI=750 CAN=5454 USB=2174 mismatches=0
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 321 ps. No annotation warnings or errors.

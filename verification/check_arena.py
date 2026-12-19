@@ -35,8 +35,8 @@ def verify(path):
     raw,js=parser.scripts
     data=json.loads(raw)
     assert data==json.loads(path.with_name('captures.json').read_bytes())
-    assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==17
-    assert sum(p['mode']=='Autonomous Burst' for p in data['protocols'])==8
+    assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==43
+    assert sum(p['mode']=='Autonomous burst' for p in data['protocols'])==31
     assert data['precheck'] and data['gl']
     cam=data['protocols'][-1]['cases']
     assert [(r['enabled'],r['spacing'],r['misses'],r['count']) for r in cam]==[
@@ -46,8 +46,8 @@ def verify(path):
         latency=2 if r['enabled'] else 4
         assert [v>>1 for v in pins]==[0]*latency+[v&1 for v in pins[:-latency]]
     for p in data['protocols']:
-        assert p['mode'] in ['Autonomous Burst','Host-Framed','Reactive'] and 1<=p['lanes']<=4
-        assert p['verdict']=='PASS' and 0<p['rate']<=60000000 and p['capture']
+        assert p['mode'] in ['Autonomous burst','Host-framed','CAM 1-cycle reactive','Live FIFO protected field'] and 1<=p['lanes']<=4
+        assert p['verdict']=='PASS' and (p['rate'] in ('26/70 us','889 us half') or 0<p['rate']<=60000000) and p['capture']
         assert all(0<=v<16 and t>0 for v,t in p['capture'])
         if 'entries' in p:assert len(p['entries'])==16 and max(p['entries'])<=512
     assert set(data['targets'])==set('DE')
@@ -62,9 +62,16 @@ def verify(path):
                 for filtered in (True,False):
                     pts=[r[3:] for r in p['probes'] if r[:3]==[q,b,filtered]]
                     assert len(pts)>=3 and all(0<=x<256 and 0<=j<=n<=67 and n for x,j,n in pts)
-    assert [int(r[0]) for r in data['mutations']]==list(range(1,101))
+    assert [int(r[0]) for r in data['mutations']]==list(range(1,132))
     assert all(r[-1]=='killed' for r in data['mutations'])
-    assert len(data['proofs'])==8
+    assert len(data['proofs'])==10
+    assert len(data['curves'])==6
+    assert all(len(v)==64 and all(b>a for a,b in zip(v,v[1:])) for v in data['curves'].values())
+    assert len(data['devices'])==3
+    for r in data['devices'].values():
+        assert r['holdout']==2000 and len(r['trace'])==512 and r['min_margin_ps']>0
+        assert len(r['eyes'])==2*r['states'] and len(r['machine'])==r['states']
+    assert len(data['pair'])==2 and data['pair'][0]['crc']!=data['pair'][1]['crc']
     for k,v in data['proofs'].items():
         assert 'DONE (PASS' in v and ('successful proof' if 'prove' in k else 'Reached cover') in v
     subprocess.run(['node','--check'],input=js.encode(),check=True)
@@ -99,7 +106,7 @@ if(isolated.hidden.length!==1||isolated.y.includes("1"))throw Error("unreachable
 if(experiment([[[0,0],[0,0]]],1e6,1,2).code!==null)throw Error("empty window");
 console.log("1000 custom machines, minimality, empty window PASS");
 """).encode(),check=True)
-    print("HTML, inline JS, offline links, 16 protocols + CAM, 1024 words, D/E probes, 100 mutants, 8 formal logs PASS")
+    print("HTML, inline JS, offline links, 42 exercises + CAM control, 2560 words, 378 steps, 131 mutants, 10 formal logs PASS")
 
 def browser(path):
     from playwright.sync_api import sync_playwright
@@ -107,6 +114,7 @@ def browser(path):
     with sync_playwright() as pw:
         b=pw.chromium.launch(channel="msedge",headless=True)
         page=b.new_page(offline=True)
+        page.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(path.resolve().as_uri())
         page.wait_for_selector('#graph')
@@ -115,10 +123,13 @@ def browser(path):
         page.wait_for_function("document.querySelector('#stage').textContent==='Complete'")
         assert len(page.locator('#graph circle').all())==8
         page.click('#proofTab')
-        for j in range(17):page.locator('#matrix tbody tr').nth(j).click()
+        for j in range(43):page.locator('#matrix tbody tr').nth(j).click()
         page.select_option('#camCase','0')
         page.select_option('#camCase','2')
-        for i in range(1,5):
+        for mode,count in [('Autonomous burst',31),('Host-framed',7),('CAM 1-cycle reactive',2),('Live FIFO protected field',3)]:
+            page.select_option('#filter',mode)
+            assert page.locator('#matrix tbody tr:visible').count()==count
+        for i in range(1,8):
             page.locator('#sections button').nth(i).click()
             if i in [1,2]:page.select_option('#peer','E')
             if i==1:page.select_option('#trans','9')
@@ -126,9 +137,15 @@ def browser(path):
                 page.select_option('#span','512')
                 page.click('#fault')
                 assert '534' in page.inner_text('#sample')
+            if i==5:
+                for k in range(6):page.select_option('#series',str(k))
+                for k in range(3):page.select_option('#metric',str(k))
+            if i==6:
+                for k in range(3):page.select_option('#device',str(k))
+                assert len(page.locator('#targetGraph circle').all())==8
             if i==3:page.fill('#find','WEN')
         page.set_viewport_size(dict(width=390,height=845))
-        for i in range(5):
+        for i in range(8):
             page.locator('#sections button').nth(i).click()
             assert page.evaluate("document.body.scrollWidth<=innerWidth")
         page.click('#liveTab')

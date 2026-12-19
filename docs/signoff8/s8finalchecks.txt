@@ -1,0 +1,37 @@
+$ verilator_bin.exe --lint-only -Wall --top-module tt_um_transducer_top src/rtl/tt_um_transducer_top.v src/tt_lane.v src/tt_period_estimator.v src/tt_codec.v src/tt_subcycle_chain.v src/tt_live.v src/sram_bb.v [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 0.522 MB sources in 9 modules, into 0.799 MB in 6 C++ files needing 0.000 MB
+- Verilator: Walltime 0.263 s (elab=0.033, cvt=0.178, bld=0.000); cpu 0.000 s on 1 threads; allocated 28.160 MB
+exit 0 (0.30 s) 00.txt
+$ sby -f -d ../build/s8c_top_prove top_formal.sby prove [formal]
+SBY  7:34:24 [../build/s8c_top_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  7:34:24 [../build/s8c_top_prove] summary: engine_0 did not produce any traces
+SBY  7:34:24 [../build/s8c_top_prove] summary: successful proof by k-induction.
+SBY  7:34:24 [../build/s8c_top_prove] DONE (PASS, rc=0)
+exit 0 (6.20 s) 01.txt
+$ python -m verification.synthesis [.]
+tx: preserved 64/64
+ref: preserved 208/208
+mux: preserved 63/63
+sample: preserved 208/208
+exit 0 (18.81 s) 02.txt
+$ python -m verification.check_4sram_floorplan [.]
+sram3 N (1262.24,491.40) um
+SRAM2 top clearance=46.80 um, M3 track centers=110
+overlaps=0 channels=[250.92, 273.6, 797.28] um halo>=20 um pitch=11.24 um hooks=8
+SRAM=318879.5904 um^2 die=1225257.0624 um^2 fraction=26.02553%
+exit 0 (0.16 s) 03.txt
+$ python -m sim.test_slice6_upgrades [.]
+codec clocks=128000 prefix clocks=131072 total=259072 all 256 offsets, recorder post=64
+PASS pin rows=302237
+$REPO\test\tb_pins.v:22: $finish called at 5037165172 (1ps)
+exit 0 (34.80 s) 04.txt
+$ python -m sim.test_live [.]
+PASS pin rows=59215
+$REPO\test\tb_pins.v:22: $finish called at 986960520 (1ps)
+protected fields 72 underflow and overflow checked
+exit 0 (5.41 s) 05.txt
+$ python -m pytest -q sim [.]
+..............................................................           [100%]
+62 passed in 344.70s (0:05:44)
+exit 0 (346.89 s) 06.txt

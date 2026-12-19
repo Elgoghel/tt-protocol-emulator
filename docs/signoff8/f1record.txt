@@ -1,0 +1,12 @@
+$ python -m sim.fastpins [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 0.680 MB sources in 10 modules, into 0.965 MB in 9 C++ files needing 0.000 MB
+- Verilator: Walltime 0.399 s (elab=0.046, cvt=0.268, bld=0.000); cpu 0.000 s on 1 threads; allocated 29.289 MB
+$REPO\build\fast_rtl\Vchip.exe
+exit 0 (7.23 s) 00.txt
+$ python -m verification.timed_vectors [.]
+Autonomous SPI 20139
+Local CAN fields 25593
+USB fields 27767
+total clocks 27767
+exit 0 (1.59 s) 01.txt

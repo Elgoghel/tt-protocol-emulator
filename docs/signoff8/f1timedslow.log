@@ -1,0 +1,9 @@
+runs/wokwi/final/sdf/nom_slow_1p08V_125C/tt_um_transducer_top__nom_slow_1p08V_125C.sdf c0884c4188c0e9b0856caa1e8721c029378ed05a7ee032e4f0a9f02c4117f453
+raw IOPATH 91002 annotated paths 64453 SRAM arcs 128 INTERCONNECT 68944 nonzero 41173
+compiled
+Clock probe delay 467 ps
+UART=5372 L-star=14017 SPI=750 CAN=5454 USB=2174 mismatches=0
+PASS timed replay
+$REPO\test\tb_sdf.v:62: $finish called at 462870819 (1ps)
+
+Verified SDF clock path 467 ps. No annotation warnings or errors.

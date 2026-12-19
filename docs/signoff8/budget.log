@@ -1,0 +1,22 @@
+netlist 6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c
+GDS 292651ccdbd981a3d5eddaf8e01e3b68acc28f217755c40e2cbf7e717d4ea08e
+die/core um^2 1225260 1208170
+utilization/core 0.723111 nonfill/die 0.7130290713807682
+design__power_grid_violation__count 0
+route__drc_errors 0
+design__lvs_error__count 0
+klayout__drc_error__count 0
+magic__illegal_overlap__count 0
+antenna__violating__nets 0
+antenna__violating__pins 0
+design__max_cap_violation__count 0
+design__max_fanout_violation__count 0
+design__max_slew_violation__count 0
+timing__hold_vio__count 0
+timing__setup_vio__count 0
+magic__drc_error__count 16
+IR ['Worstcase IR drop: 4.25e-04 V', 'Worstcase IR drop: 3.89e-04 V']
+nom_fast_1p32V_m40C setup/hold worst ns 3.336573778374387 0.14240709015088931 TNS 0 0
+nom_typ_1p20V_25C setup/hold worst ns 2.4698261912499104 0.35911363788010014 TNS 0 0
+nom_slow_1p08V_125C setup/hold worst ns 0.27972647212524115 0.6325178337905046 TNS 0 0
+Magic DEF/LEF markers require a separate layout audit.

@@ -1,0 +1,23 @@
+paths 1000 cutoff 5.258963 cfg starts 0 worst cfg []
+| From | To | Slack ns | Cell arcs | Logic | Instances |
+|---|---|---:|---:|---:|---|
+| subcycle.send | uio_out[0] | +0.279726 | 7 | 0 | _36622_ -> uio_out[0] |
+| trace_mode[0] | _00141_ | +0.494545 | 45 | 17 | _36270_ -> _37848_ |
+| sram1 | lanes[0].core.timer[11] | +0.573275 | 41 | 15 | sram1 -> _37657_ |
+| sram1 | lanes[0].core.timer[9] | +0.577710 | 43 | 17 | sram1 -> _37655_ |
+| sram1 | lanes[0].core.timer[10] | +0.586168 | 43 | 17 | sram1 -> _37656_ |
+| trace_mode[0] | lanes[1].core.tx_count[3] | +0.588566 | 46 | 18 | _36270_ -> _37325_ |
+| sram1 | lanes[0].core.timer[5] | +0.594568 | 43 | 17 | sram1 -> _37651_ |
+| sram1 | lanes[0].core.timer[7] | +0.595879 | 43 | 17 | sram1 -> _37653_ |
+| sram1 | lanes[0].core.timer[8] | +0.597838 | 43 | 17 | sram1 -> _37654_ |
+| sram1 | lanes[0].core.timer[6] | +0.602824 | 43 | 17 | sram1 -> _37652_ |
+| sram1 | lanes[0].core.timer[2] | +0.609722 | 43 | 17 | sram1 -> _37648_ |
+| sram1 | lanes[0].core.timer[0] | +0.615666 | 43 | 17 | sram1 -> _37646_ |
+| sram1 | lanes[0].core.timer[3] | +0.617495 | 43 | 17 | sram1 -> _37649_ |
+| sram1 | lanes[0].core.timer[4] | +0.639327 | 43 | 17 | sram1 -> _37650_ |
+| sram1 | lanes[0].core.timer[1] | +0.641990 | 43 | 17 | sram1 -> _37647_ |
+| sram1 | lanes[0].core.crc[10] | +0.651321 | 38 | 15 | sram1 -> _37571_ |
+| sram1 | lanes[0].core.crc[5] | +0.690232 | 38 | 15 | sram1 -> _37566_ |
+| sram1 | _00133_ | +0.703077 | 38 | 15 | sram1 -> _37840_ |
+| sram1 | lanes[0].core.crc[8] | +0.708731 | 38 | 15 | sram1 -> _37569_ |
+| trace_mode[0] | lanes[1].core.tx_shreg[1] | +0.754124 | 48 | 18 | _36270_ -> _37382_ |

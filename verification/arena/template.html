@@ -11,7 +11,7 @@ table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,
 @media(max-width:840px){body{padding:14px}.grid{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:14px}button{font-size:13px}.scroll{max-height:330px}}
 </style></head>
 <body><header><div class="brand"><svg width="43" height="32" viewBox="0 0 43 32" aria-hidden="true"><path d="M1 23H9V8H18V23H27V8H36V23H42" fill="none" stroke="#61efc3" stroke-width="3"/></svg>SIGNAL LAB</div>
-<nav><button id="liveTab" aria-pressed="true">Live custom X-Ray</button><button id="proofTab" aria-pressed="false">Verified silicon evidence</button></nav></header>
+<nav><button id="liveTab" aria-pressed="true">Custom X-Ray · JS</button><button id="proofTab" aria-pressed="false">Routed evidence</button></nav></header>
 <main id="live"><div class="hero"><span class="k">01 / Interactive model</span><h1>Discover a hidden protocol</h1>
 <p>Choose a binary machine. The learner asks for input sequences and refines its hypothesis from counterexamples. This runs locally in JavaScript. The evidence tab holds the actual netlist captures.</p></div>
 <div class="grid"><div class="card"><div class="between"><h2>Mystery device</h2><button id="random">Shuffle</button></div>
@@ -25,7 +25,7 @@ table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,
 <div class="card"><div class="between"><h2>Timing window</h2><small>256 commands · ideal channel</small></div><canvas id="eye" width="920" height="198"></canvas><div id="center" class="mono"></div></div></div></div>
 <details><summary>How the model works</summary><p>Lock uses 64 sampled training intervals at a nominal 60 MHz. Binary Mealy L* builds a closed, consistent observation table. The equivalence oracle searches the reachable product for the shortest disagreement. Witness words follow the chip layout with an illustrative EXT_SYNC event and a modeled clock truncated to 16 bits. The ideal noiseless window is swept independently of the learning queries. Custom runs never contact hardware.</p></details></main>
 <main id="evidence" hidden><div class="hero"><span class="k">02 / Recorded evidence</span><h1>Inside the routed design</h1><p id="origin"></p></div>
-<div id="stats" class="stats"></div><nav id="sections" class="tabbar"><button>Protocols</button><button>Targets D & E</button><button>Flight recorder</button><button>Mutations</button><button>Formal proofs</button></nav>
+<div id="stats" class="stats"></div><nav id="sections" class="tabbar"><button>Protocols</button><button>Targets D & E</button><button>Flight recorder</button><button>Mutations</button><button>Formal proofs</button><button>Tap timing</button><button>Devices</button><button>FIFO fields</button></nav>
 <section class="card" id="body"></section></main>
 <footer>SG13CMOS5L · 4 × 512 × 32 SRAM · 8 KiB · Offline laboratory</footer>
 <script type="application/json" id="data">__DATA__</script>

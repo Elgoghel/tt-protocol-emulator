@@ -1,0 +1,6 @@
+SBY 10:33:23 [../build/s8b_codec_cover] engine_0: smtbmc bitwuzla
+SBY 10:33:23 [../build/s8b_codec_cover] engine_0: ##   0:00:00  Reached cover statement in step 1 at tt_codec: tt_codec.v:66.9-66.64 (_witness_.check_tt_codec_v_66_cover_116)
+SBY 10:33:24 [../build/s8b_codec_cover] engine_0: ##   0:00:00  Reached cover statement in step 3 at tt_codec: tt_codec.v:65.9-65.85 (_witness_.check_tt_codec_v_65_cover_108)
+SBY 10:33:24 [../build/s8b_codec_cover] engine_0: ##   0:00:00  Reached cover statement in step 7 at tt_codec: tt_codec.v:67.9-67.68 (_witness_.check_tt_codec_v_67_cover_123)
+SBY 10:33:24 [../build/s8b_codec_cover] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 10:33:24 [../build/s8b_codec_cover] DONE (PASS, rc=0)

@@ -15,14 +15,21 @@ def prepare(archive,libdir,models):
     with zipfile.ZipFile(archive) as z:
         routed=z.read(f'runs/wokwi/final/nl/{TOP}.nl.v')
     print('nl sha256',hashlib.sha256(routed).hexdigest())
+    functional(routed,lib,models)
+
+
+def functional(routed,lib,models=None):
+    d=ROOT/'build'
+    assert hashlib.sha256(lib.read_bytes()).hexdigest()==LIBS['TT'][1]
     cells=d/'function.v'
     subprocess.run(['yosys','-ql',str(d/'func.log'),'-p',
         f'read_liberty -ignore_miss_func -ignore_miss_dir -ignore_miss_data_latch "{lib.as_posix()}"; write_verilog -noattr "{cells.as_posix()}"'],check=True)
-    direct=b'\n'.join((Path(models)/('sg13cmos5l_'+name+'.v')).read_bytes() for name in ('udp','stdcell'))
+    direct=None if models is None else b'\n'.join((Path(models)/('sg13cmos5l_'+name+'.v')).read_bytes() for name in ('udp','stdcell'))
     types=set(re.findall(rb'\b(sg13cmos5l_\w+)\s+',routed))
     print(len(types),'distinct routed cell types')
     # Normalize only the public wrapper order for historical positional benches.
     for name,defs in [('routed',cells.read_bytes()),('ihp_routed',direct)]:
+        if defs is None:continue
         missing=types-set(re.findall(rb'module\s+(sg13cmos5l_\w+)',defs))
         assert not missing,missing
         header,body=routed.split(b';',1)

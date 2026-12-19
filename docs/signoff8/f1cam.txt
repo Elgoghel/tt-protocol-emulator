@@ -1,0 +1,11 @@
+$ python -m sim.test_reactive_cam build/routed.v [.]
+CAM 0 spacing 3 edges 4096 turnaround misses 4096 post-sync clocks 3
+CAM 4 spacing 3 edges 4096 turnaround misses 0 post-sync clocks 1
+CAM 4 spacing 1 edges 4096 turnaround misses 0 post-sync clocks 1
+exit 0 (0.52 s) 00.txt
+$ python -m sim.test_protocol_gauntlet_35 build/routed.v 4 [.]
+WS2812B 1 97 97 800000 4 PASS
+JTAG 4 86 86 10000000 4 PASS
+total clocks 9382230
+PASS 42 distinct exercises, clocks 13408108
+exit 0 (107.61 s) 01.txt

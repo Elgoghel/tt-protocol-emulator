@@ -1,0 +1,188 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+243 (git sha1 f67048a5f, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `build/proof.ys' --
+
+1. Executing JSON frontend.
+Importing module gate from JSON tree.
+Importing module gold from JSON tree.
+
+2. Executing MITER pass (creating miter circuit).
+Creating miter cell "miter" with gold cell "gold" and gate cell "gate".
+
+2.1. Executing FLATTEN pass (flatten design).
+<suppressed ~2 debug messages>
+
+2.2. Executing OPT_EXPR pass (perform const folding).
+Optimizing module miter.
+<suppressed ~40 debug messages>
+Removed 0 unused cells and 17247 unused wires.
+
+3. Executing Verilog-2005 frontend: build/proof.v
+Parsing Verilog input from `build/proof.v' to AST representation.
+Generating RTLIL representation for module `\proof'.
+Successfully finished Verilog frontend.
+
+4. Executing HIERARCHY pass (managing design hierarchy).
+
+4.1. Analyzing design hierarchy..
+Top module:  \proof
+Used module:     \miter
+
+4.2. Analyzing design hierarchy..
+Top module:  \proof
+Used module:     \miter
+Removing unused module `\gold'.
+Removing unused module `\gate'.
+Removed 2 unused modules.
+
+5. Executing FLATTEN pass (flatten design).
+Deleting now unused module miter.
+<suppressed ~1 debug messages>
+
+6. Executing OPT pass (performing simple optimizations).
+
+6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module proof.
+<suppressed ~716 debug messages>
+
+6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\proof'.
+Computing hashes of 98903 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 98190 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 98036 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97991 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97733 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97700 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97698 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97697 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97695 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97694 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97692 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97691 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97689 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Computing hashes of 97688 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+<suppressed ~3645 debug messages>
+Removed a total of 1215 cells.
+
+6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \proof..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~6 debug messages>
+
+6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \proof.
+Performed a total of 0 changes.
+
+6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\proof'.
+Computing hashes of 97688 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Removed a total of 0 cells.
+
+6.6. Executing OPT_SHARE pass.
+
+6.7. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \proof..
+Removed 0 unused cells and 1060 unused wires.
+<suppressed ~1 debug messages>
+
+6.9. Executing OPT_EXPR pass (perform const folding).
+Optimizing module proof.
+
+6.10. Rerunning OPT passes. (Maybe there is more to do..)
+
+6.11. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \proof..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~6 debug messages>
+
+6.12. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \proof.
+Performed a total of 0 changes.
+
+6.13. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\proof'.
+Computing hashes of 97688 cells of `\proof'.
+Finding duplicate cells in `\proof'.
+Removed a total of 0 cells.
+
+6.14. Executing OPT_SHARE pass.
+
+6.15. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.16. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \proof..
+
+6.17. Executing OPT_EXPR pass (perform const folding).
+Optimizing module proof.
+
+6.18. Finished fast OPT passes. (There is nothing left to do.)
+
+7. Executing CHECK pass (checking for obvious problems).
+Checking module proof...
+Found and reported 0 problems.
+
+8. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up SAT problem:
+Final constraint equation: { } = { }
+Imported 97688 cells to SAT database.
+Import proof-constraint: \bad = 1'0
+Final proof equation: \bad = 1'0
+Import show expression: \i9
+Import show expression: \i8
+Import show expression: \i7
+Import show expression: \i6
+Import show expression: \i5
+Import show expression: \i4
+Import show expression: \i3
+Import show expression: \i2
+Import show expression: \i1
+Import show expression: \i0
+Import show expression: \bad
+
+Solving problem with 312662 variables and 812395 clauses..
+SAT proof finished - no model found: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$
+                 /$$__  $$    | $$_____/    | $$__  $$
+                | $$  \ $$    | $$          | $$  \ $$
+                | $$  | $$    | $$$$$       | $$  | $$
+                | $$  | $$    | $$__/       | $$  | $$
+                | $$/$$ $$    | $$          | $$  | $$
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/
+
+End of script. Logfile hash: 21d4bfbd91
+Yosys 0.71+243 (git sha1 f67048a5f, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 6% 4x opt_expr (0 sec), 6% 3x opt_merge (0 sec), ...

@@ -1,0 +1,5 @@
+$ python -m sim.test_live build/routed.v [.]
+PASS pin rows=59215
+$REPO\test\tb_pins.v:22: $finish called at 986960520 (1ps)
+protected fields 72 underflow and overflow checked
+exit 0 (267.53 s) 00.txt

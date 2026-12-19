@@ -1,0 +1,9 @@
+$ python -m verification.check_sram_m3 $WORK/gate1c/144c1594/GDS_logs.zip [.]
+Metal3 interior crossings 0 []
+Metal3 macro short markers 0 []
+exit 0 (1.80 s) 00.txt
+$ python -m verification.check_sram_m4 $WORK/live5/macro.lef $WORK/gate1c/144c1594/GDS_logs.zip [.]
+4 Metal4 blockages, 500 nm inset, 188 signal pins, 0 Metal4 signal pins per SRAM
+interior Metal4 signal segments 0 []
+raw Metal4 VGND shorts 0 []
+exit 0 (1.89 s) 01.txt

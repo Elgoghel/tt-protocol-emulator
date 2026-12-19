@@ -1,0 +1,13 @@
+SBY 10:22:46 [../build/s8b_top_cover] engine_0: smtbmc bitwuzla
+SBY 10:22:51 [../build/s8b_top_cover] engine_0: ##   0:00:01  Reached cover statement in step 7 at tt_um_transducer_top: tt_um_transducer_top.v:618.13-618.79 (_witness_.check_tt_um_transducer_top_v_618_cover_3901)
+SBY 10:22:54 [../build/s8b_top_cover] engine_0: ##   0:00:04  Reached cover statement in step 9 at tt_um_transducer_top: tt_um_transducer_top.v:615.13-615.31 (_witness_.check_tt_um_transducer_top_v_615_cover_3890)
+SBY 10:23:02 [../build/s8b_top_cover] engine_0: ##   0:00:12  Reached cover statement in step 10 at tt_um_transducer_top: tt_um_transducer_top.v:619.13-619.66 (_witness_.check_tt_um_transducer_top_v_619_cover_3908)
+SBY 10:23:13 [../build/s8b_top_cover] engine_0: ##   0:00:24  Reached cover statement in step 10 at tt_um_transducer_top: tt_um_transducer_top.v:616.13-616.37 (_witness_.check_tt_um_transducer_top_v_616_cover_3892)
+SBY 10:23:29 [../build/s8b_top_cover] engine_0: ##   0:00:39  Reached cover statement in step 15 at tt_um_transducer_top: tt_um_transducer_top.v:614.13-614.46 (_witness_.check_tt_um_transducer_top_v_614_cover_3885)
+SBY 10:24:26 [../build/s8b_top_cover] engine_0: ##   0:01:36  Reached cover statement in step 15 at tt_um_transducer_top: tt_um_transducer_top.v:613.13-613.71 (_witness_.check_tt_um_transducer_top_v_613_cover_3878)
+SBY 10:25:22 [../build/s8b_top_cover] engine_0: ##   0:02:32  Reached cover statement in step 15 at tt_um_transducer_top: tt_live.v:132.13-132.25 (_witness_.check_flatten_stream_tx__tt_live_v_132_cover_2985)
+SBY 10:26:15 [../build/s8b_top_cover] engine_0: ##   0:03:25  Reached cover statement in step 15 at tt_um_transducer_top: tt_live.v:131.13-131.45 (_witness_.check_flatten_stream_tx__tt_live_v_131_cover_2983)
+SBY 10:27:09 [../build/s8b_top_cover] engine_0: ##   0:04:19  Reached cover statement in step 17 at tt_um_transducer_top: tt_um_transducer_top.v:617.13-617.76 (_witness_.check_tt_um_transducer_top_v_617_cover_3894)
+SBY 10:28:40 [../build/s8b_top_cover] engine_0: ##   0:05:50  Reached cover statement in step 26 at tt_um_transducer_top: tt_live.v:130.13-130.35 (_witness_.check_flatten_stream_tx__tt_live_v_130_cover_2981)
+SBY 10:33:15 [../build/s8b_top_cover] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 10:33:15 [../build/s8b_top_cover] DONE (PASS, rc=0)

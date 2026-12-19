@@ -1,0 +1,6 @@
+trace verified 512 trigger 652 witness 0x28c1f80
+sensor {'period': 11, 'mq': 170, 'eq': 3, 'trials': 81, 'states': 7, 'entries': 14, 'witnesses': [(3, '0011010', 4528000), (5, '10001100100111111', 11734912)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 150, 'trace_witness': 42737536}
+trace verified 512 trigger 770 witness 0x3022740
+flash {'period': 13, 'mq': 110, 'eq': 2, 'trials': 65, 'states': 6, 'entries': 12, 'witnesses': [(3, '00110101011110011', 13832064)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 203, 'trace_witness': 50472768}
+trace verified 512 trigger 534 witness 0x2160740
+eeprom {'period': 9, 'mq': 145, 'eq': 3, 'trials': 97, 'states': 8, 'entries': 16, 'witnesses': [(3, '0011010101', 5508992), (7, '100011001', 4919168)], 'holdout': 2000, 'symbols': 38000, 'min_margin_ps': 150, 'trace_witness': 34998080}

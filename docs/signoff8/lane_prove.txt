@@ -1,0 +1,5 @@
+SBY 10:33:15 [../build/s8b_lane_prove] engine_0: smtbmc bitwuzla
+SBY 10:33:17 [../build/s8b_lane_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for basecase
+SBY 10:33:17 [../build/s8b_lane_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:17 [../build/s8b_lane_prove] summary: successful proof by k-induction.
+SBY 10:33:17 [../build/s8b_lane_prove] DONE (PASS, rc=0)

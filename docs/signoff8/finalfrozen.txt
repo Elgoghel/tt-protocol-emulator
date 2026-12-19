@@ -1,0 +1,87 @@
+$ python -m pytest -q sim [.]
+..............................................................           [100%]
+62 passed in 335.63s (0:05:35)
+exit 0 (338.44 s) 00.txt
+$ verilator_bin.exe --lint-only -Wall --top-module tt_um_transducer_top src/rtl/tt_um_transducer_top.v src/tt_lane.v src/tt_period_estimator.v src/tt_codec.v src/tt_subcycle_chain.v src/tt_live.v src/sram_bb.v [.]
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-614-g0207a7190 (mod)
+- Verilator: Built from 0.522 MB sources in 9 modules, into 0.799 MB in 6 C++ files needing 0.000 MB
+- Verilator: Walltime 0.243 s (elab=0.030, cvt=0.165, bld=0.000); cpu 0.000 s on 1 threads; allocated 28.133 MB
+exit 0 (0.86 s) 01.txt
+$ python -m verification.synthesis [.]
+tx: preserved 64/64
+ref: preserved 208/208
+mux: preserved 63/63
+sample: preserved 208/208
+exit 0 (16.23 s) 02.txt
+$ python -m verification.check_4sram_floorplan [.]
+sram3 N (1262.24,491.40) um
+SRAM2 top clearance=46.80 um, M3 track centers=110
+overlaps=0 channels=[250.92, 273.6, 797.28] um halo>=20 um pitch=11.24 um hooks=8
+SRAM=318879.5904 um^2 die=1225257.0624 um^2 fraction=26.02553%
+exit 0 (0.12 s) 03.txt
+$ python -m verification.mutate_rtl [.]
+('live', 'sticky idle', 'PASS', 'live', True)
+('live', 'missing underflow', 'PASS', 'live', True)
+('live', 'missing overflow', 'PASS', 'live', True)
+Killed 131/131 (100.00%).
+exit 0 (143.98 s) 04.txt
+$ sby -f -d ../build/s8b_live_prove live_formal.sby prove [formal]
+SBY 10:22:39 [../build/s8b_live_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:22:39 [../build/s8b_live_prove] summary: engine_0 did not produce any traces
+SBY 10:22:39 [../build/s8b_live_prove] summary: successful proof by k-induction.
+SBY 10:22:39 [../build/s8b_live_prove] DONE (PASS, rc=0)
+exit 0 (1.08 s) 05.txt
+$ sby -f -d ../build/s8b_live_cover live_formal.sby cover [formal]
+SBY 10:22:40 [../build/s8b_live_cover] summary:   reached cover statement tt_live._witness_.check_tt_live_v_131_cover_194 at tt_live.v:131.13-131.45 step 9
+SBY 10:22:40 [../build/s8b_live_cover] summary: cover trace: ..\build\s8b_live_cover\engine_0\trace2.vcd
+SBY 10:22:40 [../build/s8b_live_cover] summary:   reached cover statement tt_live._witness_.check_tt_live_v_130_cover_192 at tt_live.v:130.13-130.35 step 9
+SBY 10:22:40 [../build/s8b_live_cover] DONE (PASS, rc=0)
+exit 0 (1.41 s) 06.txt
+$ sby -f -d ../build/s8b_top_prove top_formal.sby prove [formal]
+SBY 10:22:46 [../build/s8b_top_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:22:46 [../build/s8b_top_prove] summary: engine_0 did not produce any traces
+SBY 10:22:46 [../build/s8b_top_prove] summary: successful proof by k-induction.
+SBY 10:22:46 [../build/s8b_top_prove] DONE (PASS, rc=0)
+exit 0 (5.66 s) 07.txt
+$ sby -f -d ../build/s8b_top_cover top_formal.sby cover [formal]
+SBY 10:33:15 [../build/s8b_top_cover] summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_614_cover_3885 at tt_um_transducer_top.v:614.13-614.46 step 15
+SBY 10:33:15 [../build/s8b_top_cover] summary: and 5 further traces
+SBY 10:33:15 [../build/s8b_top_cover] summary: see ../build/s8b_top_cover/PASS for a complete summary
+SBY 10:33:15 [../build/s8b_top_cover] DONE (PASS, rc=0)
+exit 0 (628.97 s) 08.txt
+$ sby -f -d ../build/s8b_lane_prove lane_formal.sby prove [formal]
+SBY 10:33:17 [../build/s8b_lane_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:17 [../build/s8b_lane_prove] summary: engine_0 did not produce any traces
+SBY 10:33:17 [../build/s8b_lane_prove] summary: successful proof by k-induction.
+SBY 10:33:17 [../build/s8b_lane_prove] DONE (PASS, rc=0)
+exit 0 (2.05 s) 09.txt
+$ sby -f -d ../build/s8b_lane_cover lane_formal.sby cover [formal]
+SBY 10:33:22 [../build/s8b_lane_cover] summary:   reached cover statement tt_lane._witness_.check_tt_lane_v_636_cover_611 at tt_lane.v:636.9-636.63 step 5
+SBY 10:33:22 [../build/s8b_lane_cover] summary: and 3 further traces
+SBY 10:33:22 [../build/s8b_lane_cover] summary: see ../build/s8b_lane_cover/PASS for a complete summary
+SBY 10:33:22 [../build/s8b_lane_cover] DONE (PASS, rc=0)
+exit 0 (4.50 s) 10.txt
+$ sby -f -d ../build/s8b_codec_prove codec_formal.sby prove [formal]
+SBY 10:33:23 [../build/s8b_codec_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:23 [../build/s8b_codec_prove] summary: engine_0 did not produce any traces
+SBY 10:33:23 [../build/s8b_codec_prove] summary: successful proof by k-induction.
+SBY 10:33:23 [../build/s8b_codec_prove] DONE (PASS, rc=0)
+exit 0 (1.03 s) 11.txt
+$ sby -f -d ../build/s8b_codec_cover codec_formal.sby cover [formal]
+SBY 10:33:24 [../build/s8b_codec_cover] summary:   reached cover statement tt_codec._witness_.check_tt_codec_v_65_cover_108 at tt_codec.v:65.9-65.85 step 3
+SBY 10:33:24 [../build/s8b_codec_cover] summary: cover trace: ..\build\s8b_codec_cover\engine_0\trace2.vcd
+SBY 10:33:24 [../build/s8b_codec_cover] summary:   reached cover statement tt_codec._witness_.check_tt_codec_v_67_cover_123 at tt_codec.v:67.9-67.68 step 7
+SBY 10:33:24 [../build/s8b_codec_cover] DONE (PASS, rc=0)
+exit 0 (1.02 s) 12.txt
+$ sby -f -d ../build/s8b_period_prove period_formal.sby prove [formal]
+SBY 10:33:25 [../build/s8b_period_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY 10:33:25 [../build/s8b_period_prove] summary: engine_0 did not produce any traces
+SBY 10:33:25 [../build/s8b_period_prove] summary: successful proof by k-induction.
+SBY 10:33:25 [../build/s8b_period_prove] DONE (PASS, rc=0)
+exit 0 (1.03 s) 13.txt
+$ sby -f -d ../build/s8b_period_cover period_formal.sby cover [formal]
+SBY 10:33:28 [../build/s8b_period_cover] summary:   reached cover statement tt_period_estimator._witness_.check_tt_period_estimator_v_95_cover_90 at tt_period_estimator.v:95.13-95.62 step 28
+SBY 10:33:28 [../build/s8b_period_cover] summary: cover trace: ..\build\s8b_period_cover\engine_0\trace2.vcd
+SBY 10:33:28 [../build/s8b_period_cover] summary:   reached cover statement tt_period_estimator._witness_.check_tt_period_estimator_v_96_cover_93 at tt_period_estimator.v:96.13-96.63 step 35
+SBY 10:33:28 [../build/s8b_period_cover] DONE (PASS, rc=0)
+exit 0 (3.34 s) 14.txt

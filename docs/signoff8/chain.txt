@@ -1,0 +1,11 @@
+GDS 292651ccdbd981a3d5eddaf8e01e3b68acc28f217755c40e2cbf7e717d4ea08e
+tx 64 matched, routed net length mean/max um 13.523515625 20.46
+mux 63 matched, routed net length mean/max um 17.068571428571428 63.18
+ref 208 matched, routed net length mean/max um 13.190889423076923 20.76
+sample 208 matched, routed net length mean/max um 27.58480769230769 85.2
+fast rise {'reversals': 0, 'ties': 0, 'min_ps': 38, 'mean_ps': 49.92063492063492, 'DNL_ps': 11.920634920634917, 'INL_ps': 23.253968253968424, 'span_ns': 3.145} half-cycle buffers 167
+fast fall {'reversals': 0, 'ties': 0, 'min_ps': 39, 'mean_ps': 48.36507936507937, 'DNL_ps': 9.365079365079367, 'INL_ps': 21.031746031746025, 'span_ns': 3.047} half-cycle buffers 173
+typ rise {'reversals': 0, 'ties': 0, 'min_ps': 60, 'mean_ps': 77.76190476190476, 'DNL_ps': 22.23809523809524, 'INL_ps': 40.52380952380963, 'span_ns': 4.899} half-cycle buffers 107
+typ fall {'reversals': 0, 'ties': 0, 'min_ps': 60, 'mean_ps': 74.36507936507937, 'DNL_ps': 14.365079365079367, 'INL_ps': 30.031746031746025, 'span_ns': 4.685} half-cycle buffers 112
+slow rise {'reversals': 0, 'ties': 0, 'min_ps': 100, 'mean_ps': 127.80952380952381, 'DNL_ps': 27.80952380952381, 'INL_ps': 63.80952380952385, 'span_ns': 8.052} half-cycle buffers 65
+slow fall {'reversals': 0, 'ties': 0, 'min_ps': 96, 'mean_ps': 121.5079365079365, 'DNL_ps': 25.507936507936506, 'INL_ps': 53.17460317460336, 'span_ns': 7.655} half-cycle buffers 68

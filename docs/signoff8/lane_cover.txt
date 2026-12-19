@@ -1,0 +1,12 @@
+SBY 10:33:17 [../build/s8b_lane_cover] engine_0: smtbmc bitwuzla
+SBY 10:33:19 [../build/s8b_lane_cover] engine_0: ##   0:00:00  Reached cover statement in step 4 at tt_lane: tt_lane.v:635.9-635.96 (_witness_.check_tt_lane_v_635_cover_604)
+SBY 10:33:19 [../build/s8b_lane_cover] engine_0: ##   0:00:00  Reached cover statement in step 4 at tt_lane: tt_lane.v:617.13-617.41 (_witness_.check_tt_lane_v_617_cover_579)
+SBY 10:33:19 [../build/s8b_lane_cover] engine_0: ##   0:00:00  Reached cover statement in step 5 at tt_lane: tt_lane.v:615.13-615.46 (_witness_.check_tt_lane_v_615_cover_572)
+SBY 10:33:19 [../build/s8b_lane_cover] engine_0: ##   0:00:00  Reached cover statement in step 5 at tt_lane: tt_lane.v:616.13-616.58 (_witness_.check_tt_lane_v_616_cover_575)
+SBY 10:33:20 [../build/s8b_lane_cover] engine_0: ##   0:00:01  Reached cover statement in step 5 at tt_lane: tt_lane.v:636.9-636.63 (_witness_.check_tt_lane_v_636_cover_611)
+SBY 10:33:20 [../build/s8b_lane_cover] engine_0: ##   0:00:01  Reached cover statement in step 6 at tt_lane: tt_lane.v:613.13-613.40 (_witness_.check_tt_lane_v_613_cover_569)
+SBY 10:33:20 [../build/s8b_lane_cover] engine_0: ##   0:00:01  Reached cover statement in step 6 at tt_lane: tt_lane.v:614.13-614.28 (_witness_.check_tt_lane_v_614_cover_571)
+SBY 10:33:21 [../build/s8b_lane_cover] engine_0: ##   0:00:02  Reached cover statement in step 6 at tt_lane: tt_lane.v:608.13-608.50 (_witness_.check_tt_lane_v_608_cover_561)
+SBY 10:33:21 [../build/s8b_lane_cover] engine_0: ##   0:00:02  Reached cover statement in step 6 at tt_lane: tt_lane.v:637.9-637.54 (_witness_.check_tt_lane_v_637_cover_616)
+SBY 10:33:22 [../build/s8b_lane_cover] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 10:33:22 [../build/s8b_lane_cover] DONE (PASS, rc=0)

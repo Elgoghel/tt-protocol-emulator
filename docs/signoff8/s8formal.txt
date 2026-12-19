@@ -1,0 +1,60 @@
+$ sby -f -d ../build/s8b_live_prove live_formal.sby prove [formal]
+SBY  7:27:13 [../build/s8b_live_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  7:27:13 [../build/s8b_live_prove] summary: engine_0 did not produce any traces
+SBY  7:27:13 [../build/s8b_live_prove] summary: successful proof by k-induction.
+SBY  7:27:13 [../build/s8b_live_prove] DONE (PASS, rc=0)
+exit 0 (1.08 s) 00.txt
+$ sby -f -d ../build/s8b_live_cover live_formal.sby cover [formal]
+SBY  7:27:15 [../build/s8b_live_cover] summary:   reached cover statement tt_live._witness_.check_tt_live_v_131_cover_194 at tt_live.v:131.13-131.45 step 9
+SBY  7:27:15 [../build/s8b_live_cover] summary: cover trace: ..\build\s8b_live_cover\engine_0\trace2.vcd
+SBY  7:27:15 [../build/s8b_live_cover] summary:   reached cover statement tt_live._witness_.check_tt_live_v_130_cover_192 at tt_live.v:130.13-130.35 step 9
+SBY  7:27:15 [../build/s8b_live_cover] DONE (PASS, rc=0)
+exit 0 (1.53 s) 01.txt
+$ sby -f -d ../build/s8b_top_prove top_formal.sby prove [formal]
+SBY  7:27:20 [../build/s8b_top_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  7:27:20 [../build/s8b_top_prove] summary: engine_0 did not produce any traces
+SBY  7:27:20 [../build/s8b_top_prove] summary: successful proof by k-induction.
+SBY  7:27:20 [../build/s8b_top_prove] DONE (PASS, rc=0)
+exit 0 (5.78 s) 02.txt
+$ sby -f -d ../build/s8b_top_cover top_formal.sby cover [formal]
+SBY  7:43:07 [../build/s8b_top_cover] summary:   reached cover statement tt_um_transducer_top._witness_.check_flatten_stream_tx__tt_live_v_131_cover_2978 at tt_live.v:131.13-131.45 step 15
+SBY  7:43:07 [../build/s8b_top_cover] summary: and 5 further traces
+SBY  7:43:07 [../build/s8b_top_cover] summary: see ../build/s8b_top_cover/PASS for a complete summary
+SBY  7:43:07 [../build/s8b_top_cover] DONE (PASS, rc=0)
+exit 0 (946.58 s) 03.txt
+$ sby -f -d ../build/s8b_lane_prove lane_formal.sby prove [formal]
+SBY  7:43:09 [../build/s8b_lane_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  7:43:09 [../build/s8b_lane_prove] summary: engine_0 did not produce any traces
+SBY  7:43:09 [../build/s8b_lane_prove] summary: successful proof by k-induction.
+SBY  7:43:09 [../build/s8b_lane_prove] DONE (PASS, rc=0)
+exit 0 (2.08 s) 04.txt
+$ sby -f -d ../build/s8b_lane_cover lane_formal.sby cover [formal]
+SBY  7:43:14 [../build/s8b_lane_cover] summary:   reached cover statement tt_lane._witness_.check_tt_lane_v_636_cover_611 at tt_lane.v:636.9-636.63 step 5
+SBY  7:43:14 [../build/s8b_lane_cover] summary: and 3 further traces
+SBY  7:43:14 [../build/s8b_lane_cover] summary: see ../build/s8b_lane_cover/PASS for a complete summary
+SBY  7:43:14 [../build/s8b_lane_cover] DONE (PASS, rc=0)
+exit 0 (4.64 s) 05.txt
+$ sby -f -d ../build/s8b_codec_prove codec_formal.sby prove [formal]
+SBY  7:43:15 [../build/s8b_codec_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  7:43:15 [../build/s8b_codec_prove] summary: engine_0 did not produce any traces
+SBY  7:43:15 [../build/s8b_codec_prove] summary: successful proof by k-induction.
+SBY  7:43:15 [../build/s8b_codec_prove] DONE (PASS, rc=0)
+exit 0 (1.08 s) 06.txt
+$ sby -f -d ../build/s8b_codec_cover codec_formal.sby cover [formal]
+SBY  7:43:16 [../build/s8b_codec_cover] summary:   reached cover statement tt_codec._witness_.check_tt_codec_v_65_cover_108 at tt_codec.v:65.9-65.85 step 3
+SBY  7:43:16 [../build/s8b_codec_cover] summary: cover trace: ..\build\s8b_codec_cover\engine_0\trace2.vcd
+SBY  7:43:16 [../build/s8b_codec_cover] summary:   reached cover statement tt_codec._witness_.check_tt_codec_v_67_cover_123 at tt_codec.v:67.9-67.68 step 7
+SBY  7:43:16 [../build/s8b_codec_cover] DONE (PASS, rc=0)
+exit 0 (1.08 s) 07.txt
+$ sby -f -d ../build/s8b_period_prove period_formal.sby prove [formal]
+SBY  7:43:17 [../build/s8b_period_prove] summary: engine_0 (smtbmc bitwuzla) returned pass for induction
+SBY  7:43:17 [../build/s8b_period_prove] summary: engine_0 did not produce any traces
+SBY  7:43:17 [../build/s8b_period_prove] summary: successful proof by k-induction.
+SBY  7:43:17 [../build/s8b_period_prove] DONE (PASS, rc=0)
+exit 0 (1.09 s) 08.txt
+$ sby -f -d ../build/s8b_period_cover period_formal.sby cover [formal]
+SBY  7:43:21 [../build/s8b_period_cover] summary:   reached cover statement tt_period_estimator._witness_.check_tt_period_estimator_v_95_cover_90 at tt_period_estimator.v:95.13-95.62 step 28
+SBY  7:43:21 [../build/s8b_period_cover] summary: cover trace: ..\build\s8b_period_cover\engine_0\trace2.vcd
+SBY  7:43:21 [../build/s8b_period_cover] summary:   reached cover statement tt_period_estimator._witness_.check_tt_period_estimator_v_96_cover_93 at tt_period_estimator.v:96.13-96.63 step 35
+SBY  7:43:21 [../build/s8b_period_cover] DONE (PASS, rc=0)
+exit 0 (3.62 s) 09.txt
