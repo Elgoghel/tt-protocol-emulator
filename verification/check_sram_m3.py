@@ -3,7 +3,7 @@ import re
 import sys
 from zipfile import ZipFile
 
-from verification.check_sram_m4 import overlap, read_def, segments
+from verification.check_sram_m4 import overlap, read_def, read_step, segments
 
 
 def audit(archive):
@@ -19,7 +19,7 @@ def audit(archive):
         assert len(rects) == 4
         crossings = [(name, net, box) for net, box in segments(de, 'Metal3')
                      for name, rect in rects.items() if overlap(box, rect)]
-        drc = z.read('runs/wokwi/48-openroad-detailedrouting/tt_um_transducer_top.drc').decode()
+        drc = read_step(z, '-openroad-detailedrouting/tt_um_transducer_top.drc')
         shorts = re.findall(r'srcs: inst:(sram\d) net:(\S+)\s+bbox = \(.*? on Layer Metal3', drc)
         print('Metal3 interior crossings', len(crossings), crossings[:8])
         print('Metal3 macro short markers', len(shorts), shorts[:8])

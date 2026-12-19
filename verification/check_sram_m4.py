@@ -19,8 +19,14 @@ def segments(de, layer='Metal4'):
             prev=xy
 def overlap(a,b):
  return all(a[i]<b[i+2] and b[i]<a[i+2] for i in [0,1])
+def read_step(z, suffix):
+    # Inserting an earlier step changes the numeric prefixes in the archive.
+    path, = [p for p in z.namelist() if p.startswith('runs/wokwi/') and p.endswith(suffix)]
+    return z.read(path).decode()
+
+
 def read_def(z):
- return z.read('runs/wokwi/56-openroad-fillinsertion/tt_um_transducer_top.def').decode()
+    return read_step(z, '-openroad-fillinsertion/tt_um_transducer_top.def')
 
 import sys
 from hashlib import sha256
@@ -53,7 +59,7 @@ def audit(lef, archive):
             assert re.search(r'- '+name+r' \S+ .*FIXED \( '+str(x)+' '+str(y)+r' \) '+item['orientation']+' ',de)
         hits=[(net,b) for net,b in segments(de) if any(overlap(b,box) for box in boxes)]
         print('interior Metal4 signal segments',len(hits),hits[:8])
-        drc=z.read('runs/wokwi/48-openroad-detailedrouting/tt_um_transducer_top.drc').decode()
+        drc=read_step(z, '-openroad-detailedrouting/tt_um_transducer_top.drc')
         shorts=re.findall(r'srcs: net:VGND net:(\S+)\s+bbox = \(.*? on Layer Metal4',drc)
         print('raw Metal4 VGND shorts',len(shorts),shorts)
         if hits or shorts:
