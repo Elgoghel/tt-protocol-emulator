@@ -19,5 +19,8 @@ extern "C" unsigned tick(unsigned ui,unsigned uio,unsigned reset_n) {
 CPP
 common=(-std=c++17 -O1 -Ibuild/obj -I"$inc" -I"$inc/vltstd" build/obj/*.cpp "$inc/verilated.cpp" "$inc/verilated_threads.cpp")
 g++ "${common[@]}" -pthread sim/fastpins.cpp -o build/golden
-em++ "${common[@]}" build/bridge.cpp --no-entry -sALLOW_MEMORY_GROWTH=1 -sMODULARIZE=1 \
+# Single-threaded wasm has no CPU spin hint. Override only the runtime header.
+cp -r "$inc" build/runtime
+sed -i '/# *error "Missing VL_CPU_RELAX()/c\# define VL_CPU_RELAX() ((void)0)' build/runtime/verilatedos.h
+em++ -Ibuild/runtime -Ibuild/runtime/vltstd -std=c++17 -O1 -Ibuild/obj build/obj/*.cpp build/runtime/verilated{,_threads}.cpp build/bridge.cpp --no-entry -sALLOW_MEMORY_GROWTH=1 -sMODULARIZE=1 \
   -sEXPORT_NAME=TTChip -sEXPORTED_FUNCTIONS='["_tick"]' -o build/web/rtl_sim.js

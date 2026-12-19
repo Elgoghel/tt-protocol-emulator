@@ -63,6 +63,19 @@ specs.update({
  'usb_ls':'usb_signalling:dp=1:dm=0:signalling=low-speed',
  'usb_token':'usb_signalling:dp=1:dm=0:signalling=low-speed',
 })
+specs.update({
+    'rs_485_de_turnaround':'uart:rx=0:baudrate=100000',
+    'swd_turnaround':'swd:swclk=1:swdio=0',
+    'dht11':'am230x:sda=0:device=dht11',
+    'dht22':'am230x:sda=0',
+    'tdm_audio':'tdm_audio:clock=1:frame=2:data=0:bps=8:channels=4',
+    'microwire_write':'spi:clk=1:mosi=0:cs=2:cs_polarity=active-high:wordsize=25',
+    'wiegand_26':'wiegand:d0=0:d1=1',
+    'ws2812b':'rgb_led_ws281x:din=0',
+    'nec':'ir_nec:ir=0:polarity=active-high',
+    'rc5':'ir_rc5:ir=0:polarity=active-low',
+    'dmx512':'uart:rx=0:baudrate=250000:stop_bits=2.0',
+})
 bad=[]
 for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items():
     p=Path('docs/waves')/name
@@ -77,10 +90,23 @@ for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items
             if p.stem in ['ps_2','smbus_pec']:
                 b=bytes(int(x&5==5)+2*int(x&10==10) for x in b)
             if p.stem.startswith('usb_'):
-                b=bytes(1 if x&1 else 2 for x in b)
+                b=bytes([2])*40+bytes(2 if x&1 else 1 for x in b)+bytes(80)+bytes([1])*40
             idle=1 if spec.startswith(('uart','can','onewire','usb','ir_')) else 3 if p.stem=='ps_2' else b[0]
-            data.write_bytes(bytes([idle])*1200+b+bytes([b[-1]])*1200)
+            tail=b[-1]
+            pre=post=1200
+            if p.stem=='lin_2_1':b=b[42000:]
+            if p.stem=='dmx512':b=b[6720:]
+            if p.stem=='ps_2':tail=3
+            if p.stem=='nec':idle=tail=0;pre=post=600000
+            if p.stem=='rc5':idle=tail=1;pre=post=600000
+            if p.stem=='wiegand_26':idle=tail=3;post=2400000
+            if p.stem=='tdm_audio':idle=0
+            if p.stem=='ws2812b':idle=tail=0;pre=post=6000
+            if p.stem.startswith('dht'):
+                idle=tail=1
+                b=bytes(1200000)+bytes([1])*1800+b
+            data.write_bytes(bytes([idle])*pre+b+bytes([tail])*post)
         r=invoke(key,'--protocol-decoder-samplenum','-i',str(data),'-I','binary:numchannels=8:samplerate=60000000','-P',spec,'-A',spec.split(':')[0])
         print(key,r.returncode,len(r.stdout))
-        if r.returncode or not r.stdout.strip() or r.stderr.strip():bad.append(key)
+        if r.returncode or not r.stdout.strip() or r.stderr.strip() or re.search(rb'error|invalid|warning|mismatch',r.stdout,re.I):bad.append(key)
 assert not bad,bad
