@@ -106,6 +106,7 @@ def validate(name,stream,wire):
         'smbus_pec':['Address write: 52','Data write: 16','Data write: 5A','Data write: 4B','Stop'],
         'i2c_bus':['Address write: 52','Data write: 00','Data write: FF','Stop'],
     }
+    if name=='i2c':name='i2c_bus'
     if name in uart:exact(uart[name])
     elif name in checks:require(*checks[name])
     elif name=='dmx512':
@@ -144,7 +145,12 @@ for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items
     original=b
     data=Path('build')/(p.stem+'.bin')
     data.write_bytes(b)
-    for mode,spec in [('timing','timing:data=0'),('protocol',specs.get(p.stem))]:
+    # Require exact interval matches on every pin with two or more edges.
+    modes=[('timing','timing:data=0')]
+    for pin in range(1,p.read_text().count('$var wire')):
+        count=sum((x^y)>>pin&1 for x,y in zip(b,b[1:]))
+        if count>=2:modes.append(('timing'+str(pin),'timing:data='+str(pin)))
+    for mode,spec in modes+[('protocol',specs.get(p.stem))]:
         if not spec:continue
         key=p.stem+'_'+mode
         if mode=='protocol':
@@ -178,8 +184,9 @@ for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items
             data.write_bytes(bytes([idle])*pre+b+bytes([tail])*post)
         r=invoke(key,'--protocol-decoder-samplenum','-i',str(data),'-I','binary:numchannels=8:samplerate=60000000','-P',spec,'-A',spec.split(':')[0])
         print(key,r.returncode,len(r.stdout))
-        if mode=='timing':
-            boundaries=[i for i in range(1,len(b)) if (b[i]^b[i-1])&1]
+        if mode.startswith('timing'):
+            pin=int(spec[-1])
+            boundaries=[i for i in range(1,len(b)) if (b[i]^b[i-1])&(1<<pin)]
             pairs=list(zip(boundaries,boundaries[1:]))
             stamps=[tuple(map(int,m)) for m in re.findall(rb'^(\d+)-(\d+) timing-',r.stdout,re.M)]
             if stamps[::2]!=pairs or stamps[1::2]!=pairs:
@@ -191,5 +198,5 @@ for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items
                 bad.append(key+' content')
         if r.returncode or not r.stdout.strip() or r.stderr.strip() or re.search(rb'error|invalid|warning|mismatch|must be|not valid|unexpected',r.stdout,re.I):bad.append(key)
 assert not bad,bad
-print('45 timing checks and',len(specs),'field decoders PASS')
+print('45 captures,',len(list(root.glob('*_timing*.txt')))-1,'timing channels and',len(specs),'field views PASS')
 (root/'coverage.json').write_text(json.dumps(specs,indent=2)+'\n')
