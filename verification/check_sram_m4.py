@@ -7,10 +7,10 @@ The signoff checks remain routing DRC, PDN connectivity, KLayout and LVS.
 from pathlib import Path
 import re,json
 from zipfile import ZipFile
-def segments(de):
+def segments(de, layer='Metal4'):
  for net in de.split('\nNETS ')[1].split('END NETS')[0].split('\n    - ')[1:]:
     for route in re.split(r'(?:NEW|ROUTED) ',net)[1:]:
-        if not route.startswith('Metal4 '):continue
+        if not route.startswith(layer+' '):continue
         prev=None
         for point in re.findall(r'\( ([\d*]+) ([\d*]+)(?: -?\d+)? \)',route.split('RECT')[0]):
             xy=tuple(int(v) if v!='*' else prev[i] for i,v in enumerate(point))

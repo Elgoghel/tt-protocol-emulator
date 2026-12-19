@@ -25,6 +25,17 @@ def check():
             assert x==coords[i-2][0]
         coords.append((x,y))
         print(f"sram{i} {m['orientation']} ({x/1000:.2f},{y/1000:.2f}) um")
+    # Reserve the upper-left signal channel above the full SRAM2 OBS.
+    # Use the actual Metal3 track pitch and leave the edge spacing intact.
+    top=coords[2][1]+H
+    tracks=sum(top+340<=t<=CORE[3]-340 for t in range(420,CORE[3],420))
+    print(f"SRAM2 top clearance={(CORE[3]-top)/1000:.2f} um, M3 track centers={tracks}")
+    assert CORE[3]-top>=39240
+    boxes=set()
+    for layer,*values in (line.split() for line in cfg['ROUTING_OBSTRUCTIONS']):
+        assert layer=='Metal4'
+        boxes.add(tuple(round(1000*float(v)) for v in values))
+    assert boxes=={(x+500,y+500,x+W-500,y+H-500) for x,y in coords}
     gaps=[]
     for (x,y),(u,v) in combinations(coords,2):
         dx,dy=abs(x-u)-W,abs(y-v)-H
