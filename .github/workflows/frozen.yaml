@@ -1,0 +1,41 @@
+name: Frozen verification
+on:
+  push:
+    branches: [slice7-subcycle]
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: python verification/freeze_guard.py
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator
+          git clone --depth 1 --branch 4.0.15 https://github.com/emscripten-core/emsdk.git build/emsdk
+          build/emsdk/emsdk install 4.0.15
+          build/emsdk/emsdk activate 4.0.15
+          source build/emsdk/emsdk_env.sh
+          bash scripts/build_wasm.sh
+          node scripts/parity.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frozen-wasm
+          path: build/web/
+  sigrok:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: python verification/freeze_guard.py
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y sigrok-cli libsigrokdecode4
+          python verification/upstream.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upstream-decodes
+          path: build/sigrok/
