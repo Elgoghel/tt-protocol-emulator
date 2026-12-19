@@ -1,0 +1,139 @@
+{
+  "url": "https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34973207",
+  "freeze": "2026-12-19T12:49:47+00:00",
+  "beacon": "2026-12-19T23:29:45+00:00",
+  "elapsed_seconds": 38398,
+  "seed": "cc178ba337eac68394b33227239aadbb0491fab254bb9996bcab67ab6f82ce26",
+  "results": [
+    {
+      "name": "blind1",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 5,
+      "pairs": 10,
+      "common_eye_ps": [
+        941,
+        2057
+      ],
+      "mq": 75,
+      "eq": 2,
+      "witnesses": [
+        [
+          2,
+          "00110101011",
+          8720192
+        ]
+      ],
+      "period": 13
+    },
+    {
+      "name": "blind2",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 6,
+      "pairs": 15,
+      "common_eye_ps": [
+        941,
+        2057
+      ],
+      "mq": 69,
+      "eq": 3,
+      "witnesses": [
+        [
+          3,
+          "00110",
+          3868480
+        ],
+        [
+          5,
+          "1000",
+          2953024
+        ]
+      ],
+      "period": 14
+    },
+    {
+      "name": "blind3",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 7,
+      "pairs": 21,
+      "common_eye_ps": [
+        866,
+        1940
+      ],
+      "mq": 80,
+      "eq": 3,
+      "witnesses": [
+        [
+          1,
+          "001",
+          1509184
+        ],
+        [
+          6,
+          "10000",
+          2826048
+        ]
+      ],
+      "period": 10
+    },
+    {
+      "name": "blind4",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 8,
+      "pairs": 28,
+      "common_eye_ps": [
+        941,
+        1940
+      ],
+      "mq": 117,
+      "eq": 3,
+      "witnesses": [
+        [
+          1,
+          "001",
+          2426752
+        ],
+        [
+          6,
+          "10000001101",
+          11343680
+        ]
+      ],
+      "period": 17
+    },
+    {
+      "name": "blind5",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 9,
+      "pairs": 36,
+      "common_eye_ps": [
+        941,
+        2057
+      ],
+      "mq": 117,
+      "eq": 3,
+      "witnesses": [
+        [
+          2,
+          "001101",
+          4458304
+        ],
+        [
+          6,
+          "100000011",
+          7016320
+        ]
+      ],
+      "period": 13
+    }
+  ]
+}

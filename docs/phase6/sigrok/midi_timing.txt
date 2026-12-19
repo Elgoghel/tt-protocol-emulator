@@ -1,0 +1,28 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/midi.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=0 -A timing
+exit 0
+9600-11520 timing-1: 32.000 μs (31.250 kHz)
+9600-11520 timing-1: 32.000 μs (31.250 kHz)
+11520-15360 timing-1: 64.000 μs (15.625 kHz)
+11520-15360 timing-1: 48.000 μs (20.833 kHz)
+15360-19200 timing-1: 64.000 μs (15.625 kHz)
+15360-19200 timing-1: 53.333 μs (18.750 kHz)
+19200-21120 timing-1: 32.000 μs (31.250 kHz)
+19200-21120 timing-1: 48.000 μs (20.833 kHz)
+21120-30720 timing-1: 160.000 μs (6.250 kHz)
+21120-30720 timing-1: 70.400 μs (14.205 kHz)
+30720-36480 timing-1: 96.000 μs (10.417 kHz)
+30720-36480 timing-1: 74.667 μs (13.393 kHz)
+36480-38400 timing-1: 32.000 μs (31.250 kHz)
+36480-38400 timing-1: 68.571 μs (14.583 kHz)
+38400-44160 timing-1: 96.000 μs (10.417 kHz)
+38400-44160 timing-1: 72.000 μs (13.889 kHz)
+44160-48000 timing-1: 64.000 μs (15.625 kHz)
+44160-48000 timing-1: 71.111 μs (14.062 kHz)
+48000-49920 timing-1: 32.000 μs (31.250 kHz)
+48000-49920 timing-1: 67.200 μs (14.881 kHz)
+49920-53760 timing-1: 64.000 μs (15.625 kHz)
+49920-53760 timing-1: 66.909 μs (14.946 kHz)
+53760-55680 timing-1: 32.000 μs (31.250 kHz)
+53760-55680 timing-1: 64.000 μs (15.625 kHz)
+
+STDERR

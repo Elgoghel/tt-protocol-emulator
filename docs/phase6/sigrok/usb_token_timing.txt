@@ -1,0 +1,20 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/usb_token.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=0 -A timing
+exit 0
+80-120 timing-1: 666.667 ns (1.500 MHz)
+80-120 timing-1: 666.667 ns (1.500 MHz)
+120-160 timing-1: 666.667 ns (1.500 MHz)
+120-160 timing-1: 666.667 ns (1.500 MHz)
+160-240 timing-1: 1.333 μs (750.000 kHz)
+160-240 timing-1: 888.889 ns (1.125 MHz)
+240-280 timing-1: 666.667 ns (1.500 MHz)
+240-280 timing-1: 833.333 ns (1.200 MHz)
+280-360 timing-1: 1.333 μs (750.000 kHz)
+280-360 timing-1: 933.333 ns (1.071 MHz)
+360-440 timing-1: 1.333 μs (750.000 kHz)
+360-440 timing-1: 1.000 μs (1.000 MHz)
+440-520 timing-1: 1.333 μs (750.000 kHz)
+440-520 timing-1: 1.048 μs (954.545 kHz)
+520-600 timing-1: 1.333 μs (750.000 kHz)
+520-600 timing-1: 1.083 μs (923.077 kHz)
+
+STDERR

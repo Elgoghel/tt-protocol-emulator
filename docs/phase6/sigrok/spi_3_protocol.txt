@@ -1,0 +1,24 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/spi_3.bin -I binary:numchannels=8:samplerate=60000000 -P spi:mosi=0:clk=1:miso=2:cs=3:cpol=1:cpha=1 -A spi
+exit 0
+1216-1218 spi-1: 1
+1214-1216 spi-1: 0
+1212-1214 spi-1: 1
+1210-1212 spi-1: 0
+1208-1210 spi-1: 1
+1206-1208 spi-1: 1
+1204-1206 spi-1: 0
+1202-1204 spi-1: 0
+1216-1218 spi-1: 0
+1214-1216 spi-1: 0
+1212-1214 spi-1: 0
+1210-1212 spi-1: 0
+1208-1210 spi-1: 1
+1206-1208 spi-1: 1
+1204-1206 spi-1: 1
+1202-1204 spi-1: 0
+1202-1218 spi-1: 35
+1202-1218 spi-1: 70
+1201-1217 spi-1: 35
+1201-1217 spi-1: 70
+
+STDERR

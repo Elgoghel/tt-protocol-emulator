@@ -1,0 +1,5 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/i2s.bin -I binary:numchannels=8:samplerate=60000000 -P i2s:sd=0:sck=1:ws=2 -A i2s
+exit 0
+1220-1520 i2s-1: Left channel: 00002f2e
+
+STDERR

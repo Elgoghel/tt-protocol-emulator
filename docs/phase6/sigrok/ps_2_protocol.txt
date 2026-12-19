@@ -1,0 +1,19 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/ps_2.bin -I binary:numchannels=8:samplerate=60000000 -P ps2:clk=1:data=0 -A ps2
+exit 0
+3200-7200 ps2-1: 0
+7200-11200 ps2-1: 0
+11200-15200 ps2-1: 0
+15200-19200 ps2-1: 1
+19200-23200 ps2-1: 1
+23200-27200 ps2-1: 0
+27200-31200 ps2-1: 0
+31200-35200 ps2-1: 0
+35200-39200 ps2-1: 0
+39200-43200 ps2-1: 1
+43200-77200 ps2-1: 1
+3200-7200 ps2-1: Start bit
+7200-39200 ps2-1: Data: 0c
+39200-43200 ps2-1: Parity OK
+43200-77200 ps2-1: Stop bit
+
+STDERR

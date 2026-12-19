@@ -1,0 +1,14 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/spi_3.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=2 -A timing
+exit 0
+5-9 timing-1: 66.667 ns (15.000 MHz)
+5-9 timing-1: 66.667 ns (15.000 MHz)
+9-11 timing-1: 33.333 ns (30.000 MHz)
+9-11 timing-1: 50.000 ns (20.000 MHz)
+11-13 timing-1: 33.333 ns (30.000 MHz)
+11-13 timing-1: 44.444 ns (22.500 MHz)
+13-15 timing-1: 33.333 ns (30.000 MHz)
+13-15 timing-1: 41.667 ns (24.000 MHz)
+15-17 timing-1: 33.333 ns (30.000 MHz)
+15-17 timing-1: 40.000 ns (25.000 MHz)
+
+STDERR

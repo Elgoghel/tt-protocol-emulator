@@ -1,0 +1,48 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/rs_485_de_turnaround.bin -I binary:numchannels=8:samplerate=60000000 -P uart:rx=0:baudrate=100000 -A uart
+exit 0
+1800-2400 uart-1: Start bit
+2400-3000 uart-1: 1
+3000-3600 uart-1: 0
+3600-4200 uart-1: 1
+4200-4800 uart-1: 0
+4800-5400 uart-1: 0
+5400-6000 uart-1: 1
+6000-6600 uart-1: 0
+6600-7200 uart-1: 1
+2400-7200 uart-1: A5
+7200-7800 uart-1: Stop bit
+7800-8400 uart-1: Start bit
+8400-9000 uart-1: 0
+9000-9600 uart-1: 1
+9600-10200 uart-1: 0
+10200-10800 uart-1: 1
+10800-11400 uart-1: 1
+11400-12000 uart-1: 0
+12000-12600 uart-1: 1
+12600-13200 uart-1: 0
+8400-13200 uart-1: 5A
+13200-13800 uart-1: Stop bit
+13800-14400 uart-1: Start bit
+14400-15000 uart-1: 1
+15000-15600 uart-1: 1
+15600-16200 uart-1: 0
+16200-16800 uart-1: 0
+16800-17400 uart-1: 0
+17400-18000 uart-1: 0
+18000-18600 uart-1: 1
+18600-19200 uart-1: 1
+14400-19200 uart-1: C3
+19200-19800 uart-1: Stop bit
+19800-20400 uart-1: Start bit
+20400-21000 uart-1: 0
+21000-21600 uart-1: 1
+21600-22200 uart-1: 1
+22200-22800 uart-1: 0
+22800-23400 uart-1: 1
+23400-24000 uart-1: 0
+24000-24600 uart-1: 0
+24600-25200 uart-1: 0
+20400-25200 uart-1: 16
+25200-25800 uart-1: Stop bit
+
+STDERR

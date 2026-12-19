@@ -1,0 +1,100 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/modbus_rtu.bin -I binary:numchannels=8:samplerate=60000000 -P uart:rx=0:baudrate=100000:parity=even -A uart
+exit 0
+25200-25800 uart-1: Start bit
+25800-26400 uart-1: 1
+26400-27000 uart-1: 0
+27000-27600 uart-1: 0
+27600-28200 uart-1: 0
+28200-28800 uart-1: 0
+28800-29400 uart-1: 0
+29400-30000 uart-1: 0
+30000-30600 uart-1: 0
+25800-30600 uart-1: 01
+30600-31200 uart-1: Parity bit
+31200-31800 uart-1: Stop bit
+31800-32400 uart-1: Start bit
+32400-33000 uart-1: 1
+33000-33600 uart-1: 1
+33600-34200 uart-1: 0
+34200-34800 uart-1: 0
+34800-35400 uart-1: 0
+35400-36000 uart-1: 0
+36000-36600 uart-1: 0
+36600-37200 uart-1: 0
+32400-37200 uart-1: 03
+37200-37800 uart-1: Parity bit
+37800-38400 uart-1: Stop bit
+38400-39000 uart-1: Start bit
+39000-39600 uart-1: 0
+39600-40200 uart-1: 0
+40200-40800 uart-1: 0
+40800-41400 uart-1: 0
+41400-42000 uart-1: 0
+42000-42600 uart-1: 0
+42600-43200 uart-1: 0
+43200-43800 uart-1: 0
+39000-43800 uart-1: 00
+43800-44400 uart-1: Parity bit
+44400-45000 uart-1: Stop bit
+45000-45600 uart-1: Start bit
+45600-46200 uart-1: 0
+46200-46800 uart-1: 0
+46800-47400 uart-1: 0
+47400-48000 uart-1: 0
+48000-48600 uart-1: 0
+48600-49200 uart-1: 0
+49200-49800 uart-1: 0
+49800-50400 uart-1: 0
+45600-50400 uart-1: 00
+50400-51000 uart-1: Parity bit
+51000-51600 uart-1: Stop bit
+51600-52200 uart-1: Start bit
+52200-52800 uart-1: 0
+52800-53400 uart-1: 0
+53400-54000 uart-1: 0
+54000-54600 uart-1: 0
+54600-55200 uart-1: 0
+55200-55800 uart-1: 0
+55800-56400 uart-1: 0
+56400-57000 uart-1: 0
+52200-57000 uart-1: 00
+57000-57600 uart-1: Parity bit
+57600-58200 uart-1: Stop bit
+58200-58800 uart-1: Start bit
+58800-59400 uart-1: 0
+59400-60000 uart-1: 1
+60000-60600 uart-1: 0
+60600-61200 uart-1: 0
+61200-61800 uart-1: 0
+61800-62400 uart-1: 0
+62400-63000 uart-1: 0
+63000-63600 uart-1: 0
+58800-63600 uart-1: 02
+63600-64200 uart-1: Parity bit
+64200-64800 uart-1: Stop bit
+64800-65400 uart-1: Start bit
+65400-66000 uart-1: 0
+66000-66600 uart-1: 0
+66600-67200 uart-1: 1
+67200-67800 uart-1: 0
+67800-68400 uart-1: 0
+68400-69000 uart-1: 0
+69000-69600 uart-1: 1
+69600-70200 uart-1: 1
+65400-70200 uart-1: C4
+70200-70800 uart-1: Parity bit
+70800-71400 uart-1: Stop bit
+71400-72000 uart-1: Start bit
+72000-72600 uart-1: 1
+72600-73200 uart-1: 1
+73200-73800 uart-1: 0
+73800-74400 uart-1: 1
+74400-75000 uart-1: 0
+75000-75600 uart-1: 0
+75600-76200 uart-1: 0
+76200-76800 uart-1: 0
+72000-76800 uart-1: 0B
+76800-77400 uart-1: Parity bit
+77400-78000 uart-1: Stop bit
+
+STDERR

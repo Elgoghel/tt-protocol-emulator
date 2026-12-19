@@ -1,0 +1,52 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/uart_8e1.bin -I binary:numchannels=8:samplerate=60000000 -P uart:rx=0:baudrate=1000000:parity=even -A uart
+exit 0
+1200-1260 uart-1: Start bit
+1260-1320 uart-1: 1
+1320-1380 uart-1: 0
+1380-1440 uart-1: 1
+1440-1500 uart-1: 0
+1500-1560 uart-1: 0
+1560-1620 uart-1: 1
+1620-1680 uart-1: 0
+1680-1740 uart-1: 1
+1260-1740 uart-1: A5
+1740-1800 uart-1: Parity bit
+1800-1860 uart-1: Stop bit
+1860-1920 uart-1: Start bit
+1920-1980 uart-1: 0
+1980-2040 uart-1: 1
+2040-2100 uart-1: 0
+2100-2160 uart-1: 1
+2160-2220 uart-1: 1
+2220-2280 uart-1: 0
+2280-2340 uart-1: 1
+2340-2400 uart-1: 0
+1920-2400 uart-1: 5A
+2400-2460 uart-1: Parity bit
+2460-2520 uart-1: Stop bit
+2520-2580 uart-1: Start bit
+2580-2640 uart-1: 1
+2640-2700 uart-1: 1
+2700-2760 uart-1: 0
+2760-2820 uart-1: 0
+2820-2880 uart-1: 0
+2880-2940 uart-1: 0
+2940-3000 uart-1: 1
+3000-3060 uart-1: 1
+2580-3060 uart-1: C3
+3060-3120 uart-1: Parity bit
+3120-3180 uart-1: Stop bit
+3180-3240 uart-1: Start bit
+3240-3300 uart-1: 0
+3300-3360 uart-1: 1
+3360-3420 uart-1: 1
+3420-3480 uart-1: 0
+3480-3540 uart-1: 1
+3540-3600 uart-1: 0
+3600-3660 uart-1: 0
+3660-3720 uart-1: 0
+3240-3720 uart-1: 16
+3720-3780 uart-1: Parity bit
+3780-3840 uart-1: Stop bit
+
+STDERR

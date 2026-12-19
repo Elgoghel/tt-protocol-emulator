@@ -29,7 +29,7 @@ def sha(b):
 def run(*args, cwd="."):
     print("$", *args, flush=True)
     r = subprocess.run(args, cwd=cwd)
-    print("exit", r.returncode, flush=True)
+    print("exit", r.returncode, *args, flush=True)
     r.check_returncode()
 
 
@@ -94,6 +94,8 @@ def quick():
     for name, digest in wave_hashes.items():
         assert sha((wave_dir/name).read_bytes().replace(b"\r\n", b"\n")) == digest, name
     verify(page)
+    from verification.check_phase6 import check
+    check()
 
 
 def physical(z, lef):
@@ -117,36 +119,65 @@ def physical(z, lef):
 
 
 def full(z):
+    """Independent suites share read-only inputs and use separate build outputs."""
+    from concurrent.futures import ThreadPoolExecutor
     from verification.sdf_replay import prepare as sdf
     from sim.test_slice7_subcycle import replay
-    def mod(name, *args):
-        run(sys.executable, "-m", name, *args)
-    mod("pytest", "-q", "sim")
-    run(shutil.which("verilator_bin.exe") or "verilator", *"--lint-only -Wall --top-module tt_um_transducer_top src/rtl/tt_um_transducer_top.v src/tt_lane.v src/tt_period_estimator.v src/tt_codec.v src/tt_subcycle_chain.v src/tt_live.v src/sram_bb.v".split())
-    for name in ["synthesis", "check_4sram_floorplan", "mutate_rtl"]:
-        mod("verification."+name)
-    for unit in ["lane", "live", "period", "codec", "top"]:
-        for job in ["prove", "cover"]:
-            run("sby", "-f", "-d", f"../build/recheck_{unit}_{job}", unit+"_formal.sby", job, cwd="formal")
-    for name in ["fastpins", "test_live", "test_protocol_gauntlet_35", "test_reactive_cam",
-                 "test_slice6_deep_xray", "device_xray"]:
-        mod("sim."+name, "build/routed.v")
-    mod("verification.field_examples")
-    for key in ("pair", "waves", "results"):
-        file = key+".json"
-        assert json.loads((B/"fields"/file).read_bytes()) == json.loads((D/file).read_bytes())
-    for file in ("device-results.json", "cam-routed.json"):
-        assert json.loads((B/file).read_bytes()) == json.loads((D/file).read_bytes())
-    mod("verification.post_pnr")
+    from verification.check_phase6 import paths
+
+    def mod(name,*args):
+        run(sys.executable,"-m",name,*args)
+
+    def local():
+        mod("pytest","-q","sim")
+        run(shutil.which("verilator_bin.exe") or "verilator", *"--lint-only -Wall --top-module tt_um_transducer_top src/rtl/tt_um_transducer_top.v src/tt_lane.v src/tt_period_estimator.v src/tt_codec.v src/tt_subcycle_chain.v src/tt_live.v src/sram_bb.v".split())
+        for name in ["synthesis","check_4sram_floorplan","mutate_rtl"]:
+            mod("verification."+name)
+
+    def formal():
+        for unit in ["top","lane","live","period","codec"]:
+            for job in ["prove","cover"]:
+                run("sby","-f","-d",f"../build/recheck_{unit}_{job}",unit+"_formal.sby",job,cwd="formal")
+
+    def gate():
+        for name in ["fastpins","test_live","test_protocol_gauntlet_35","test_reactive_cam",
+                     "test_slice6_deep_xray","device_xray"]:
+            mod("sim."+name,"build/routed.v")
+        mod("verification.field_examples")
+        for key in ("pair","waves","results"):
+            file=key+".json"
+            assert json.loads((B/"fields"/file).read_bytes())==json.loads((D/file).read_bytes())
+        for file in ("device-results.json","cam-routed.json"):
+            assert json.loads((B/file).read_bytes())==json.loads((D/file).read_bytes())
+        for name,digest in json.loads((D/"vcd.json").read_bytes()).items():
+            assert sha((B/"fields"/name).read_bytes().replace(b"\r\n",b"\n"))==digest,name
+        mod("decompiler.bench")
+        mod("verification.blind_drand_gauntlet")
+
+    def timed(corner):
+        d,_=sdf(str(z),corner)
+        replay(d,timed=True,cliff=True,sdc_host=True)
+        mod("verification.sdf_replay",str(z),corner,"sdc_host")
+
+    def analysis():
+        mod("analysis.stochastic_cdf")
+        mod("analysis.deskew_terms",str(z))
+
+    paths()
+    run("git","diff","--exit-code","144c159","--","src")
     mod("sim.fastpins")
     mod("verification.timed_vectors")
-    for corner in ["fast", "typ", "slow"]:
-        d, _ = sdf(str(z), corner)
-        replay(d, timed=True, cliff=True, sdc_host=True)
-        mod("verification.sdf_replay", str(z), corner, "sdc_host")
-    mod("verification.deskew_report", str(D/"chain.json"))
-    mod("verification.check_arena", "docs/arena/index.html", "--browser")
-    run("git", "diff", "--check")
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        tasks=[pool.submit(timed,k) for k in ("fast","typ","slow")]
+        tasks.extend(pool.submit(fn) for fn in [formal,local,gate,analysis])
+        tasks.append(pool.submit(mod,"verification.post_pnr"))
+        for task in tasks:
+            task.result()
+    mod("verification.deskew_report",str(D/"chain.json"))
+    mod("verification.check_arena","docs/arena/index.html","--browser")
+    mod("verification.check_phase6")
+    run("git","diff","--check")
+    run("git","diff","--exit-code","--","docs/phase6","src")
 
 
 if __name__ == "__main__":

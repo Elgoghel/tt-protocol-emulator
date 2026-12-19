@@ -1,0 +1,23 @@
+$ sigrok-cli --version
+exit 0
+sigrok-cli 0.7.2
+
+Libraries and features:
+- libsigrok 0.5.2/5:1:1 (rt: 0.5.2/5:1:1).
+ - Libs:
+  - glib 2.87.2 (rt: 2.88.0/8800:0)
+  - libzip 1.11.4
+  - libserialport 0.1.1/1:0:1 (rt: 0.1.1/1:0:1)
+  - libusb-1.0 1.0.29.11953 API 0x0100010b
+  - hidapi 0.15.0
+  - bluez 5.85
+  - libftdi 1.6rc1
+  - Host: x86_64-pc-linux-gnu, little-endian.
+  - SCPI backends: TCP, serial, USBTMC.
+- libsigrokdecode 0.5.3/6:1:2 (rt: 0.5.3/6:1:2).
+ - Libs:
+  - glib 2.86.3 (rt: 2.88.0/8800:0)
+  - Python 3.14.2 / 0x30e02f0 (API 1013, ABI 3)
+  - Host: x86_64-pc-linux-gnu, little-endian.
+
+STDERR

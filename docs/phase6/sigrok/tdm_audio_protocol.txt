@@ -1,0 +1,8 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/tdm_audio.bin -I binary:numchannels=8:samplerate=60000000 -P tdm_audio:clock=1:frame=2:data=0:bps=8:channels=4 -A tdm_audio
+exit 0
+0-1302 tdm_audio-1: Channel 1: a5
+1302-1398 tdm_audio-1: Channel 2: 5a
+1398-1494 tdm_audio-1: Channel 3: c3
+1494-1590 tdm_audio-1: Channel 4: 16
+
+STDERR

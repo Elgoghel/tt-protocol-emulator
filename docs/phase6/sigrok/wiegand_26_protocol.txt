@@ -1,0 +1,31 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/wiegand_26.bin -I binary:numchannels=8:samplerate=60000000 -P wiegand:d0=0:d1=1 -A wiegand
+exit 0
+1200-61200 wiegand-1: 0
+61200-121200 wiegand-1: 0
+121200-181200 wiegand-1: 1
+181200-241200 wiegand-1: 0
+241200-301200 wiegand-1: 0
+301200-361200 wiegand-1: 0
+361200-421200 wiegand-1: 1
+421200-481200 wiegand-1: 0
+481200-541200 wiegand-1: 1
+541200-601200 wiegand-1: 0
+601200-661200 wiegand-1: 1
+661200-721200 wiegand-1: 1
+721200-781200 wiegand-1: 1
+781200-841200 wiegand-1: 1
+841200-901200 wiegand-1: 0
+901200-961200 wiegand-1: 0
+961200-1021200 wiegand-1: 0
+1021200-1081200 wiegand-1: 1
+1081200-1141200 wiegand-1: 0
+1141200-1201200 wiegand-1: 0
+1201200-1261200 wiegand-1: 1
+1261200-1321200 wiegand-1: 1
+1321200-1381200 wiegand-1: 0
+1381200-1441200 wiegand-1: 1
+1441200-1501200 wiegand-1: 0
+1501200-1741200 wiegand-1: 0
+1200-1741200 wiegand-1: 26 bits 00100010101111000100110100
+
+STDERR

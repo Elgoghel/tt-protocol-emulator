@@ -1,0 +1,31 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/microwire_write.bin -I binary:numchannels=8:samplerate=60000000 -P spi:clk=1:mosi=0:cs=2:cs_polarity=active-high:wordsize=25 -A spi
+exit 0
+2700-2760 spi-1: 0
+2640-2700 spi-1: 1
+2580-2640 spi-1: 0
+2520-2580 spi-1: 1
+2460-2520 spi-1: 1
+2400-2460 spi-1: 0
+2340-2400 spi-1: 1
+2280-2340 spi-1: 0
+2220-2280 spi-1: 1
+2160-2220 spi-1: 0
+2100-2160 spi-1: 1
+2040-2100 spi-1: 0
+1980-2040 spi-1: 0
+1920-1980 spi-1: 1
+1860-1920 spi-1: 0
+1800-1860 spi-1: 1
+1740-1800 spi-1: 1
+1680-1740 spi-1: 0
+1620-1680 spi-1: 0
+1560-1620 spi-1: 0
+1500-1560 spi-1: 1
+1440-1500 spi-1: 0
+1380-1440 spi-1: 1
+1320-1380 spi-1: 0
+1260-1320 spi-1: 1
+1260-2760 spi-1: 151A55A
+1230-2730 spi-1: 151A55A
+
+STDERR

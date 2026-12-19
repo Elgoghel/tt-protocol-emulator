@@ -1,0 +1,6 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/i2s.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=2 -A timing
+exit 0
+300-620 timing-1: 5.333 μs (187.500 kHz)
+300-620 timing-1: 5.333 μs (187.500 kHz)
+
+STDERR

@@ -1,0 +1,41 @@
+{
+  "fast": {
+    "actual": 36,
+    "nearest_reference": 37,
+    "quant": -11.0,
+    "count": 50.5,
+    "gate": 10.0,
+    "wire": -4.5,
+    "half_asymmetry": 27.0,
+    "residual": [
+      18,
+      72
+    ]
+  },
+  "typ": {
+    "actual": 22,
+    "nearest_reference": 24,
+    "quant": -17.5,
+    "count": 144.0,
+    "gate": 36.0,
+    "wire": -1.5,
+    "half_asymmetry": 33.0,
+    "residual": [
+      128,
+      194
+    ]
+  },
+  "slow": {
+    "actual": 13,
+    "nearest_reference": 14,
+    "quant": 18.0,
+    "count": 124.5,
+    "gate": 64.5,
+    "wire": -1.5,
+    "half_asymmetry": 37.5,
+    "residual": [
+      168,
+      243
+    ]
+  }
+}

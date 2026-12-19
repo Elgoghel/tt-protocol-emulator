@@ -11,9 +11,10 @@ table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,
 @media(max-width:840px){body{padding:14px}.grid{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:14px}button{font-size:13px}.scroll{max-height:330px}}
 </style></head>
 <body><header><div class="brand"><svg width="43" height="32" viewBox="0 0 43 32" aria-hidden="true"><path d="M1 23H9V8H18V23H27V8H36V23H42" fill="none" stroke="#61efc3" stroke-width="3"/></svg>SIGNAL LAB</div>
-<nav><button id="liveTab" aria-pressed="true">Custom X-Ray · JS</button><button id="proofTab" aria-pressed="false">Routed evidence</button></nav></header>
+<nav><button id="liveTab" aria-pressed="true">Custom X-Ray</button><button id="proofTab" aria-pressed="false">Routed evidence</button></nav></header>
 <main id="live"><div class="hero"><span class="k">01 / Interactive model</span><h1>Discover a hidden protocol</h1>
-<p>Choose a binary machine. The learner asks for input sequences and refines its hypothesis from counterexamples. This runs locally in JavaScript. The evidence tab holds the actual netlist captures.</p></div>
+<p>Choose a binary machine. The learner asks for input sequences and refines its hypothesis from counterexamples. <strong id="engine">Loading frozen RTL…</strong></p>
+<p>Queries and clone replay use eight clocks per bit. JavaScript manages L*, product search and the illustrative baud and eye models. Routed measurements are in the evidence tab.</p></div>
 <div class="grid"><div class="card"><div class="between"><h2>Mystery device</h2><button id="random">Shuffle</button></div>
 <div class="bar"><label>States<select id="count"></select></label><label>Baud<input id="baud" type="number" min="916" max="20000000" value="2000000"></label></div>
 <p></p><label>Hidden passing window · ps</label><div class="bar"><label>Minimum<input id="lo" type="number" min="0" value="3140"></label><label>Maximum<input id="hi" type="number" max="16666.7" value="11200"></label></div>
@@ -28,6 +29,10 @@ table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,
 <div id="stats" class="stats"></div><nav id="sections" class="tabbar"><button>Protocols</button><button>Targets D & E</button><button>Flight recorder</button><button>Mutations</button><button>Formal proofs</button><button>Tap timing</button><button>Devices</button><button>FIFO fields</button></nav>
 <section class="card" id="body"></section></main>
 <footer>SG13CMOS5L · 4 × 512 × 32 SRAM · 8 KiB · Offline laboratory</footer>
+<section class="card" id="exports"><h2>Download Decompiled .v + .sdc</h2>
+<p>Recovered symbol machines, loopback-referenced timing constraints and distinguishing sequences. Each design passed 2,000 held-out transactions. The five blind cases use Quicknet round 34973207.</p>
+<div class="bar"><label>Target<select id="artifact"></select></label><button id="rtlFile">Verilog .v</button><button id="timingFile">Constraints .sdc</button><button id="proofFile">Certificate .json</button></div>
+<p id="exportSummary"></p></section>
 <script type="application/json" id="data">__DATA__</script>
 <script>
 __ENGINE__

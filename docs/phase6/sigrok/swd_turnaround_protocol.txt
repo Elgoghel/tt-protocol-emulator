@@ -1,0 +1,7 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/swd_turnaround.bin -I binary:numchannels=8:samplerate=60000000 -P swd:swclk=1:swdio=0 -A swd
+exit 0
+1206-1290 swd-1: IDCODE
+1308-1332 swd-1: OK
+1344-1716 swd-1: 0x2ba01477
+
+STDERR

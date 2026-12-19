@@ -1,5 +1,7 @@
 from pathlib import Path
 import subprocess,json,hashlib,zipfile,sys
+if not __debug__:
+    sys.exit("Assertions required")
 def git(*a):return subprocess.check_output(['git',*a])
 def sha(b):return hashlib.sha256(b).hexdigest()
 m=json.loads(Path('docs/FROZEN_SILICON_MANIFEST.json').read_bytes())

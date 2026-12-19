@@ -1,0 +1,21 @@
+%Warning-UNOPTFLAT: src/tt_subcycle_chain.v:31:17: Signal unoptimizable: Circular combinational logic: 'tt_um_transducer_top.subcycle.sc_mux_line'
+   31 |     wire [62:0] sc_mux_line;
+      |                 ^~~~~~~~~~~
+                    ... For warning description see https://verilator.org/warn/UNOPTFLAT?v=5.032
+                    ... Use "/* verilator lint_off UNOPTFLAT */" and lint_on around source to disable this message.
+                    src/tt_subcycle_chain.v:31:17:      Example path: tt_um_transducer_top.subcycle.sc_mux_line
+                    src/tt_subcycle_chain.v:941:39:      Example path: ASSIGNW
+                    src/tt_subcycle_chain.v:31:17:      Example path: tt_um_transducer_top.subcycle.sc_mux_line
+%Warning-UNOPTFLAT: src/tt_subcycle_chain.v:29:18: Signal unoptimizable: Circular combinational logic: 'tt_um_transducer_top.subcycle.sc_ref_line'
+   29 |     wire [207:0] sc_ref_line;
+      |                  ^~~~~~~~~~~
+                    src/tt_subcycle_chain.v:29:18:      Example path: tt_um_transducer_top.subcycle.sc_ref_line
+                    src/tt_subcycle_chain.v:115:10:      Example path: ASSIGNW
+                    src/tt_subcycle_chain.v:29:18:      Example path: tt_um_transducer_top.subcycle.sc_ref_line
+%Warning-UNOPTFLAT: src/tt_subcycle_chain.v:30:17: Signal unoptimizable: Circular combinational logic: 'tt_um_transducer_top.subcycle.sc_tx_line'
+   30 |     wire [63:0] sc_tx_line;
+      |                 ^~~~~~~~~~
+                    src/tt_subcycle_chain.v:30:17:      Example path: tt_um_transducer_top.subcycle.sc_tx_line
+                    src/tt_subcycle_chain.v:941:39:      Example path: ASSIGNW
+                    src/tt_subcycle_chain.v:31:17:      Example path: tt_um_transducer_top.subcycle.sc_mux_line
+                    src/tt_subcycle_chain.v:941:39:      Example path: ASSIGNW

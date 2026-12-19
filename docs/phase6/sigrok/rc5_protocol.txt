@@ -1,0 +1,23 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/rc5.bin -I binary:numchannels=8:samplerate=60000000 -P ir_rc5:ir=0:polarity=active-high -A ir_rc5
+exit 0
+599940-706740 ir_rc5-1: 1
+706740-813420 ir_rc5-1: 1
+813420-920100 ir_rc5-1: 0
+920100-1026780 ir_rc5-1: 0
+1026780-1133460 ir_rc5-1: 0
+1133460-1240140 ir_rc5-1: 1
+1240140-1346820 ir_rc5-1: 0
+1346820-1453500 ir_rc5-1: 1
+1453500-1560180 ir_rc5-1: 0
+1560180-1666860 ir_rc5-1: 0
+1666860-1773540 ir_rc5-1: 1
+1773540-1880220 ir_rc5-1: 1
+1880220-1986900 ir_rc5-1: 1
+1986900-2093580 ir_rc5-1: 0
+599940-706740 ir_rc5-1: Startbit1: 1
+706740-813420 ir_rc5-1: Startbit2: 1
+813420-920100 ir_rc5-1: Togglebit: 0
+920100-1453500 ir_rc5-1: Address: 5 (Video cassette recorder 1)
+1453500-2093580 ir_rc5-1: Command: 14 (Unknown)
+
+STDERR

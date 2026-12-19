@@ -1,17 +1,19 @@
 "use strict";
 // A Mealy observation table. The target is accessed via queries. Only the
 // equivalence oracle can walk the product graph, including hidden states.
-function experiment(target, baud, lo, hi) {
+function experiment(target, baud, lo, hi, rtl=null) {
   const period = 6e7 / baud, n = target.length;
   if (!Number.isFinite(period) || period<3 || period>65535 || !(0<=lo && lo<hi && hi<=16666.7))
     throw Error("Use 916–20,000,000 baud and an ordered window in 0–16,666.7 ps.");
   if(n<1 || n>8 || target.some(row=>row.length!==2 || row.some(([q,y])=>
       !Number.isInteger(q) || q<0 || q>=n || ![0,1].includes(y)))) throw Error("Invalid transition.");
+  if(rtl)rtl.load(target);
   const edges=Array.from({length:65},(_,j)=>Math.round(j*period));
   const tick=(edges.at(-1)-edges[0])/64;
   const history=[],cache=new Map(), S=new Set([""]), E=["0","1"];
   function ask(word){
     if(!cache.has(word)){
+      if(rtl){cache.set(word,rtl.query(word));return cache.get(word)}
       let q=0, out="";
       for(const x of word){let [r,y]=target[q][x]; q=r;out+=y}
       cache.set(word,out);
@@ -24,6 +26,7 @@ function experiment(target, baud, lo, hi) {
     for(const [q,r,s] of fifo)for(const x of [0,1]){
       const [a,y]=target[q][x],[b,z]=h[r][x];
       if(y!==z){
+        if(rtl&&Number(rtl.query(s+x).at(-1))!==y)throw Error("RTL counterexample replay failed");
         const clock=Math.round((s.length+1)*tick);
         const w=((clock<<16)|(r<<11)|(7<<8)|(z<<7)|(y<<6))>>>0;
         return {word:s+x,expected:z,actual:y,clock,hex:w.toString(16).padStart(8,"0")};
@@ -71,7 +74,15 @@ function experiment(target, baud, lo, hi) {
     for(const x of word){
       const u=h[q][x],v=target[r][x];q=u[0];r=v[0];y+=u[1];observed+=v[1];
     }
+    if(rtl)observed=ask(word);
     traces.push({s,bit,word,y,observed});
+  }
+  if(rtl){
+    rtl.load(h);
+    for(const t of traces){
+      t.y=rtl.query(t.word);
+      if(t.y!==t.observed)throw Error("Compiled clone disagrees with the device");
+    }
   }
   const y=traces.map(t=>t.y).join(""),observed=traces.map(t=>t.observed).join("");
   const hidden=[];

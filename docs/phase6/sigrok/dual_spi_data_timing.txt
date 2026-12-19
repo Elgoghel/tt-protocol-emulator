@@ -1,0 +1,14 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/dual_spi_data.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=0 -A timing
+exit 0
+24-72 timing-1: 800.000 ns (1.250 MHz)
+24-72 timing-1: 800.000 ns (1.250 MHz)
+72-108 timing-1: 600.000 ns (1.667 MHz)
+72-108 timing-1: 700.000 ns (1.429 MHz)
+108-132 timing-1: 400.000 ns (2.500 MHz)
+108-132 timing-1: 600.000 ns (1.667 MHz)
+132-144 timing-1: 200.000 ns (5.000 MHz)
+132-144 timing-1: 500.000 ns (2.000 MHz)
+144-180 timing-1: 600.000 ns (1.667 MHz)
+144-180 timing-1: 520.000 ns (1.923 MHz)
+
+STDERR

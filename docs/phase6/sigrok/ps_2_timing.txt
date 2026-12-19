@@ -1,0 +1,8 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/ps_2.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=0 -A timing
+exit 0
+12000-20000 timing-1: 133.333 μs (7.500 kHz)
+12000-20000 timing-1: 133.333 μs (7.500 kHz)
+20000-36000 timing-1: 266.667 μs (3.750 kHz)
+20000-36000 timing-1: 200.000 μs (5.000 kHz)
+
+STDERR

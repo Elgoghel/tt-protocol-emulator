@@ -1,0 +1,10 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/i2c.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=3 -A timing
+exit 0
+3300-3404 timing-1: 1.733 μs (576.923 kHz)
+3300-3404 timing-1: 1.733 μs (576.923 kHz)
+3404-15703 timing-1: 204.983 μs (4.878 kHz)
+3404-15703 timing-1: 103.358 μs (9.675 kHz)
+15703-15807 timing-1: 1.733 μs (576.923 kHz)
+15703-15807 timing-1: 69.483 μs (14.392 kHz)
+
+STDERR

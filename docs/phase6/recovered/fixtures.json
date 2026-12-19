@@ -1,0 +1,62 @@
+[
+  {
+    "name": "sensor",
+    "transactions": 2000,
+    "symbols": 62000,
+    "mismatches": 0,
+    "states": 7,
+    "pairs": 21,
+    "common_eye_ps": [
+      739,
+      2445
+    ]
+  },
+  {
+    "name": "flash",
+    "transactions": 2000,
+    "symbols": 62000,
+    "mismatches": 0,
+    "states": 6,
+    "pairs": 15,
+    "common_eye_ps": [
+      739,
+      2445
+    ]
+  },
+  {
+    "name": "eeprom",
+    "transactions": 2000,
+    "symbols": 62000,
+    "mismatches": 0,
+    "states": 8,
+    "pairs": 28,
+    "common_eye_ps": [
+      739,
+      2445
+    ]
+  },
+  {
+    "name": "D",
+    "transactions": 2000,
+    "symbols": 62000,
+    "mismatches": 0,
+    "states": 10,
+    "pairs": 45,
+    "common_eye_ps": [
+      4423,
+      11537
+    ]
+  },
+  {
+    "name": "E",
+    "transactions": 2000,
+    "symbols": 62000,
+    "mismatches": 0,
+    "states": 5,
+    "pairs": 10,
+    "common_eye_ps": [
+      4339,
+      11537
+    ]
+  }
+]

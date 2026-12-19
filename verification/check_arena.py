@@ -122,6 +122,29 @@ def browser(path):
         page.click('#go')
         page.wait_for_function("document.querySelector('#stage').textContent==='Complete'")
         assert len(page.locator('#graph circle').all())==8
+        assert "Live Compiled Frozen 144c159" in page.inner_text("#engine")
+        result=page.evaluate("""async ()=>{
+          const rtl=await ready;
+          if(!rtl)throw Error("WASM required for parity");
+          let seed=41928;
+          const draw=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n;
+          for(let k=0;k<1000;k++){
+            const n=1+k%8;
+            const machine=Array.from({length:n},()=>[0,1].map(()=>[draw(n),draw(2)]));
+            const a=experiment(machine,2e6,300,9000,rtl),b=experiment(machine,2e6,300,9000);
+            if(JSON.stringify(a)!==JSON.stringify(b))throw Error("Parity failed at "+k);
+          }
+          return rtl.cycles;
+        }""")
+        print("1000 browser WASM machines vs JS reference PASS, cumulative cycles",result)
+        for i in range(10):
+            page.select_option("#artifact",str(i))
+            for button in ["rtlFile","timingFile","proofFile"]:
+                with page.expect_download() as d:
+                    page.click("#"+button)
+                src=Path("docs/phase6/recovered")/d.value.suggested_filename
+                assert src.read_text()==d.value.path().read_text()
+        print("30 downloaded exports match disk")
         page.click('#proofTab')
         for j in range(43):page.locator('#matrix tbody tr').nth(j).click()
         page.select_option('#camCase','0')

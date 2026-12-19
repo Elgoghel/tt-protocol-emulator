@@ -1,6 +1,6 @@
 """Rebuild the offline lab from frozen evidence. No network dependencies."""
 from pathlib import Path
-import re,json,hashlib
+import re,json,hashlib,base64
 
 
 def generate():
@@ -46,6 +46,10 @@ def generate():
     data['mutations']=[[s.strip() for s in l.strip('|').split('|')] for l in
                        (root/'MUTATION_REPORT.md').read_text(encoding='utf8').splitlines() if re.match(r'\| \d+ \|',l)]
     data['hashes']={p.name:hashlib.sha256(p.read_bytes().replace(b'\r\n',b'\n')).hexdigest() for p in sorted(f.iterdir()) if p.is_file()}
+    recovered=root/'phase6/recovered'
+    data['exports']={v.stem:{ext:v.with_suffix('.'+ext).read_text(encoding='utf8')
+                              for ext in ('v','sdc','json')} for v in sorted(recovered.glob('*.v'))}
+    assert len(data['exports'])==10
     output=root/'arena'
     body=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
     (output/'captures.json').write_bytes((body+'\n').encode())
@@ -53,6 +57,11 @@ def generate():
     html=(template/'template.html').read_text(encoding='utf8')
     for token,path in [('__ENGINE__','learner.js'),('__UI__','ui.js')]:
         html=html.replace(token,(template/path).read_text(encoding='utf8').strip())
+    wasm=template.parent/'wasm'
+    glue=(wasm/'rtl_sim.js').read_text(encoding='utf8')
+    driver=(template/'driver.js').read_text(encoding='utf8')
+    html=html.replace('const $=id',glue+'\n'+driver+'\nconst $=id')
+    html=html.replace('__WASM64__',base64.b64encode((wasm/'rtl_sim.wasm').read_bytes()).decode())
     (output/'index.html').write_bytes(html.replace('__DATA__',body).encode())
     print('Frozen entries',len(data['protocols']),'including CAM control')
 

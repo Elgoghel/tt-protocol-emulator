@@ -1,4 +1,13 @@
 const $=id=>document.getElementById(id), D=JSON.parse($("data").textContent);
+const ready=(async()=>{
+ if(typeof WebAssembly==="undefined"){
+  $("engine").textContent="WebAssembly unsupported · JavaScript fallback";return null;
+ }
+ const bytes=Uint8Array.from(atob("__WASM64__"),c=>c.charCodeAt(0));
+ const chip=await TTChip({wasmBinary:bytes});
+ $("engine").textContent="Live Compiled Frozen 144c159 RTL via Verilator-WASM";
+ return rtlDriver(chip);
+})();
 const colors=["#61efc3","#89baff","#fbc277","#dc99ff","#ff8790","#9ae472","#e3db8a","#dceafd"];
 const fmt=x=>Number(x).toLocaleString("en-US",{maximumFractionDigits:2});
 function table(headers,rows,id=""){return '<div class="scroll"><table id="'+id+'"><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr data-id="'+i+'">'+r.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'}
@@ -50,8 +59,10 @@ async function run(instant=false){
  controls.forEach(e=>e.disabled=true);
  try{
    $("stage").textContent="Learning";
-   const r=experiment(rows,$("baud").valueAsNumber,$("lo").valueAsNumber,$("hi").valueAsNumber);
-   await add("Auto-baud lock · "+fmt(r.rate)+" baud",fmt(r.tick)+" clocks per bit across 64 intervals");
+   const rtl=await ready,before=rtl?.cycles;
+   const r=experiment(rows,$("baud").valueAsNumber,$("lo").valueAsNumber,$("hi").valueAsNumber,rtl);
+   if(rtl)await add("Compiled RTL · "+fmt(rtl.cycles-before)+" clocks","Lane 0 drives queries. Lane 1 executes the target and the learned clone in separate runs.");
+   await add("Modeled baud · "+fmt(r.rate)+" baud",fmt(r.tick)+" clocks per bit across 64 intervals");
    for(const [j,h] of r.history.entries()){
      const f=h.fail;
      await add("EQ "+(j+1)+" · "+h.states+" states · "+h.queries+" queries",f?"Input "+f.word+" · modeled witness 0x"+f.hex+" · predicted "+f.expected+" / saw "+f.actual:"Product search found no disagreement.");
@@ -76,6 +87,21 @@ async function run(instant=false){
  finally{controls.forEach(e=>e.disabled=false)}
 }
 $("go").onclick=()=>run();
+const keys=Object.keys(D.exports);
+$("artifact").innerHTML=options(keys);
+function selection(){return keys[+$("artifact").value]}
+$("artifact").onchange=()=>{
+ const c=JSON.parse(D.exports[selection()].json);
+ $("exportSummary").textContent=c.machine.length+" states · "+c.pairs.length+" distinguishing pairs · "+c.differential_width_ps+" ps common eye width";
+};
+$("artifact").onchange();
+for(const [button,ext] of [["rtlFile","v"],["timingFile","sdc"],["proofFile","json"]]){
+ $(button).onclick=()=>{
+   const a=document.createElement("a"),name=selection();
+   a.href=URL.createObjectURL(new Blob([D.exports[name][ext]],{type:"text/plain"}));
+   a.download=name+"."+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ };
+}
 function wave(id,cap,lines,first=0,amount=64,mark=-1){
  const el=$(id);el.height=55+lines*44;const c=chart(id),part=cap.slice(first,first+amount);
  const total=part.reduce((n,p)=>n+p[1],0),scale=828/total;

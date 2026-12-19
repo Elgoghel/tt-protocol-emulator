@@ -1,0 +1,18 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/smbus_pec.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=2 -A timing
+exit 0
+5400-6000 timing-1: 10.000 μs (100.000 kHz)
+5400-6000 timing-1: 10.000 μs (100.000 kHz)
+6000-10800 timing-1: 80.000 μs (12.500 kHz)
+6000-10800 timing-1: 45.000 μs (22.222 kHz)
+10800-11400 timing-1: 10.000 μs (100.000 kHz)
+10800-11400 timing-1: 33.333 μs (30.000 kHz)
+11400-16200 timing-1: 80.000 μs (12.500 kHz)
+11400-16200 timing-1: 45.000 μs (22.222 kHz)
+16200-16800 timing-1: 10.000 μs (100.000 kHz)
+16200-16800 timing-1: 38.000 μs (26.316 kHz)
+16800-21600 timing-1: 80.000 μs (12.500 kHz)
+16800-21600 timing-1: 45.000 μs (22.222 kHz)
+21600-22200 timing-1: 10.000 μs (100.000 kHz)
+21600-22200 timing-1: 40.000 μs (25.000 kHz)
+
+STDERR

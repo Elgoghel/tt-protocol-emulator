@@ -1,0 +1,22 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/sd_spi_cmd0.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=0 -A timing
+exit 0
+12000-12150 timing-1: 2.500 μs (400.000 kHz)
+12000-12150 timing-1: 2.500 μs (400.000 kHz)
+12150-12300 timing-1: 2.500 μs (400.000 kHz)
+12150-12300 timing-1: 2.500 μs (400.000 kHz)
+12300-18000 timing-1: 95.000 μs (10.526 kHz)
+12300-18000 timing-1: 33.333 μs (30.000 kHz)
+18000-18150 timing-1: 2.500 μs (400.000 kHz)
+18000-18150 timing-1: 25.625 μs (39.024 kHz)
+18150-18450 timing-1: 5.000 μs (200.000 kHz)
+18150-18450 timing-1: 21.500 μs (46.512 kHz)
+18450-18600 timing-1: 2.500 μs (400.000 kHz)
+18450-18600 timing-1: 18.333 μs (54.545 kHz)
+18600-18750 timing-1: 2.500 μs (400.000 kHz)
+18600-18750 timing-1: 16.071 μs (62.222 kHz)
+18750-18900 timing-1: 2.500 μs (400.000 kHz)
+18750-18900 timing-1: 14.375 μs (69.565 kHz)
+18900-19050 timing-1: 2.500 μs (400.000 kHz)
+18900-19050 timing-1: 13.056 μs (76.596 kHz)
+
+STDERR

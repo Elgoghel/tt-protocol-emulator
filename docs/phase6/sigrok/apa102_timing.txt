@@ -1,0 +1,28 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/apa102.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=0 -A timing
+exit 0
+384-420 timing-1: 600.000 ns (1.667 MHz)
+384-420 timing-1: 600.000 ns (1.667 MHz)
+420-432 timing-1: 200.000 ns (5.000 MHz)
+420-432 timing-1: 400.000 ns (2.500 MHz)
+432-480 timing-1: 800.000 ns (1.250 MHz)
+432-480 timing-1: 533.333 ns (1.875 MHz)
+480-516 timing-1: 600.000 ns (1.667 MHz)
+480-516 timing-1: 550.000 ns (1.818 MHz)
+516-528 timing-1: 200.000 ns (5.000 MHz)
+516-528 timing-1: 480.000 ns (2.083 MHz)
+528-540 timing-1: 200.000 ns (5.000 MHz)
+528-540 timing-1: 433.333 ns (2.308 MHz)
+540-552 timing-1: 200.000 ns (5.000 MHz)
+540-552 timing-1: 400.000 ns (2.500 MHz)
+552-588 timing-1: 600.000 ns (1.667 MHz)
+552-588 timing-1: 425.000 ns (2.353 MHz)
+588-612 timing-1: 400.000 ns (2.500 MHz)
+588-612 timing-1: 422.222 ns (2.368 MHz)
+612-648 timing-1: 600.000 ns (1.667 MHz)
+612-648 timing-1: 440.000 ns (2.273 MHz)
+648-672 timing-1: 400.000 ns (2.500 MHz)
+648-672 timing-1: 436.364 ns (2.292 MHz)
+672-732 timing-1: 1.000 μs (1.000 MHz)
+672-732 timing-1: 483.333 ns (2.069 MHz)
+
+STDERR

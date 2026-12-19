@@ -1,0 +1,6 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/microwire_write.bin -I binary:numchannels=8:samplerate=60000000 -P timing:data=2 -A timing
+exit 0
+30-1530 timing-1: 25.000 μs (40.000 kHz)
+30-1530 timing-1: 25.000 μs (40.000 kHz)
+
+STDERR
