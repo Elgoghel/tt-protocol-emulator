@@ -30,6 +30,7 @@
   "meta": {
     "flow": "SramClassic",
     "substituting_steps": {
+      "+OpenROAD.RepairDesignPostGPL": "Project.ResizeTxBuffer",
       "+OpenROAD.GlobalPlacement": "Odb.ManualGlobalPlacement",
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "+Odb.RemovePDNObstructions": "Project.CheckExtendedGrid"
