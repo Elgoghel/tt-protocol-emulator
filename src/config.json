@@ -14,6 +14,12 @@
     "Metal4 48.82 469.22 464.46 659.56",
     "Metal4 1262.74 491.90 1678.38 682.24"
   ],
+  "MANUAL_GLOBAL_PLACEMENTS": {
+    "_19473_": {
+      "location": [531.36, 109.62],
+      "orientation": "N"
+    }
+  },
   "GRT_ADJUSTMENT": 0.10,
   "CLOCK_PERIOD": 16.666,
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.10,
@@ -24,6 +30,7 @@
   "meta": {
     "flow": "SramClassic",
     "substituting_steps": {
+      "+OpenROAD.GlobalPlacement": "Odb.ManualGlobalPlacement",
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "+Odb.RemovePDNObstructions": "Project.CheckExtendedGrid"
     }
