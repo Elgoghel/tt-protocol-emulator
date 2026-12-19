@@ -73,7 +73,7 @@ specs.update({
     'wiegand_26':'wiegand:d0=0:d1=1',
     'ws2812b':'rgb_led_ws281x:din=0',
     'nec':'ir_nec:ir=0:polarity=active-high',
-    'rc5':'ir_rc5:ir=0:polarity=active-low',
+    'rc5':'ir_rc5:ir=0:polarity=active-high',
     'dmx512':'uart:rx=0:baudrate=250000:stop_bits=2.0',
 })
 bad=[]
@@ -96,9 +96,12 @@ for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items
             pre=post=1200
             if p.stem=='lin_2_1':b=b[42000:]
             if p.stem=='dmx512':b=b[6720:]
-            if p.stem=='ps_2':tail=3
+            if p.stem=='15_mhz_spi_response':idle=b[0]&1
+            if p.stem=='ps_2':
+                tail=3
+                b=b+bytes([3])*30000+b
             if p.stem=='nec':idle=tail=0;pre=post=600000
-            if p.stem=='rc5':idle=tail=1;pre=post=600000
+            if p.stem=='rc5':idle=tail=0;pre=post=600000
             if p.stem=='wiegand_26':idle=tail=3;post=2400000
             if p.stem=='tdm_audio':idle=0
             if p.stem=='ws2812b':idle=tail=0;pre=post=6000
@@ -108,5 +111,11 @@ for name,digest in json.loads(Path('docs/signoff8/vcd.json').read_bytes()).items
             data.write_bytes(bytes([idle])*pre+b+bytes([tail])*post)
         r=invoke(key,'--protocol-decoder-samplenum','-i',str(data),'-I','binary:numchannels=8:samplerate=60000000','-P',spec,'-A',spec.split(':')[0])
         print(key,r.returncode,len(r.stdout))
+        if mode=='timing':
+            boundaries=[i for i in range(1,len(b)) if (b[i]^b[i-1])&1]
+            pairs=list(zip(boundaries,boundaries[1:]))
+            stamps=[tuple(map(int,m)) for m in re.findall(rb'^(\d+)-(\d+) timing-',r.stdout,re.M)]
+            if stamps[::2]!=pairs or stamps[1::2]!=pairs:
+                bad.append(key+' timestamp mismatch')
         if r.returncode or not r.stdout.strip() or r.stderr.strip() or re.search(rb'error|invalid|warning|mismatch',r.stdout,re.I):bad.append(key)
 assert not bad,bad

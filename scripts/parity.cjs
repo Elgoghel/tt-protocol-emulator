@@ -4,6 +4,13 @@ const fs=require('node:fs'), {spawnSync}=require('node:child_process');
  for(let i=0;i<6;i++)chip._tick(0,0,0);
  let seed=144159, rows=[];
  const tick=(a,b)=>rows.push((a&255)|((b&255)<<8)|65536);
+ // Exercise the full low-byte readback range, then unstructured host traffic.
+ tick(0,192);
+ for(let i=0;i<256;i++){
+   tick(0xd1,192);
+   for(const b of [i,1,0,180,7,0])tick(b,128);
+   tick(0xe2,192);tick(0,0);
+ }
  for(let i=0;i<32768;i++){
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
    tick(seed,seed>>>16);
