@@ -1,5 +1,7 @@
 # From wire observations to a synchronous model
 
+See also [Preregistered Post-Code Challenge #2](challenge2/README.md) for a separate draw after the generator commit and another 10,000 held-out transactions.
+
 The [emitter](../decompiler/recover.py) reads a binary transition table, the observed symbol period and an array of passing intervals. It has no fixture callbacks. The [bench](../decompiler/bench.py) owns the original target and runs an independent comparator. The HDL accepts one symbol per rising edge and registers the reply. Drive rst_n low for a rising edge at the beginning of each transaction.
 
 | Device | States | Pairs | MQ / EQ | Left / right ps | Width ps | Mismatches / trials | Files |

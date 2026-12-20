@@ -89,7 +89,7 @@ jobs:
             unzip -p build/tt_submission.zip "tt_submission/tt_um_transducer_top.$ext" > "site/tinytapeout.$ext"
             test -s "site/tinytapeout.$ext"
           done
-          cp docs/arena/index.html site/Signal-Lab.html
+          sed '3a <link rel="icon" href="data:,">' docs/arena/index.html > site/Signal-Lab.html
           cp verification/wasm/rtl_sim.{js,wasm} site/
           cp scripts/viewer.html site/index.html
       - uses: actions/upload-pages-artifact@v3

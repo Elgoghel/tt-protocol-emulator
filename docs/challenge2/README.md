@@ -22,3 +22,13 @@ python -m verification.blind_drand_gauntlet
 ```
 
 All commands exited 0. [Execution log](replay.log) · [Verilog, SDC and certificates](recovered/). In the submission checkout, run `python -m verification.check_seal` and `bash scripts/recovered_sdc.sh` with Ubuntu Yosys and OpenSTA. Challenge #2 timing reports have the prefix `second_`. Their min and max paths cover the symbol input on the mapped recovered machines at TT. The timing windows use the same six extracted curves and modeled target responses as the first study.
+
+## [Ubuntu OpenSTA results](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50675314022/job/156368395929)
+
+| TT report | States | MQ / EQ | Min slack ns | Max slack ns | Mismatches |
+|---|---:|---:|---:|---:|---:|
+| [blind1](sta/second_recovered_blind1.rpt) | 5 | 52 / 2 | 1.01 | 130.92 | 0 / 2,000 |
+| [blind2](sta/second_recovered_blind2.rpt) | 6 | 39 / 2 | 0.99 | 264.12 | 0 / 2,000 |
+| [blind3](sta/second_recovered_blind3.rpt) | 7 | 63 / 2 | 1.11 | 280.91 | 0 / 2,000 |
+| [blind4](sta/second_recovered_blind4.rpt) | 8 | 136 / 3 | 1.02 | 180.92 | 0 / 2,000 |
+| [blind5](sta/second_recovered_blind5.rpt) | 9 | 118 / 2 | 1.01 | 147.43 | 0 / 2,000 |
