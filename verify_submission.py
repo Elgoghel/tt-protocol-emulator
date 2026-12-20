@@ -192,8 +192,12 @@ if __name__ == "__main__":
     parser.add_argument("--gds-logs", type=Path, default=B/"GDS_logs.zip")
     args = parser.parse_args()
     start = time.monotonic()
-    prepare(args.submission)
-    quick()
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(1) as pool:
+        live = pool.submit(run,sys.executable,'-m','verification.lanes')
+        prepare(args.submission)
+        quick()
+        live.result()
     if args.full:
         physical(args.gds_logs, args.macro_lef)
         full(args.gds_logs)

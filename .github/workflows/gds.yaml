@@ -2,6 +2,7 @@ name: gds
 
 on:
   push:
+    branches-ignore: [fix/real-protocols-and-readme]
   workflow_dispatch:
 
 jobs:

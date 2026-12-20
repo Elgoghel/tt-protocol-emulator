@@ -2,10 +2,24 @@ name: Frozen verification
 on:
   workflow_dispatch:
   push:
-    branches: [slice7-subcycle]
+    branches: [slice7-subcycle, fix/real-protocols-and-readme]
 permissions:
   contents: read
 jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog yosys verilator
+          python -m pip install numpy scipy pytest pyyaml
+          python verification/freeze_guard.py
+          python -m pytest -q sim
   wasm:
     runs-on: ubuntu-latest
     steps:
@@ -35,6 +49,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y sigrok-cli libsigrokdecode4
           python verification/upstream.py
+          python verification/decode_lanes.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,6 +99,9 @@ jobs:
           python verification/freeze_guard.py --artifacts
           python -m verification.check_seal
           python -m verification.check_phase6
+          sudo apt-get update
+          sudo apt-get install -y yosys iverilog
+          python verify_submission.py --quick
           gh run download 50489435167 -n gds_render -D site
           for ext in gds oas; do
             unzip -p build/tt_submission.zip "tt_submission/tt_um_transducer_top.$ext" > "site/tinytapeout.$ext"
