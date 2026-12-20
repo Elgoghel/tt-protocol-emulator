@@ -38,6 +38,8 @@ def verify(path):
     assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==43
     assert sum(p['mode']=='Autonomous burst' for p in data['protocols'])==31
     assert data['precheck'] and data['gl']
+    assert len(data['cdf'])==27
+    assert sum(p['sigrok']=='Field + timing' for p in data['protocols'])==36
     cam=data['protocols'][-1]['cases']
     assert [(r['enabled'],r['spacing'],r['misses'],r['count']) for r in cam]==[
         (False,3,4096,4096),(True,3,0,4096),(True,1,0,4096)]
@@ -161,6 +163,9 @@ def browser(path):
                 page.click('#fault')
                 assert '534' in page.inner_text('#sample')
             if i==5:
+                for shots in [64,256,1024]:
+                    page.select_option('#shots',str(shots))
+                    assert page.locator('#precision tbody tr').count()==9
                 for k in range(6):page.select_option('#series',str(k))
                 for k in range(3):page.select_option('#metric',str(k))
             if i==6:
@@ -173,6 +178,17 @@ def browser(path):
             assert page.evaluate("document.body.scrollWidth<=innerWidth")
         page.click('#liveTab')
         assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        fallback=b.new_page(offline=True)
+        fallback.add_init_script(script="window.WebAssembly=undefined")
+        fallback.goto(path.resolve().as_uri())
+        fallback.wait_for_selector("#graph")
+        assert "unsupported" in fallback.inner_text("#engine")
+        broken=b.new_page(offline=True)
+        broken.add_init_script(script='WebAssembly.instantiate=async()=>{throw Error("injected failure")}')
+        broken.goto(path.resolve().as_uri())
+        broken.wait_for_function("document.querySelector('#stage').textContent==='Check input'")
+        assert "disabled" in broken.inner_text("#engine") and not broken.locator("#graph").count()
+        print("Unsupported WASM uses JS, broken WASM fails closed PASS")
         b.close()
     assert not errors,errors
     print("Offline browser, custom 8-state run, all evidence tabs and mobile width PASS")

@@ -1,5 +1,7 @@
 # Frozen submission review
 
+This historical report covers Phases 1–5. See [Phase 6](PHASE6.md) for the current WASM engine, upstream decoder coverage, differential timing study and recovery tests.
+
 **Decision — ready for owner review of the digital layout.** [Frozen design](https://github.com/Elgoghel/tt-protocol-emulator/tree/144c159438749040406d4b266bf9345289d5a434) · [GDS, Precheck and hosted gate-level simulation](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435167) · [tests](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435199) · [documentation](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435152).
 
 The cloud flow passed at 60 MHz. The frozen design stayed within the 74% die limit. The review compares a routed design with a model, with no fabricated silicon or lab measurements. No merge, public site deployment, external-device experiment or additional build is part of this handoff.

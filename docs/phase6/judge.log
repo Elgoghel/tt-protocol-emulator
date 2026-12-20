@@ -1,0 +1,22 @@
+$ python verify_submission.py --quick
+PASS pin rows=348
+$REPO\test\tb_pins.v:22: $finish called at 5883098 (1ps)
+1000 custom machines, minimality, empty window PASS
+Frozen source, layout, gate hashes, 543 routed cells and 10 prechecks PASS
+46 distinct routed cell types
+Recorded formal 10/10 and two SAT obligations PASS
+protected fields 3 underflow and overflow checked
+HTML, inline JS, offline links, 42 exercises + CAM control, 2560 words, 378 steps, 131 mutants, 10 formal logs PASS
+WASM, beacon seed, 10 certificates, 20,000 recorded transactions and 45 upstream traces PASS
+PASS in 9.86 s
+
+exit 0
+$ python -m verification.check_arena docs/arena/index.html --browser
+1000 custom machines, minimality, empty window PASS
+HTML, inline JS, offline links, 42 exercises + CAM control, 2560 words, 378 steps, 131 mutants, 10 formal logs PASS
+1000 browser WASM machines vs JS reference PASS, cumulative cycles 3199676
+30 downloaded exports match disk
+Unsupported WASM uses JS, broken WASM fails closed PASS
+Offline browser, custom 8-state run, all evidence tabs and mobile width PASS
+
+exit 0

@@ -4,9 +4,15 @@
 
 IHP SG13CMOS5L · 8 × 4 Tiny Tapeout tiles · 60 MHz · routed revision [144c159](https://github.com/Elgoghel/tt-protocol-emulator/commit/144c159438749040406d4b266bf9345289d5a434)
 
+## 30-second review
+
+Run `python verify_submission.py --quick` with cached artifacts and open [Signal Lab](arena/index.html) locally. Select a machine, run discovery and download its fixture counterparts under **Download Decompiled .v + .sdc**. The custom editor executes frozen Verilator-WASM, with the learning algorithm in JavaScript. The ten exports correspond to audited fixtures only. Setup and downloads take additional time.
+
 ## Abstract
 
-An unfamiliar digital peripheral presents two problems. A tester must discover the state transitions that determine its replies and find a safe phase at which to issue each input. A state model can be correct while a timing error makes the experiment fail. This work separates state discovery, edge placement and evidence capture so each result can be checked independently.
+The 60 MHz four-bank design closed post-route timing with +279.726 ps minimum setup and +142.407 ps minimum hold slack. The 64-tap output had 378 positive extracted steps. A 1.8 ns fixture left rising / falling residuals of +18 / +72 ps at FF, +128 / +194 ps at TT and +168 / +243 ps at SS. Physical silicon awaits shuttle fabrication. All measurements below are computational.
+
+Nominal nearest-code half steps are ±25 / ±39 / ±64 ps. Polarity splits are 54 / 66 / 75 ps. The SDF reference-count and path contributions sum to +56 / +178.5 / +187.5 ps, separate from signed quantization and half the polarity split. The [error budget and all trials](METROLOGY.md) quantify these terms. A paired probit simulation measured a worst p95 differential error of 6.201 ps at 1,024 shots per edge per tap. At 64 shots it reached 21.742 ps. The estimator assumes a shared stable path, known jitter scale and, for the eye experiment, a known fixture epoch. Absolute accuracy remains limited by systematic error.
 
 Four independently addressed SRAM banks store event transitions, timed output vectors or trigger-aligned observations. A host constructs Mealy hypotheses. The routed design executes queries and records discrepancies without allowing the observation lane to drive its pin. A separate FIFO serializer generates protected fields during transmission. A replica estimates the scale of a physical buffer chain used to position output transitions.
 
@@ -23,7 +29,7 @@ Four independently addressed SRAM banks store event transitions, timed output ve
 | Formal / mutation | Five proof-cover pairs | 10 passes, 131 kills |
 | Precheck / hosted GL | Cloud flow | 10 of 10 / pass |
 
-The most important limitation is the scale of the timing evidence. Monotonic tap order survives all six extracted curves. Absolute deskew still depends on corner and polarity. The experiments use deterministic digital models. No fabricated device, package or board was measured.
+The [recovery study](RECOVERY.md) checked 620,000 replies from ten independent 31-symbol holdout sets. A post-freeze Quicknet draw seeded five of those machines. The study was not preregistered.
 
 <div style="break-after:page"></div>
 
@@ -130,4 +136,4 @@ Logical equivalence and timed replay answer different questions. The [SAT proof]
 
 Each SDF replay compares 27,767 clocks against frozen RTL expectations. Icarus uses explicit net delays and generated specify paths. Duplicate conditional arcs for a pin pair collapse to the maximum rise and fall values. This maps 91,002 IOPATH entries into 64,453 paths and models 128 SRAM output arcs. Each run includes 68,944 interconnect entries. Measured clock probes were 237, 321 and 467 ps. Host changes at +3.334 ns and samples at +13.332 ns follow the constrained 16.666 ns cycle. All three replays completed with zero mismatches and no annotation warnings. STA remains the authority for setup and hold.
 
-The evidence supports review for promotion. It leaves physical characterization open. The most informative next measurements would sweep pad-to-pad skew by polarity and temperature, compare calibration before and after supply transients, and exercise the recorder with unrelated asynchronous edges. Until those measurements exist, report the measured simulation curves and their residuals separately from any silicon accuracy claim.
+The Ubuntu verification compared 35,073 native and WASM cycles with zero differences. Sigrok checked 80 timing channels and 39 decoded field views across 45 VCDs. [The decoder table](SIGROK_VERIFICATION.md) distinguishes timing from field coverage. The evidence supports review for promotion. It leaves physical characterization open. The most informative next measurements would sweep pad-to-pad skew by polarity and temperature, compare calibration before and after supply transients, and exercise the recorder with unrelated asynchronous edges. Until those measurements exist, report the measured simulation curves and their residuals separately from any silicon accuracy claim.

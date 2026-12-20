@@ -4,7 +4,9 @@ const ready=(async()=>{
   $("engine").textContent="WebAssembly unsupported · JavaScript fallback";return null;
  }
  const bytes=Uint8Array.from(atob("__WASM64__"),c=>c.charCodeAt(0));
- const chip=await TTChip({wasmBinary:bytes});
+ let chip;
+ try{chip=await TTChip({wasmBinary:bytes})}
+ catch(e){$("engine").textContent="Compiled RTL failed to load. Fallback is disabled.";throw e}
  $("engine").textContent="Live Compiled Frozen 144c159 RTL via Verilator-WASM";
  return rtlDriver(chip);
 })();
@@ -116,7 +118,7 @@ function wave(id,cap,lines,first=0,amount=64,mark=-1){
 }
 function protocols(){
  const list=D.protocols;
- $("body").innerHTML='<h2>Wire captures</h2><label>Execution<select id="filter"><option>All</option><option>Autonomous burst</option><option>Host-framed</option><option>Live FIFO protected field</option><option>CAM 1-cycle reactive</option></select></label><p>Select a row to inspect its first capture. The nominal clock is 60 MHz. Host-framed rates exclude host overhead. Burst programs include the serialized frame and line coding. Some lanes emulate peers.</p><div id="compare" hidden><p>D0 is the input and D1 the response. After two synchronizer stages the CAM responds on the next edge. SRAM takes two more clocks.</p><label>Turnaround comparison<select id="camCase"></select></label></div><div id="wireName" class="k"></div><canvas id="wire" width="920"></canvas><label>First segment<input id="segment" type="range" min="0"></label>'+table(["Program","Execution","Lanes","SRAM 0","CAM","Rate","Decoder","sigrok"],list.map(p=>[p.name,p.mode,p.lanes,p.rows,p.cam,typeof p.rate==='number'?fmt(p.rate):p.rate,p.verdict,p.sigrok]),"matrix");
+ $("body").innerHTML='<h2>Wire captures</h2><label>Execution<select id="filter"><option>All</option><option>Autonomous burst</option><option>Host-framed</option><option>Live FIFO protected field</option><option>CAM 1-cycle reactive</option></select></label><p>Select a row to inspect its first capture. The nominal clock is 60 MHz. Host-framed rates exclude host overhead. Burst programs include the serialized frame and line coding. Some lanes emulate peers. Sigrok checked edge intervals on every capture. Field checks use protocol-specific framing adapters.</p><div id="compare" hidden><p>D0 is the input and D1 the response. After two synchronizer stages the CAM responds on the next edge. SRAM takes two more clocks.</p><label>Turnaround comparison<select id="camCase"></select></label></div><div id="wireName" class="k"></div><canvas id="wire" width="920"></canvas><label>First segment<input id="segment" type="range" min="0"></label>'+table(["Program","Execution","Lanes","SRAM 0","CAM","Rate","Decoder","sigrok"],list.map(p=>[p.name,p.mode,p.lanes,p.rows,p.cam,typeof p.rate==='number'?fmt(p.rate):p.rate,p.verdict,p.sigrok]),"matrix");
  const rows=[...$("matrix").tBodies[0].rows];
  function select(i){
    rows.forEach((r,j)=>r.classList.toggle("active",i===j));
@@ -182,6 +184,13 @@ $("stats").innerHTML=stats([["Protocols","42 / 42"],["Autonomous","31 bursts"],[
 function timingPanel(){
  $("body").innerHTML='<h2>64-tap delay line</h2><p>Post-route SDF replay · 60 MHz · picoseconds relative to tap zero. DNL is the step error and INL is the error from the endpoint line.</p><div class="bar"><label>Corner and edge<select id="series">'+options(Object.keys(D.curves))+'</select></label><label>Metric<select id="metric">'+options(["Delay","DNL","INL"])+'</select></label></div><div class="stats" id="tapStats"></div><canvas id="ticks" width="920" height="250"></canvas><h3>Loopback residual · 1,800 ps fixture</h3><canvas id="residual" width="920" height="190"></canvas><details><summary>Calibration and bounds</summary><pre id="raw"></pre></details>';
  $("raw").textContent=D.deskew;
+ $("body").insertAdjacentHTML("beforeend",'<h3>Differential precision · simulated</h3><p>Paired thresholds share a tap and polarity. The model assumes a known 35–60 ps noise scale, a 1 ns epoch separation for the eye and 256 hidden trials per cell. A static path offset cancels between paired probes. Absolute accuracy is bounded separately by the residuals above.</p><label>Shots per edge and tap<select id="shots"><option>64</option><option>256</option><option selected>1024</option></select></label><div id="cdfStats"></div>');
+ $("shots").onchange=()=>{
+   const rows=D.cdf.filter(x=>x.shots_per_edge_tap===+$("shots").value);
+   $("cdfStats").innerHTML=table(["Corner","Quantity","MAE ps","RMSE ps","95% absolute error ps"],
+    rows.map(r=>[r.corner,r.task,...[r.mae,r.rmse,r.p95].map(x=>x.toFixed(3))]),"precision");
+ };
+ $("shots").onchange();
  function draw(){
   const v=Object.values(D.curves)[+$("series").value],mean=v[63]/63,step=v.slice(1).map((y,i)=>y-v[i]);
   const vals=[v,step.map(x=>x-mean),v.map((x,i)=>x-i*mean)][+$("metric").value];

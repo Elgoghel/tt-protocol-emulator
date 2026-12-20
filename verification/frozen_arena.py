@@ -23,11 +23,14 @@ def generate():
             seq=[int(t) for i,t in re.findall('^'+direction+r' (\d+) (\d+)',txt(corner+'.chain.log'),re.M)]
             assert len(seq)==66
             data['curves'][corner+' '+direction]=[v-seq[0] for v in seq[:64]]
+    phase=root/'phase6'
+    decoders=json.loads((phase/'sigrok/coverage.json').read_bytes())
+    data['cdf']=json.loads((phase/'cdf.json').read_bytes())['results']
     waves=load('waves.json')
     for name,r in load('results.json').items():
         assert (root/'waves'/r['vcd']).exists()
         data['protocols'].append(dict(name=name,mode=r['mode'],lanes=r['lanes'],rate=r['rate'],
-            rows=r['sram'],cam=str(r['cam']),verdict=r['decoder'],capture=waves[name],sigrok='Not run'))
+            rows=r['sram'],cam=str(r['cam']),verdict=r['decoder'],capture=waves[name],sigrok='Field + timing' if Path(r['vcd']).stem in decoders else 'Timing only'))
     cases=load('cam-routed.json')
     data['protocols'].append(dict(name='Hot-edge control',mode='CAM 1-cycle reactive',lanes=1,rate=60000000,
         rows=4,cam='4',verdict='PASS',capture=cases[1]['capture'],cases=cases,sigrok='N/A'))

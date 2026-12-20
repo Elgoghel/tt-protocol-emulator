@@ -1,10 +1,71 @@
 # Decoder coverage on frozen routed pins
 
-**42 local passes. Upstream sigrok was unavailable.** No third-party decoder result is claimed. The [routed transcript](signoff8/matrix.txt) records four iterations, including host cases and preloaded programs. The run used one Verilator process for 13,408,108 clocks. The table lists unique exercises, including format variants. Nominal rates are per second unless a time unit is given. SRAM counts refer to stored vectors or transition words. Some host-driven cases use CAM entries even with no waveform SRAM.
+[Ubuntu decode job](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50555369088/job/155993484320) · [Decoder settings](phase6/sigrok/coverage.json) · [Tool versions](phase6/sigrok/version.txt) · [All transcripts](phase6/sigrok/)
 
-## Cross-check
+The Ubuntu runner used sigrok-cli 0.7.2, libsigrok 0.5.2 and libsigrokdecode 0.5.3. All 45 VCDs passed interval comparisons on 80 channels. The 39 field views include 36 primary exercises and three supplemental captures. Six primary exercises have only timing checks upstream. Each also has a separate local functional oracle.
 
-From the repository root, run `bash scripts/verify_sigrok.sh` on a system with sigrok-cli and libsigrokdecode. The script probes decoder availability and writes annotations under `build/sigrok/`. It is an unvalidated recipe. Review the decoded data against the known patterns before reporting a pass. Missing decoders, empty output, unsupported channel names or short captures are inconclusive. A protected field alone can be too short for a full-frame decoder.
+## Reproduction
+
+Run `bash scripts/verify_sigrok.sh` on Ubuntu with sigrok-cli and libsigrokdecode4. The [adapter](../verification/upstream.py) checks the digest of each file, reconstructs samples at 60 MHz from integer-picosecond timestamps and feeds the channel bytes to sigrok-cli. The binary input avoids a one-trillion-sample-per-second expansion. Each transcript starts with the exact decoder command and exit code. The script checks the sample indices on both the instantaneous and averaging annotations. A constant channel, or one edge alone, cannot yield an interval. It rejects errors, empty decodes, unexpected timing and field mismatches.
+
+## What the decoders see
+
+- The timing decoder sees the original transitions. Separate field adapters supply idle levels and framing context when the exported segment starts or ends on a symbol boundary. Added fixture intervals supply no evidence about the chip.
+- I²C, SMBus, PS/2 and 1-Wire combine open-drain contributors. PS/2 repeats the captured word across an idle gap to flush the decoder. An initial resolved 1-Wire file was flat because the exporter compared unused high bits. This run uses the corrected low two bits and checks the original contributor view separately.
+- SPI modes use their actual phase and polarity. The 15 MHz case includes an external clock. Microwire and SD CMD0 use SPI field decodes. TDM frame sync is translated from the first bit to one cycle before it for the upstream decoder. The data bits are unchanged. I²S checks the left channel available in the short record.
+- LIN and DMX break intervals are checked locally and omitted from UART payload decoding. DHT uses a modeled request preamble. CAN contains a protected field through the CRC. Recessive idle following the field is supplied by the adapter. It is not evidence of hardware ACK or arbitration.
+- USB uses a synthesized complementary pair, initial transition and SE0 tail around the captured NRZI field. The checks cover bit and stuff-bit annotations. Electrical D+/D− behavior is outside this experiment.
+- The installed upstream collection had no corresponding complete decoder for the 10BASE-T, DShot150, DShot300, MFM, biphase mark or HDLC fixtures. The timing comparison on these records establishes edge placement only.
+
+## Upstream transcripts
+
+| Capture | Interval check, first channel | Field check |
+|---|---|---|
+| [10base_t](waves/10base_t.vcd) | [PASS](phase6/sigrok/10base_t_timing.txt) | Timing only |
+| [15_mhz_spi_response](waves/15_mhz_spi_response.vcd) | [PASS](phase6/sigrok/15_mhz_spi_response_timing.txt) | [spi](phase6/sigrok/15_mhz_spi_response_protocol.txt) |
+| [1_wire](waves/1_wire.vcd) | [PASS](phase6/sigrok/1_wire_timing.txt) | [onewire_link](phase6/sigrok/1_wire_protocol.txt) |
+| [apa102](waves/apa102.vcd) | [PASS](phase6/sigrok/apa102_timing.txt) | [spi](phase6/sigrok/apa102_protocol.txt) |
+| [biphase_mark](waves/biphase_mark.vcd) | [PASS](phase6/sigrok/biphase_mark_timing.txt) | Timing only |
+| [can_2_0a](waves/can_2_0a.vcd) | [PASS](phase6/sigrok/can_2_0a_timing.txt) | [can](phase6/sigrok/can_2_0a_protocol.txt) |
+| [can_2_0b](waves/can_2_0b.vcd) | [PASS](phase6/sigrok/can_2_0b_timing.txt) | [can](phase6/sigrok/can_2_0b_protocol.txt) |
+| [dht11](waves/dht11.vcd) | [PASS](phase6/sigrok/dht11_timing.txt) | [am230x](phase6/sigrok/dht11_protocol.txt) |
+| [dht22](waves/dht22.vcd) | [PASS](phase6/sigrok/dht22_timing.txt) | [am230x](phase6/sigrok/dht22_protocol.txt) |
+| [dmx512](waves/dmx512.vcd) | [PASS](phase6/sigrok/dmx512_timing.txt) | [uart](phase6/sigrok/dmx512_protocol.txt) |
+| [dshot150](waves/dshot150.vcd) | [PASS](phase6/sigrok/dshot150_timing.txt) | Timing only |
+| [dshot300](waves/dshot300.vcd) | [PASS](phase6/sigrok/dshot300_timing.txt) | Timing only |
+| [dual_spi_data](waves/dual_spi_data.vcd) | [PASS](phase6/sigrok/dual_spi_data_timing.txt) | [spi](phase6/sigrok/dual_spi_data_protocol.txt) |
+| [hdlc](waves/hdlc.vcd) | [PASS](phase6/sigrok/hdlc_timing.txt) | Timing only |
+| [i2c](waves/i2c.vcd) | [PASS](phase6/sigrok/i2c_timing.txt) | [i2c](phase6/sigrok/i2c_protocol.txt) |
+| [i2c_bus](waves/i2c_bus.vcd) | [PASS](phase6/sigrok/i2c_bus_timing.txt) | [i2c](phase6/sigrok/i2c_bus_protocol.txt) |
+| [i2s](waves/i2s.vcd) | [PASS](phase6/sigrok/i2s_timing.txt) | [i2s](phase6/sigrok/i2s_protocol.txt) |
+| [jtag](waves/jtag.vcd) | [PASS](phase6/sigrok/jtag_timing.txt) | [jtag](phase6/sigrok/jtag_protocol.txt) |
+| [lin_2_1](waves/lin_2_1.vcd) | [PASS](phase6/sigrok/lin_2_1_timing.txt) | [uart](phase6/sigrok/lin_2_1_protocol.txt) |
+| [mdio_clause_22](waves/mdio_clause_22.vcd) | [PASS](phase6/sigrok/mdio_clause_22_timing.txt) | [mdio](phase6/sigrok/mdio_clause_22_protocol.txt) |
+| [mfm_channel_bits](waves/mfm_channel_bits.vcd) | [PASS](phase6/sigrok/mfm_channel_bits_timing.txt) | Timing only |
+| [microwire_write](waves/microwire_write.vcd) | [PASS](phase6/sigrok/microwire_write_timing.txt) | [spi](phase6/sigrok/microwire_write_protocol.txt) |
+| [midi](waves/midi.vcd) | [PASS](phase6/sigrok/midi_timing.txt) | [uart](phase6/sigrok/midi_protocol.txt) |
+| [modbus_rtu](waves/modbus_rtu.vcd) | [PASS](phase6/sigrok/modbus_rtu_timing.txt) | [uart](phase6/sigrok/modbus_rtu_protocol.txt) |
+| [nec](waves/nec.vcd) | [PASS](phase6/sigrok/nec_timing.txt) | [ir_nec](phase6/sigrok/nec_protocol.txt) |
+| [onewire_bus](waves/onewire_bus.vcd) | [PASS](phase6/sigrok/onewire_bus_timing.txt) | [onewire_link](phase6/sigrok/onewire_bus_protocol.txt) |
+| [ps_2](waves/ps_2.vcd) | [PASS](phase6/sigrok/ps_2_timing.txt) | [ps2](phase6/sigrok/ps_2_protocol.txt) |
+| [rc5](waves/rc5.vcd) | [PASS](phase6/sigrok/rc5_timing.txt) | [ir_rc5](phase6/sigrok/rc5_protocol.txt) |
+| [rs_485_de_turnaround](waves/rs_485_de_turnaround.vcd) | [PASS](phase6/sigrok/rs_485_de_turnaround_timing.txt) | [uart](phase6/sigrok/rs_485_de_turnaround_protocol.txt) |
+| [sd_spi_cmd0](waves/sd_spi_cmd0.vcd) | [PASS](phase6/sigrok/sd_spi_cmd0_timing.txt) | [spi](phase6/sigrok/sd_spi_cmd0_protocol.txt) |
+| [smbus_pec](waves/smbus_pec.vcd) | [PASS](phase6/sigrok/smbus_pec_timing.txt) | [i2c](phase6/sigrok/smbus_pec_protocol.txt) |
+| [spi_0](waves/spi_0.vcd) | [PASS](phase6/sigrok/spi_0_timing.txt) | [spi](phase6/sigrok/spi_0_protocol.txt) |
+| [spi_1](waves/spi_1.vcd) | [PASS](phase6/sigrok/spi_1_timing.txt) | [spi](phase6/sigrok/spi_1_protocol.txt) |
+| [spi_2](waves/spi_2.vcd) | [PASS](phase6/sigrok/spi_2_timing.txt) | [spi](phase6/sigrok/spi_2_protocol.txt) |
+| [spi_3](waves/spi_3.vcd) | [PASS](phase6/sigrok/spi_3_timing.txt) | [spi](phase6/sigrok/spi_3_protocol.txt) |
+| [swd_turnaround](waves/swd_turnaround.vcd) | [PASS](phase6/sigrok/swd_turnaround_timing.txt) | [swd](phase6/sigrok/swd_turnaround_protocol.txt) |
+| [tdm_audio](waves/tdm_audio.vcd) | [PASS](phase6/sigrok/tdm_audio_timing.txt) | [tdm_audio](phase6/sigrok/tdm_audio_protocol.txt) |
+| [uart_8e1](waves/uart_8e1.vcd) | [PASS](phase6/sigrok/uart_8e1_timing.txt) | [uart](phase6/sigrok/uart_8e1_protocol.txt) |
+| [uart_8n1](waves/uart_8n1.vcd) | [PASS](phase6/sigrok/uart_8n1_timing.txt) | [uart](phase6/sigrok/uart_8n1_protocol.txt) |
+| [uart_8o1](waves/uart_8o1.vcd) | [PASS](phase6/sigrok/uart_8o1_timing.txt) | [uart](phase6/sigrok/uart_8o1_protocol.txt) |
+| [uart_9_bit](waves/uart_9_bit.vcd) | [PASS](phase6/sigrok/uart_9_bit_timing.txt) | [uart](phase6/sigrok/uart_9_bit_protocol.txt) |
+| [usb_ls](waves/usb_ls.vcd) | [PASS](phase6/sigrok/usb_ls_timing.txt) | [usb_signalling](phase6/sigrok/usb_ls_protocol.txt) |
+| [usb_token](waves/usb_token.vcd) | [PASS](phase6/sigrok/usb_token_timing.txt) | [usb_signalling](phase6/sigrok/usb_token_protocol.txt) |
+| [wiegand_26](waves/wiegand_26.vcd) | [PASS](phase6/sigrok/wiegand_26_timing.txt) | [wiegand](phase6/sigrok/wiegand_26_protocol.txt) |
+| [ws2812b](waves/ws2812b.vcd) | [PASS](phase6/sigrok/ws2812b_timing.txt) | [rgb_led_ws281x](phase6/sigrok/ws2812b_protocol.txt) |
 
 Each [VCD](waves/) has a 1 ps timescale. Timestamps round accumulated 60 MHz clocks once at each boundary. The 45 [digests](signoff8/vcd.json) use LF line endings. The extra files are [resolved SDA and SCL](waves/i2c_bus.vcd), [resolved 1-Wire](waves/onewire_bus.vcd) and a [USB token field](waves/usb_token.vcd). The SPI response VCD includes the input clock in L1 alongside the one response output. SWD uses separate ownership signals and the exported DIO level resolves the contributors.
 

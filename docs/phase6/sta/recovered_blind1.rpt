@@ -1,0 +1,61 @@
+OpenSTA 2.0.17 GITDIR-NOT Copyright (c) 2019, Parallax Software, Inc.
+License GPLv3: GNU GPL version 3 <http://gnu.org/licenses/gpl.html>
+
+This is free software, and you are free to change and redistribute it
+under certain conditions; type `show_copying' for details.
+This program comes with ABSOLUTELY NO WARRANTY; for details type `show_warranty'.
+Startpoint: symbol (input port clocked by wire_clk)
+Endpoint: _19_ (rising edge-triggered flip-flop clocked by wire_clk)
+Path Group: wire_clk
+Path Type: min
+
+  Delay    Time   Description
+---------------------------------------------------------
+   0.00    0.00   clock wire_clk (rise edge)
+   0.00    0.00   clock network delay (ideal)
+   0.94    0.94 ^ input external delay
+   0.00    0.94 ^ symbol (in)
+   0.03    0.97 v _12_/Y (sg13cmos5l_nor4_1)
+   0.00    0.97 v _19_/D (sg13cmos5l_dfrbpq_1)
+           0.97   data arrival time
+
+   0.00    0.00   clock wire_clk (rise edge)
+   0.00    0.00   clock network delay (ideal)
+   0.00    0.00   clock reconvergence pessimism
+           0.00 ^ _19_/CLK (sg13cmos5l_dfrbpq_1)
+  -0.04   -0.04   library hold time
+          -0.04   data required time
+---------------------------------------------------------
+          -0.04   data required time
+          -0.97   data arrival time
+---------------------------------------------------------
+           1.01   slack (MET)
+
+
+Startpoint: symbol (input port clocked by wire_clk)
+Endpoint: _20_ (rising edge-triggered flip-flop clocked by wire_clk)
+Path Group: wire_clk
+Path Type: max
+
+  Delay    Time   Description
+---------------------------------------------------------
+   0.00    0.00   clock wire_clk (rise edge)
+   0.00    0.00   clock network delay (ideal)
+   2.06    2.06 ^ input external delay
+   0.00    2.06 ^ symbol (in)
+   0.03    2.09 v _13_/Y (sg13cmos5l_nor3_1)
+   0.14    2.22 ^ _16_/Y (sg13cmos5l_nor4_1)
+   0.00    2.22 ^ _20_/D (sg13cmos5l_dfrbpq_1)
+           2.22   data arrival time
+
+ 216.67  216.67   clock wire_clk (rise edge)
+   0.00  216.67   clock network delay (ideal)
+   0.00  216.67   clock reconvergence pessimism
+         216.67 ^ _20_/CLK (sg13cmos5l_dfrbpq_1)
+  -0.15  216.52   library setup time
+         216.52   data required time
+---------------------------------------------------------
+         216.52   data required time
+          -2.22   data arrival time
+---------------------------------------------------------
+         214.29   slack (MET)

@@ -1,21 +1,26 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
-
 # Programmable protocol emulator
 
-Four programmable lanes share a 60 MHz clock. Each has a 512×32 SRAM for transitions, waveforms or a trace. A host-side Mealy learner uses the first observed disagreement to refine its next program. The routed design includes a 64-tap output chain, matched replica and live FIFO serializer for protected CAN and USB fields.
+The frozen 60 MHz layout closed with **+279.726 ps setup** and **+142.407 ps hold** at the worst corners. The 64-tap output chain has 378 strictly increasing extracted steps. Four 512 × 32 SRAMs provide 8 KiB. Physical silicon awaits shuttle fabrication. No bench measurements are claimed.
 
-[The frozen build](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435167) passed timing, 10/10 Precheck and hosted gate-level simulation. All numbers describe simulation or extracted layout. No fabricated silicon has been measured.
+## 30-second review
 
-- [Final audit, reproduction instructions and limitations](docs/FINAL_MARATHON_REPORT.md)
-- [Technical paper](docs/TECHNICAL_PAPER.md) and [post-route equivalence](docs/POST_PNR_LEC.md)
-- [42 routed exercises and waveform downloads](docs/SIGROK_VERIFICATION.md)
-- [Live FIFO control](docs/LIVE_FIELDS.md) and [extended host commands](docs/SLICE6_HOST.md)
+1. From the evidence checkout, run `python verify_submission.py --quick`. With the cached submission and Liberty file this takes about 11 seconds here. First-time setup requires Python, Yosys, Icarus and Node.js, plus authenticated gh for an uncached GitHub submission artifact.
+2. Open [Signal Lab](docs/arena/index.html) locally in a browser. Change a state transition and run X-Ray. The embedded Verilator-WASM drives the frozen RTL. JavaScript manages L* and the ideal timing illustration. The fallback activates only if the browser has no WebAssembly.
+3. In **Routed evidence** inspect **Tap timing** or download one of the ten recovered designs, constraints and minimality certificates.
 
-Open [Signal Lab](docs/arena/index.html) locally in a browser for the self-contained demo. The interactive learner runs in JavaScript. The evidence tab displays archived gate-model results. Rebuild this version with `python -m verification.frozen_arena`.
+## What the timing numbers mean
 
-```sh
-python verify_submission.py --quick
-```
+The 1.8 ns loopback left +18 / +72 ps rising / falling at FF, +128 / +194 ps at TT and +168 / +243 ps at SS. The [three-term budget](docs/METROLOGY.md) separates quantization, edge polarity and the common count / routing contribution. Nominal half steps are ±25 / ±39 / ±64 ps. The polarity gaps are 54 / 66 / 75 ps. The common path terms are +56 / +178.5 / +187.5 ps.
+
+In a paired simulation with known 35–60 ps Gaussian jitter, p95 differential error across nine conditions peaked at **6.201 ps** for 1,024 shots per edge per tap. It peaked at 21.742 ps for 64 shots. This comparison assumes a stable shared path. The eye experiment also assumes an external 1 ns reference interval. The result cannot establish sub-10 ps one-way TX accuracy.
+
+## Evidence
+
+- [Phase 6 audit and run times](docs/PHASE6.md) · [technical paper](docs/TECHNICAL_PAPER.md)
+- [Frozen routing and signoff](docs/FINAL_MARATHON_REPORT.md) · [manifest](docs/FROZEN_SILICON_MANIFEST.json) · [formal equivalence](docs/POST_PNR_LEC.md)
+- [Signal Lab and sigrok CI](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50555369088) · [45 traces and upstream transcripts](docs/SIGROK_VERIFICATION.md)
+- [Quicknet challenge, 20,000 holdouts and ten Verilog exports](docs/RECOVERY.md)
+- [Live FIFO control](docs/LIVE_FIELDS.md) · [host commands](docs/SLICE6_HOST.md)
 
 ## Earlier experiments
 
