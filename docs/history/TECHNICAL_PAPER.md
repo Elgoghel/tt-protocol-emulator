@@ -6,7 +6,7 @@ IHP SG13CMOS5L · 8 × 4 Tiny Tapeout tiles · 60 MHz · routed revision [144c15
 
 ## 30-second review
 
-Run `python verify_submission.py --quick` with cached artifacts and open [Signal Lab](arena/index.html) locally. Select a machine, run discovery and download its fixture counterparts under **Download Decompiled .v + .sdc**. The custom editor executes frozen Verilator-WASM, with the learning algorithm in JavaScript. The ten exports correspond to audited fixtures only. Setup and downloads take additional time.
+Run `python verify_submission.py --quick` with cached artifacts and open [Signal Lab](../arena/index.html) locally. Select a machine, run discovery and download its fixture counterparts under **Download Decompiled .v + .sdc**. The custom editor executes frozen Verilator-WASM, with the learning algorithm in JavaScript. The ten exports correspond to audited fixtures only. Setup and downloads take additional time.
 
 ## Abstract
 
@@ -89,7 +89,7 @@ A maximal 16-bit LFSR produces 65,535 start positions. A 24-bit command header h
 
 Each fixture passed 2,000 unseen transactions of 19 symbols and a checked fault trace. The first three represent device commands with binary tokens. They do not model every bus bit. For each of 42 learned state-input pairs, software sweeps 64 commands through the gate model and reads back the selected fine field. It evaluates the measured lane 0 delay curves and signed fixture residual at that index against a hidden software window. The chosen even tap maximizes the smallest distance to a passing boundary across six curves. The SRAM stores a five-bit selection.
 
-This separates the replayed command from the inferred margin. A lane 1 readback is not a direct measurement of a physical lane 1 edge. [Device results](signoff8/device-results.json) contain the passing intervals and witnesses.
+This separates the replayed command from the inferred margin. A lane 1 readback is not a direct measurement of a physical lane 1 edge. [Device results](../signoff8/device-results.json) contain the passing intervals and witnesses.
 
 <div style="break-after:page"></div>
 
@@ -120,7 +120,7 @@ The endpoint slope is span divided by 63. DNL measures the largest absolute step
 
 **Setup closure.** Revision 348f123e had 333 setup violations. A 55-arc timer-to-RX-memory path missed by 2.157700 ns. Registering source selection and partitioning control removed deep logic. Subsequent layouts exposed long route detours and shared TX loads. Build 9 reached two failing endpoints. Build 10 retained the strengthened buffer and upsized the shared four-input NOR. Its SS setup margin reached +146.061 ps. All synthesis-specific hooks were removed before the FIFO revision. The final route closed independently.
 
-**Abstract markers.** The final Magic DEF/LEF report has 16 markers. The GDS audit examined two M2.e spacing regions, three M2.f and eleven M3.f regions. For M2.e no pair violated the 240 nm test. The spacing checks for wide neighbors found none at the other markers. KLayout GDS DRC, routing DRC, illegal overlaps and LVS each report zero. The raw Magic count remains visible in the [budget](signoff8/budget.log) and [geometry audit](signoff8/audit.log).
+**Abstract markers.** The final Magic DEF/LEF report has 16 markers. The GDS audit examined two M2.e spacing regions, three M2.f and eleven M3.f regions. For M2.e no pair violated the 240 nm test. The spacing checks for wide neighbors found none at the other markers. KLayout GDS DRC, routing DRC, illegal overlaps and LVS each report zero. The raw Magic count remains visible in the [budget](../signoff8/budget.log) and [geometry audit](../signoff8/audit.log).
 
 <div style="break-after:page"></div>
 

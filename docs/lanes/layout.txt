@@ -1,0 +1,24 @@
+RM_IHPSG13_1P_512x32_c2_bm_bist: 32 empty GDS gaps, both ends on Metal4, 240 nm side clearance
+4 Metal4 blockages, 500 nm inset, 188 signal pins, 0 Metal4 signal pins per SRAM
+interior Metal4 signal segments 0 []
+raw Metal4 VGND shorts 0 []
+Submission GDS 292651ccdbd981a3d5eddaf8e01e3b68acc28f217755c40e2cbf7e717d4ea08e
+VPWR 57 DEF stripes fully present in top-level GDS Metal4
+VGND 57 DEF stripes fully present in top-level GDS Metal4
+VPWR / VGND stripe intersections 0
+r0 1262240,491400 non-power top M4 inside inset 0, bridges 17 of 32, supply overlaps VDD/VDDARRAY/VSS [19, 17, 19] wrong-rail overlaps 0
+r0 48320,468720 non-power top M4 inside inset 0, bridges 17 of 32, supply overlaps VDD/VDDARRAY/VSS [19, 17, 19] wrong-rail overlaps 0
+m0 48320,217800 non-power top M4 inside inset 0, bridges 17 of 32, supply overlaps VDD/VDDARRAY/VSS [19, 17, 19] wrong-rail overlaps 0
+m0 1262240,217800 non-power top M4 inside inset 0, bridges 17 of 32, supply overlaps VDD/VDDARRAY/VSS [19, 17, 19] wrong-rail overlaps 0
+Placed instances 78742
+fill 20017
+decap 20349
+IHPSG13 4
+buf 8436
+inv 778
+dlygate4sd3 5998
+tiehi 3964
+tielo 319
+antennanp 11
+dfrbpq 3832
+Remaining logic gates 15034

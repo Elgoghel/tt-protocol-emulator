@@ -38,7 +38,7 @@ def build():
                 lines.append(f'|{"ABC"[i]}|{q:g}|{b:g}|{mv:g}|{lo:g}|{l:.2f}|{l-lo:+.2f}|'
                              f'{hi:g}|{h:.2f}|{h-hi:+.2f}|{probes:g}|{shots:g}|{tap:g}|{x:.2f}|')
     print(f'paired guard rows={len(lines)-6} matched probes={total//12} shots={total} bracket checks PASS')
-    Path('docs/XRAY_GUARDS.md').write_bytes(('\n'.join(lines)+'\n').encode())
+    Path('docs/history/XRAY_GUARDS.md').write_bytes(('\n'.join(lines)+'\n').encode())
 
 
 if __name__=='__main__':

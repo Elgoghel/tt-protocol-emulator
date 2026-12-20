@@ -36,7 +36,7 @@ def verify(path):
     data=json.loads(raw)
     assert data==json.loads(path.with_name('captures.json').read_bytes())
     assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==43
-    assert sum(p['mode']=='Autonomous burst' for p in data['protocols'])==31
+    assert sum(p['mode']=='Fixed Waveform Playback' for p in data['protocols'])==31
     assert data['precheck'] and data['gl']
     assert len(data['cdf'])==27
     assert sum(p['sigrok']=='Field + timing' for p in data['protocols'])==36
@@ -48,7 +48,7 @@ def verify(path):
         latency=2 if r['enabled'] else 4
         assert [v>>1 for v in pins]==[0]*latency+[v&1 for v in pins[:-latency]]
     for p in data['protocols']:
-        assert p['mode'] in ['Autonomous burst','Host-framed','CAM 1-cycle reactive','Live FIFO protected field'] and 1<=p['lanes']<=4
+        assert p['mode'] in ['Fixed Waveform Playback','Host-framed','CAM 1-cycle reactive','Live FIFO protected field'] and 1<=p['lanes']<=4
         assert p['verdict']=='PASS' and (p['rate'] in ('26/70 us','889 us half') or 0<p['rate']<=60000000) and p['capture']
         assert all(0<=v<16 and t>0 for v,t in p['capture'])
         if 'entries' in p:assert len(p['entries'])==16 and max(p['entries'])<=512
@@ -151,7 +151,7 @@ def browser(path):
         for j in range(43):page.locator('#matrix tbody tr').nth(j).click()
         page.select_option('#camCase','0')
         page.select_option('#camCase','2')
-        for mode,count in [('Autonomous burst',31),('Host-framed',7),('CAM 1-cycle reactive',2),('Live FIFO protected field',3)]:
+        for mode,count in [('Fixed Waveform Playback',31),('Host-framed',7),('CAM 1-cycle reactive',2),('Live FIFO protected field',3)]:
             page.select_option('#filter',mode)
             assert page.locator('#matrix tbody tr:visible').count()==count
         for i in range(1,8):

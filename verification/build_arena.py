@@ -12,7 +12,7 @@ def generate(folder, output):
     for name,r in load('bursts.json').items():
         bounds=sorted(set(r['rows']))
         rows=str(bounds[0]) if len(bounds)==1 else f'{bounds[0]}–{bounds[-1]}'
-        data['protocols'].append(dict(name=name,mode='Autonomous Burst',lanes=r['lanes'],
+        data['protocols'].append(dict(name=name,mode='Fixed Waveform Playback',lanes=r['lanes'],
             rate=r['rate'],rows=rows,cam='0',verdict='PASS',capture=r['capture'],entries=r['rows']))
     for name,r in load('host.json').items():
         if name=='SPI 0':continue

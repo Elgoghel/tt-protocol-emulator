@@ -103,7 +103,7 @@ def check(net='build/routed.v',trials=4):
             if name in ('CAN','USB LS','UART parity'):continue
             if name in records:
                 x=records[name]
-                record(name,'Autonomous burst',x['lanes'],x['rows'][0],0,x['rate'],x['capture'])
+                record(name,'Fixed Waveform Playback',x['lanes'],x['rows'][0],0,x['rate'],x['capture'])
             else:
                 record(name,'Host-framed',lanes,0,cam,rate,captures[name])
         for name,lanes,rate,wave in cases():
@@ -134,7 +134,7 @@ def check(net='build/routed.v',trials=4):
                 capture.append((value,t))
             assert read(c,0,41)==3
             decode(name,capture)
-            record(name,'Autonomous burst',3 if name=='SWD turnaround' else lanes,len(words),0,rate,capture)
+            record(name,'Fixed Waveform Playback',3 if name=='SWD turnaround' else lanes,len(words),0,rate,capture)
         for ext in (False,True):
             field=[0]+ms(0x155,11)+([1,1]+ms(0x11223,18)+[0,0,0] if ext else [0,0,0])+ms(4,4)
             for j in [0,1]:

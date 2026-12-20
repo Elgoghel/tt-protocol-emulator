@@ -248,7 +248,7 @@ def main():
         '| ID | Module | Injected fault | BMC | Failing benches | Result |','|---:|---|---|---|---|---|']
     for i,(u,name,formal,tests,dead) in enumerate(rows,1):
         lines.append(f'| {i} | {u} | {name} | {formal} | {tests} | {"killed" if dead else "survived"} |')
-    (ROOT/'docs/MUTATION_REPORT.md').write_bytes(('\n'.join(lines)+'\n').encode())
+    (ROOT/'docs/history/MUTATION_REPORT.md').write_bytes(('\n'.join(lines)+'\n').encode())
     assert n==len(rows),[r for r in rows if not r[-1]]
 
 

@@ -1,5 +1,7 @@
 # Slice 7 • Routed delay-line characterization
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 **Hold promotion.** Both cloud iterations have been used. The four-bank 60 MHz baseline at b80f3df remains the release candidate. The experimental layout reached extraction with zero reversals but failed slow setup, fast calibration and all-corner deskew accuracy.
 
 ## Release record

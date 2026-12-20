@@ -1,4 +1,4 @@
-"""Audit the frozen submission from the repository root. See docs/FINAL_MARATHON_REPORT.md."""
+"""Audit the frozen submission from the repository root. See docs/history/FINAL_MARATHON_REPORT.md."""
 import argparse
 from hashlib import sha256
 import json

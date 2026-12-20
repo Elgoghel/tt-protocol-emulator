@@ -2,7 +2,7 @@
 
 The extracted output steps average 48.365–127.810 ps. Across all six curves, the 378 adjacent differences are positive. The maximum residual after compensating a 1,800 ps fixture is **+243 ps**. The repeated-probe experiment estimates a different quantity, the difference between two edge times on a shared path.
 
-[Raw six-curve data](signoff8/chain.json) · [check the physical terms](../analysis/deskew_terms.py) · [run the experiment](../analysis/stochastic_cdf.py) · [full precision results](phase6/cdf.json) · [all 6,912 trial rows](phase6/trials.csv)
+[Raw six-curve data](../signoff8/chain.json) · [check the physical terms](../../analysis/deskew_terms.py) · [run the experiment](../../analysis/stochastic_cdf.py) · [full precision results](../phase6/cdf.json) · [all 6,912 trial rows](../phase6/trials.csv)
 
 ## Absolute error budget
 
@@ -28,7 +28,7 @@ For a removal of k stages, R(k) is the mean rise/fall replica delay from index 6
 | TT | 22 / 24 | −17.5 | −33 / +33 | +144 | +36 | −1.5 | +178.5 |
 | SS | 13 / 14 | +18 | −37.5 / +37.5 | +124.5 | +64.5 | −1.5 | +187.5 |
 
-Q + P + C reconstructs all six raw observations exactly. The [machine-readable budget](phase6/budget.json) uses cell and interconnect arcs from the hashed SDF, with per-arc integer rounding. Both replica and TX curves must match the earlier independent extraction. The count discrepancy includes interaction between launch, sampler, reference and routing. One loopback measurement cannot apportion it among these causes or establish one-way TX accuracy. No scalar offset was subtracted from the measurements.
+Q + P + C reconstructs all six raw observations exactly. The [machine-readable budget](../phase6/budget.json) uses cell and interconnect arcs from the hashed SDF, with per-arc integer rounding. Both replica and TX curves must match the earlier independent extraction. The count discrepancy includes interaction between launch, sampler, reference and routing. One loopback measurement cannot apportion it among these causes or establish one-way TX accuracy. No scalar offset was subtracted from the measurements.
 
 ## Paired probit inversion
 

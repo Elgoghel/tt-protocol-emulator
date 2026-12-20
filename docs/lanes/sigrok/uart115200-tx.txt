@@ -1,0 +1,46 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/sigrok/lanes/uart115200.bin -I binary:numchannels=8:samplerate=60000000 -P uart:rx=0:baudrate=115200 -A uart
+exit 0
+1049-1570 uart-1: Start bit
+1570-2091 uart-1: 0
+2091-2612 uart-1: 0
+2612-3133 uart-1: 1
+3133-3654 uart-1: 0
+3654-4175 uart-1: 1
+4174-4695 uart-1: 0
+4695-5216 uart-1: 1
+5216-5737 uart-1: 0
+1570-5737 uart-1: 54
+5737-6258 uart-1: Stop bit
+6283-6804 uart-1: Start bit
+6804-7325 uart-1: 1
+7325-7846 uart-1: 0
+7846-8367 uart-1: 1
+8367-8888 uart-1: 1
+8888-9409 uart-1: 0
+9408-9929 uart-1: 1
+9929-10450 uart-1: 1
+10450-10971 uart-1: 1
+6804-10971 uart-1: ED
+10971-11492 uart-1: Stop bit
+11517-12038 uart-1: Start bit
+12038-12559 uart-1: 0
+12559-13080 uart-1: 1
+13080-13601 uart-1: 1
+13601-14122 uart-1: 0
+14122-14643 uart-1: 0
+14642-15163 uart-1: 0
+15163-15684 uart-1: 0
+15684-16205 uart-1: 0
+12038-16205 uart-1: 06
+16205-16726 uart-1: Stop bit
+16751-17272 uart-1: Start bit
+17272-17793 uart-1: 0
+17793-18314 uart-1: 0
+18314-18835 uart-1: 1
+18835-19356 uart-1: 0
+19356-19877 uart-1: 1
+19876-20397 uart-1: 1
+20397-20918 uart-1: 1
+20918-21439 uart-1: 0
+17272-21439 uart-1: 74
+21439-21960 uart-1: Stop bit

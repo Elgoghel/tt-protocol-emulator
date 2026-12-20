@@ -1,4 +1,4 @@
-"""Compile a fixed burst once. During RUN only the chip advances the SRAM PC."""
+"""Fixed Waveform Playback. Precompute pin levels and durations before GO."""
 from compiler.runtime import configure, packet, write_word
 from compiler.slice6 import csr
 from compiler.protocols.wires import bits, octets, serial, onewire, can, usb
