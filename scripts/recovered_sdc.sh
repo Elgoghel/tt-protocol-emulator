@@ -12,7 +12,7 @@ data = urlopen(BASE + file_for("TT"),timeout=40).read()
 assert sha256(data).hexdigest()==LIBS['TT'][1]
 Path("build/sdc/typ.lib").write_bytes(data)
 PY
-for verilog in docs/phase6/recovered/*.v docs/challenge2/recovered/*.v; do
+for verilog in docs/phase6/recovered/*.v docs/challenge2/recovered/*.v docs/judge/recovered_switch.v; do
     name=$(basename "$verilog" .v)
     prefix=""
     if [[ $verilog == docs/challenge2/* ]]; then prefix=second_; fi

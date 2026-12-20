@@ -192,8 +192,18 @@ if __name__ == "__main__":
     parser.add_argument("--gds-logs", type=Path, default=B/"GDS_logs.zip")
     args = parser.parse_args()
     start = time.monotonic()
-    prepare(args.submission)
-    quick()
+    from concurrent.futures import ThreadPoolExecutor
+    from verification.check_seal import check as seal
+    from verification.switch_hdl import check as recovered
+    with ThreadPoolExecutor(4) as pool:
+        checks=[pool.submit(run,sys.executable,'-m','verification.wasm_judge'),
+                pool.submit(run,'node','scripts/parity.cjs','--replay'),
+                pool.submit(recovered,Path('docs/judge'))]
+        prepare(args.submission)
+        quick()
+        seal()
+        for task in checks:
+            task.result()
     if args.full:
         physical(args.gds_logs, args.macro_lef)
         full(args.gds_logs)
