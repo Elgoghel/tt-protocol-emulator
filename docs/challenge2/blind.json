@@ -1,0 +1,124 @@
+{
+  "url": "https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34998183",
+  "freeze": "2026-12-19T12:49:47+00:00",
+  "beacon": "2026-12-20T20:18:33+00:00",
+  "elapsed_seconds": 113326,
+  "seed": "b5d23131747dcfbf69ccaaa9a05e36e1c666f9f00a92500335ca3fc1301dadb2",
+  "results": [
+    {
+      "name": "blind1",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 5,
+      "pairs": 10,
+      "common_eye_ps": [
+        941,
+        2036
+      ],
+      "mq": 52,
+      "eq": 2,
+      "witnesses": [
+        [
+          2,
+          "00110",
+          2297728
+        ]
+      ],
+      "period": 8
+    },
+    {
+      "name": "blind2",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 6,
+      "pairs": 15,
+      "common_eye_ps": [
+        866,
+        1956
+      ],
+      "mq": 39,
+      "eq": 2,
+      "witnesses": [
+        [
+          1,
+          "0011",
+          3344192
+        ]
+      ],
+      "period": 16
+    },
+    {
+      "name": "blind3",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 7,
+      "pairs": 21,
+      "common_eye_ps": [
+        941,
+        1956
+      ],
+      "mq": 63,
+      "eq": 2,
+      "witnesses": [
+        [
+          1,
+          "00110101",
+          7997312
+        ]
+      ],
+      "period": 17
+    },
+    {
+      "name": "blind4",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 8,
+      "pairs": 28,
+      "common_eye_ps": [
+        866,
+        1956
+      ],
+      "mq": 136,
+      "eq": 3,
+      "witnesses": [
+        [
+          2,
+          "0011",
+          2361216
+        ],
+        [
+          6,
+          "10000001101",
+          7409472
+        ]
+      ],
+      "period": 11
+    },
+    {
+      "name": "blind5",
+      "transactions": 2000,
+      "symbols": 62000,
+      "mismatches": 0,
+      "states": 9,
+      "pairs": 36,
+      "common_eye_ps": [
+        941,
+        1940
+      ],
+      "mq": 118,
+      "eq": 2,
+      "witnesses": [
+        [
+          1,
+          "0011010101111",
+          7276352
+        ]
+      ],
+      "period": 9
+    }
+  ]
+}

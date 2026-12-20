@@ -5,8 +5,26 @@ The frozen 60 MHz layout closed with **+279.726 ps setup** and **+142.407 ps hol
 ## 30-second review
 
 1. From the evidence checkout, run `python verify_submission.py --quick`. With the cached submission and Liberty file this takes about 11 seconds here. First-time setup requires Python, Yosys, Icarus and Node.js, plus authenticated gh for an uncached GitHub submission artifact.
-2. Open [Signal Lab](docs/arena/index.html) locally in a browser. Change a state transition and run X-Ray. The embedded Verilator-WASM drives the frozen RTL. JavaScript manages L* and the ideal timing illustration. The fallback activates only if the browser has no WebAssembly.
+2. Open [live Signal Lab](https://elgoghel.github.io/tt-protocol-emulator/Signal-Lab.html) or [Signal Lab](docs/arena/index.html) locally in a browser. Change a state transition and run X-Ray. The embedded Verilator-WASM drives the frozen RTL. JavaScript manages L* and the ideal timing illustration. The fallback activates only if the browser has no WebAssembly.
 3. In **Routed evidence** inspect **Tap timing** or download one of the ten recovered designs, constraints and minimality certificates.
+
+## Competition Benchmark Coverage
+
+[Jane Street's brief](https://blog.janestreet.com/protocol-emulator-asic-competition/) names three core protocols and two stretch goals. These are five individual captures from [42 routed exercises and 45 VCDs](docs/SIGROK_VERIFICATION.md). Clocks count the recorded waveform at 60 MHz, excluding programming, initialization and repeats. The [duration records](docs/signoff8/waves.json) and VCD end times agree.
+
+| Program | Rate | Routed clocks | VCD | Upstream sigrok-cli and scope |
+|---|---:|---:|---|---|
+| [UART 8N1](compiler/protocols/bursts.py#L30-L32) | 1 Mbit/s | 4,800 | [TX](docs/waves/uart_8n1.vcd) | [Field decode](docs/phase6/sigrok/uart_8n1_protocol.txt) · eight autonomous bytes |
+| [SPI mode 0](compiler/protocols/bursts.py#L33-L37) | 10 MHz | 216 | [Four wires](docs/waves/spi_0.vcd) | [Field decode](docs/phase6/sigrok/spi_0_protocol.txt) · scripted MOSI and MISO under chip select |
+| [I²C](compiler/protocols/bursts.py#L38-L46) | 100 kbit/s | 24,806 | [Open drain](docs/waves/i2c.vcd) | [Field decode](docs/phase6/sigrok/i2c_protocol.txt) · resolved lines, two writes to 0x52 with ACK |
+| [Low-speed USB](sim/test_protocol_gauntlet_35.py#L145-L149) | 1.5 Mbit/s | 2,320 | [Data field](docs/waves/usb_ls.vcd) | [Signalling bits](docs/phase6/sigrok/usb_ls_protocol.txt) · live FIFO, stuffing and CRC. Adapter supplies differential mapping and framing. No enumeration or PHY test |
+| [10BASE-T](sim/test_protocol_gauntlet.py#L74-L88) | 10 Mbit/s | 3,456 | [Manchester](docs/waves/10base_t.vcd) | [Timing only](docs/phase6/sigrok/10base_t_timing.txt) · local TX/RX check covers preamble, SFD, 60 bytes and FCS. Host supplies framing. No analog PHY test |
+
+## AI-Tooling & Verification Disclosure
+
+AI coding agents helped design and implement the RTL, host tools, test fixtures, physical fixes and documentation. Agents also wrote tests, so shared assumptions can survive simulation. OpenROAD, KLayout and Netgen evaluated the routed design. Yosys SAT checked reset and transition equivalence across 3,807 paired flip-flops. Native Verilator and Verilator-WASM agreed on the test vectors. Upstream sigrok-cli checked the fields and intervals listed above. A public drand beacon seeded [Challenge #2](docs/challenge2/README.md) after the generator was committed. These checks cover the stated models and fixtures. Fabricated-device behavior remains unmeasured.
+
+The [8×4 project and pinout](info.yaml) target IHP SG13CMOS5L on TT IHP 27a. See the [host interface](docs/info.md) and [Apache 2.0 license](LICENSE).
 
 ## What the timing numbers mean
 

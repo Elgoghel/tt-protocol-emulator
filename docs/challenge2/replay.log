@@ -1,0 +1,16 @@
+{'url': 'https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/34998183', 'freeze': '2026-12-19T12:49:47+00:00', 'beacon': '2026-12-20T20:18:33+00:00', 'elapsed_seconds': 113326, 'seed': 'b5d23131747dcfbf69ccaaa9a05e36e1c666f9f00a92500335ca3fc1301dadb2'}
+PASS recovered_blind1 2000 transactions 62000 symbols
+tb.v:15: $finish called at 128000 (1s)
+blind1 states 5 pairs 10 common eye ps [941, 2036]
+PASS recovered_blind2 2000 transactions 62000 symbols
+tb.v:15: $finish called at 128000 (1s)
+blind2 states 6 pairs 15 common eye ps [866, 1956]
+PASS recovered_blind3 2000 transactions 62000 symbols
+tb.v:15: $finish called at 128000 (1s)
+blind3 states 7 pairs 21 common eye ps [941, 1956]
+PASS recovered_blind4 2000 transactions 62000 symbols
+tb.v:15: $finish called at 128000 (1s)
+blind4 states 8 pairs 28 common eye ps [866, 1956]
+PASS recovered_blind5 2000 transactions 62000 symbols
+tb.v:15: $finish called at 128000 (1s)
+blind5 states 9 pairs 36 common eye ps [941, 1940]
