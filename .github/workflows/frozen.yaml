@@ -14,9 +14,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      # Match the simulator used for the 1 ps / 1 fs specify-delay fixtures.
+      - uses: YosysHQ/setup-oss-cad-suite@c7845bc0d335c8076aa22047e85972caa8a916df
+        with:
+          version: '2026-12-13'
+          github-token: ${{ github.token }}
       - run: |
-          sudo apt-get update
-          sudo apt-get install -y iverilog yosys verilator
+          iverilog -V
           python -m pip install numpy scipy pytest pyyaml
           python verification/freeze_guard.py
           python -m pytest -q sim
