@@ -42,8 +42,8 @@ for label,spec,expected in [
     values=decode(label,'duplex',spec)
     got=[int(s,16) for s in values if re.fullmatch('[A-Fa-f0-9]{2}',s)]
     if spec.startswith('spi'):
-        # Decoder annotates both field and transfer.
-        expected=[v for v in expected for _ in range(2)]
+        frames=[s.upper() for s in values if re.fullmatch('[A-Fa-f0-9]{2} [A-Fa-f0-9]{2}',s)]
+        assert frames==[f'{x:02X} {y:02X}' for x,y in zip(expected[::2],expected[1::2])],frames
     assert got==expected,(label,got,expected)
     print(label,'PASS',got)
 values=decode('address','stretch','i2c:sda=0:scl=1')
