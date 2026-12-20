@@ -22,9 +22,10 @@ def run():
         try:task(c)
         finally:c.close()
         print('WASM clocks',c.cycles,flush=True)
-    for path in Path('docs/judge').glob('*'):
-        if path.is_file() and path.suffix in ('.vcd','.json','.v','.sdc','.csv'):
-            assert (mod.D/path.name).read_bytes()==path.read_bytes().replace(b'\r\n',b'\n'),path
+    for name in ('duplex.vcd','stretch.vcd','trace.csv','switch.json','reactive.json',
+                 'recovered_switch.v','recovered_switch.sdc','recovered_switch.json'):
+        path=Path('docs/judge')/name
+        assert (mod.D/name).read_bytes()==path.read_bytes().replace(b'\r\n',b'\n'),path
     print('WASM and recorded routed outputs agree')
 
 
