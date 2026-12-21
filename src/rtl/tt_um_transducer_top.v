@@ -190,16 +190,14 @@ module tt_um_transducer_top (
     wire [7:0] deskew_offset_taps;
     wire deskew_sat_flag;
     wire [5:0] sc_selected;
-    tt_subcycle_chain subcycle(
-        .clk(clk),.rst_n(rst_n),.run(run),.tx(pin[0]),.oe(drive[0]),.fine(fine[0][7:2]),
-        .loop_in(uio_in[1]),.permit(cfg[0][16] && !cfg[0][17]),
-        .write_cfg(csr_write && bank==0 && index==43),.control(ui_in[1:0]),
-        .zero_fixture(ui_in[1]),.deskew_sat_flag(deskew_sat_flag),
-        .start(csr_write && bank==0 && index==44 && ui_in[0]),
-        .pad(sc_pad),.pad_oe(sc_oe),.cfg_subcycle_en(cfg_subcycle_en),
-        .cfg_deskew_en(cfg_deskew_en),.busy(sc_busy),.valid(sc_valid),
-        .range_error(sc_error),.cal_taps_per_clk(cal_taps_per_clk),
-        .deskew_offset_taps(deskew_offset_taps),.selected(sc_selected));
+    // Gate 1 digital control. Keep CSR readback addresses deterministic.
+    assign sc_pad = pin[0];
+    assign sc_oe = drive[0];
+    assign {cfg_subcycle_en,cfg_deskew_en,sc_busy,sc_valid,sc_error} = 5'd0;
+    assign cal_taps_per_clk = 9'd0;
+    assign deskew_offset_taps = 8'd0;
+    assign deskew_sat_flag = 1'b0;
+    assign sc_selected = 6'd0;
     wire [31:0] trace_data=word[bank];
     always @(posedge clk) begin
         if(!rst_n) begin

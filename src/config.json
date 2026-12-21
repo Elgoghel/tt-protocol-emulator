@@ -12,7 +12,15 @@
     "Metal4 48.82 26.96 464.46 217.30",
     "Metal4 1262.74 26.96 1678.38 217.30",
     "Metal4 48.82 469.22 464.46 659.56",
-    "Metal4 1262.74 491.90 1678.38 682.24"
+    "Metal4 1262.74 491.90 1678.38 682.24",
+    "Metal3 48.32 25.14 464.96 26.56",
+    "Metal3 48.32 217.70 464.96 219.12",
+    "Metal3 1262.24 25.14 1678.88 26.56",
+    "Metal3 1262.24 217.70 1678.88 219.12",
+    "Metal3 48.32 467.40 464.96 468.82",
+    "Metal3 48.32 659.96 464.96 661.38",
+    "Metal3 1262.24 490.08 1678.88 491.50",
+    "Metal3 1262.24 682.64 1678.88 684.06"
   ],
   "GRT_ADJUSTMENT": 0.1,
   "CLOCK_PERIOD": 16.666,
@@ -24,7 +32,9 @@
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
-      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "OpenROAD.GeneratePDN": "Project.TilePDN",
+      "+Project.TilePDN": "Project.ExtendPowerStripes",
+      "+Project.ExtendPowerStripes": "Project.CheckConnectedGrid",
       "+Odb.RemovePDNObstructions": "Project.CheckExtendedGrid"
     }
   },

@@ -7,7 +7,7 @@ https://github.com/kdp1965/ihp-um-janestreet-prism.
 
 LibreLane loads this file automatically, as it imports any librelane_plugin_*
 module from the directory it runs in (the repository root). The "meta" block
-in src/config.json runs the step right after OpenROAD.GeneratePDN.
+in src/config.json runs the step right after Project.TilePDN.
 """
 import os
 from decimal import Decimal
@@ -50,7 +50,8 @@ import json
 from pathlib import Path
 from librelane.logging import info
 from librelane.steps import netgen
-from librelane.steps.openroad import OpenROADStep, get_psm_error_count
+from librelane.steps.openroad import OpenROADStep, GeneratePDN, get_psm_error_count
+from hashlib import sha256
 
 def lvs_json(path):
     """Accept Netgen's invalid single slash on IHP supply names only.
@@ -67,6 +68,28 @@ def lvs_json(path):
 
 
 netgen.json_loadp = lvs_json
+
+
+@Step.factory.register()
+class TilePDN(GeneratePDN):
+    """First part of PDN construction. Read-only audit of actual macro inputs."""
+    id = "Project.TilePDN"
+
+    def get_script_path(self):
+        return os.path.join(HERE, "tile_pdn.tcl")
+
+    def run(self, state_in, **kwargs):
+        macro = self.config["MACROS"]["RM_IHPSG13_1P_512x32_c2_bm_bist"]
+        for kind, paths, expected in [
+            ("LEF", macro.lef, "6e483caff960deaeb97e69a205bbb811b94b4aba15d27d48658e9d5248733cfd"),
+            ("GDS", macro.gds, "c0da50c3e63190f49776e0f5127ae241500605f2f6c9cf6000b625a0772560d1"),
+        ]:
+            path, = paths
+            digest = sha256(Path(str(path)).read_bytes()).hexdigest()
+            print(f"Stock {kind} SHA256 {digest} {path}", flush=True)
+            if digest != expected:
+                raise RuntimeError(f"Unexpected stock {kind} hash {digest}")
+        return super().run(state_in, **kwargs)
 
 
 @Step.factory.register()
@@ -93,3 +116,10 @@ class CheckExtendedGrid(OpenROADStep):
                                for a in self.alerts or []):
             raise RuntimeError("SRAM grid failed after stripe insertion")
         return views, metrics
+
+
+@Step.factory.register()
+class CheckConnectedGrid(CheckExtendedGrid):
+    """First connectivity test, before removing PDN obstructions."""
+    id = "Project.CheckConnectedGrid"
+    name = "Verify connected SRAM and standard cell power rails"
