@@ -2,12 +2,28 @@
 
 [Lane source](compiler/protocols/lanes.py) · [Historical reports](docs/history/) · [Frozen hardware manifest](docs/FROZEN_SILICON_MANIFEST.json) · [Ubuntu workflow](.github/workflows/frozen.yaml)
 
+## Default-branch rebuild
+
+[The cmos5l build of 4afff51](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50707033032) passed hardening, all 10 Precheck items and hosted gate-level simulation. Both builds used Tiny Tapeout action revision `715292c32fb10dbb8efe8e4378e66828e6977c05`. The routed netlist is byte-identical to 144c159. Its SHA-256 is `6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c`.
+
+| Layout | SHA-256 |
+|---|---|
+| Original 144c159 | `292651ccdbd981a3d5eddaf8e01e3b68acc28f217755c40e2cbf7e717d4ea08e` |
+| Rebuilt 4afff51 | `934bfee1246872cbced3c0ca99b8ec5ebfb40e7bbb656faee1c2572c168e31af` |
+| Both with date fields zeroed | `73a8177c1691944efdab431ed72021b54bbab724513b2b1f85be0e8c95e3ecc4` |
+
+Only the dates in 194 GDS library and structure headers changed. The comparison walked each big-endian record by length, zeroed only the 24 date bytes in each 28-byte BGNLIB or BGNSTR record and compared all remaining bytes including padding. The original manifest and quick-check reference remain pinned to 144c159.
+
+All three timing corners matched. The raw Magic report was identical and the same 16 markers reconciled against the rebuilt shapes. All 543 retained cells and 378 positive delay steps matched the original extraction. The two Yosys equivalence proofs passed again for 3,807 paired flip-flops.
+
+**Protocol limits.** The I²C controller uses a fixed period and cannot wait for arbitrary target clock stretching. The stretching target was tested with a separate external controller. SPI peers use synchronized starts. An independently clocked SPI slave remains unverified. See [program assumptions](PROGRAMMING.md).
+
 ## Reproduce the checks
 
 Use a full Git checkout. The tested environment uses Python 3.12 with assertions enabled, Node.js, GitHub CLI, and OSS CAD Suite 2026-12-13 on PATH. Icarus Verilog and Yosys are used for the gate smoke test. The two older experimental timing fixtures depend on Icarus delay semantics. Ubuntu's Icarus 12 disagreed with the pinned version. The CI job runs the unmodified timing assertions on the pinned toolchain.
 
 ```sh
-git -c core.autocrlf=false clone --branch fix/real-protocols-and-readme https://github.com/Elgoghel/tt-protocol-emulator.git
+git -c core.autocrlf=false clone --branch cmos5l https://github.com/Elgoghel/tt-protocol-emulator.git
 cd tt-protocol-emulator
 python -m pip install pytest numpy scipy pyyaml
 python -m verification.lanes
@@ -32,7 +48,7 @@ The [full replay requirements](docs/history/FINAL_MARATHON_REPORT.md) include th
 
 ## What passed on silicon revision 144c159
 
-The [Tiny Tapeout run](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435167) belongs to the frozen hardware commit. This evidence branch does not have a new hardening run. No physical device has been measured.
+The [Tiny Tapeout run](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50489435167) belongs to the frozen hardware commit. No physical device has been measured.
 
 | Check | Result |
 |---|---|
