@@ -38,10 +38,8 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
-  # Slice 7 is experimental. Pages is protected for cmos5l.
-  # The baseline-only lab deployment remains in the first Slice 7 run.
   viewer:
-    if: github.ref != 'refs/heads/slice7-subcycle'
+    if: github.ref == 'refs/heads/cmos5l'
     needs: gds
     runs-on: ubuntu-24.04
     permissions:

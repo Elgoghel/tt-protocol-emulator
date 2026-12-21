@@ -1,31 +1,8 @@
 # Source: https://github.com/kdp1965/ihp-um-janestreet-prism (Apache-2.0, (c) Ken Pettit)
 #
-# Extend the tile's vertical power stripes across every hard macro, and
-# power the IHP SRAM macro from stripes on its own tracks (both bit-cell
-# arrays and the standard-cell band between them each get complete
-# VPWR/VGND pairs; see allocate_sram).
-#
-# The Tiny Tapeout CMOS5L tile has a single-layer PDN (Metal4 stripes, no
-# horizontal straps), so a macro's Metal4 power pins can only be reached by a
-# tile stripe running straight over them. pdngen trims its stripes around
-# macros; this step draws each macro's VPWR/VGND pin columns from the bottom
-# to the top of the core as tile stripes (and tile power pins), which bridges
-# the gap and lands exactly on the macro pins. It warns if a macro pin column
-# is not aligned with an existing tile stripe.
-#
-# Column choice (allocate_sram): the grid's stripes moved onto the SRAM's own
-# columns plus complete pairs per region; --sram-all-columns adds every other
-# legal column, --sram-array-every-other every second pair position of the
-# bit-cell arrays only.  No SRAM column stripe lands on a hard macro's signal
-# pin on the stripe layer, since the stripes run the full core height, and
-# one crossing an SRAM-aligned macro (all its rails over the SRAM on the
-# SRAM's columns, e.g. CFGMEM_IHP_LEFT16_SRAM) lands on one of its rails.
-#
-# It finishes by leaving exactly one full-height box per stripe x: the
-# abstract LEF turns every Metal4 power box into a PORT rect, and the Tiny
-# Tapeout pin check rejects a power port rect that stops short of either
-# edge (pdngen's segments between the macros of a column, and its channel
-# repair stripe beside a macro; see tidy()).
+# Stock SRAM shell. Use the existing allocator to position VPWR/VGND
+# stacks. Before returning, split array tracks and install internal M3
+# crossbars. Only true full-height tracks remain on the tile boundary.
 import collections
 
 import click
@@ -36,54 +13,72 @@ from reader import click_odb
 SRAM_PINS = {"VPWR": ("VDD!", "VDDARRAY!"), "VGND": ("VSS!",)}   # IHP SRAM macro power pins
 
 
-def timing_sites():
-    """Serpentine chains on CoreSite rows. Units are site/row indexes."""
-    for i in range(208):
-        row,col=divmod(i,16)
-        x=1243+20*(15-col if row%2 else col)
-        y=133+2*row
-        yield f'sc_ref_{i}',x,y
-        yield f'sc_sample_{i}',x+6,y
-    for i in range(64):
-        row,col=divmod(i,8)
-        x=1050+20*(7-col if row%2 else col)
-        y=137+2*row
-        yield f'sc_tx_{i}',x,y
-    # Place the balanced selector between folds, leaving rows for CTS.
-    for i in range(32):
-        row,col=divmod(i,4)
-        yield f'sc_mux_{i}',1050+40*(3-col if row%2 else col)+7,137+2*row
-    for i in range(16):
-        row,col=divmod(i,2)
-        yield f'sc_mux_{32+i}',1050+80*(1-col if row%2 else col)+27,138+2*row
-    for i in range(8):
-        yield f'sc_mux_{48+i}',1117,138+2*i
-    for i in range(4):
-        yield f'sc_mux_{56+i}',1137,138+4*i
-    yield 'sc_mux_60',1097,140
-    yield 'sc_mux_61',1097,148
-    yield 'sc_mux_62',1097,144
-
-
-def lock_timing_sites(block):
-    instances={i.getName():i for i in block.getInsts()}
-    occupied=set()
-    for name,col,row in timing_sites():
-        inst=instances['subcycle.'+name]
-        master=inst.getMaster()
-        width=master.getWidth()
-        if width%480 or master.getHeight()!=3780:
-            raise ValueError('Wrong site geometry for '+name)
-        for site in range(col,col+width//480):
-            if (site,row) in occupied:
-                raise ValueError('Timing island collision '+name)
-            occupied.add((site,row))
-        inst.setOrient('R0' if row%2 else 'MX')
-        inst.setLocation(col*480,row*3780)
-        inst.setPlacementStatus('FIRM')
-        if tuple(inst.getLocation())!=(col*480,row*3780):
-            raise ValueError('Timing island moved '+name)
-    print('[INFO] Fixed 543 timing cells on audited SG13CMOS5L rows')
+def crossbars(block, tech, swire, bpin, layer, ylo, yhi):
+    """Split array tracks into three internal taps on the stock macro.
+    Keep only full-height rails as tile pins. No LEF generation changes.
+    Use the M3/M4 stacks already installed on M1 VPWR rows.
+    """
+    if block.getDefUnits() != 1000 or not bpin or layer.getName() != "Metal4":
+        raise RuntimeError("Expected CMOS5L tile in nm with VPWR ports")
+    m3 = tech.findLayer("Metal3")
+    wires = list(swire.getWires())
+    def on4(b):
+        return b.getTechLayer() is not None and b.getTechLayer().getName() == "Metal4"
+    def center(b):
+        return (b.xMin()+b.xMax())//2
+    taps = {center(b): b for b in wires if on4(b) and b.yMin()==ylo and b.yMax()==yhi}
+    via_centers = {(center(b),(b.yMin()+b.yMax())//2) for b in wires
+                   if b.getTechLayer() is None}
+    pairs = {}
+    for inst in block.getInsts():
+        if is_sram(inst.getMaster()):
+            pairs.setdefault(inst.getBBox().xMin(), {})[inst.getOrient()] = inst
+    if len(pairs)!=2:
+        raise RuntimeError("Expected two aligned SRAM pairs")
+    for x, pair in sorted(pairs.items()):
+        lo, hi = pair["MX"].getBBox(), pair["R0"].getBBox()
+        def columns(pin):
+            return {(x+b.xMin(), x+b.xMax()) for port in
+                    pair["R0"].getMaster().findMTerm(pin).getMPins()
+                    for b in port.getGeometry() if on4(b)}
+        array = columns("VDDARRAY!")
+        central = columns("VDD!") - array
+        if len(array)!=32 or len(central)!=4:
+            raise RuntimeError("Unexpected stock column geometry")
+        local = {cx:b for cx,b in taps.items() if x<=cx<lo.xMax()}
+        if not any((b.xMin(),b.xMax()) in central for b in local.values()):
+            raise RuntimeError("Missing full-height VPWR feed")
+        cuts = []
+        for cx,b in local.items():
+            if (b.xMin(),b.xMax()) in array:
+                cuts.append((cx,b))
+        if len(cuts)!=17:
+            raise RuntimeError(f"Unexpected array tap count {len(cuts)}")
+        pins = list(bpin.getBoxes())
+        for cx,b in cuts:
+            l,r = b.xMin(),b.xMax()
+            matches = [pin for pin in pins if on4(pin) and center(pin)==cx]
+            if len(matches)!=1:
+                raise RuntimeError("Missing unique stripe port")
+            pins.remove(matches[0])
+            odb.dbBox_destroy(matches[0])
+            odb.dbSBox_destroy(b)
+            # Overlap each pin by 6 um at the exterior face only.
+            for bottom,top in [(ylo,lo.yMin()+6000),
+                               (lo.yMax()-6000,hi.yMin()+6000),
+                               (hi.yMax()-6000,yhi)]:
+                odb.dbSBox_create(swire,layer,l,bottom,r,top,"STRIPE")
+        # Crossbars at existing VPWR stack centers. No duplicate vias.
+        for y in (15120,302400,393120,695520):
+            if not (y<lo.yMin() or lo.yMax()<y<hi.yMin() or y>hi.yMax()):
+                raise RuntimeError("Crossbar overlaps macro")
+            for cx in local:
+                if (cx,y) not in via_centers:
+                    raise RuntimeError(f"No existing VPWR stack {cx},{y}")
+            odb.dbSBox_create(swire,m3,min(local)-1405,y-600,
+                              max(local)+1405,y+600,"STRIPE")
+        print(f"Stock SRAM pair x={x}: {len(cuts)} internal array taps, "
+              f"{len(local)-len(cuts)} through feeds, four M3 crossbars")
 
 
 def is_sram(master):
@@ -112,7 +107,6 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
     if sram_all_columns and sram_array_every_other:
         raise click.ClickException("--sram-all-columns already covers every column; drop --sram-array-every-other")
     block = reader.block
-    lock_timing_sites(block)
     tech = reader.tech
     m = tech.findLayer(layer)
     core = block.getCoreArea()
@@ -781,6 +775,8 @@ def extend(reader, layer, sram_layer, clearance_um, stack_pitch, pin_face_margin
                                 stacks += 1
             print(f"[INFO] {net_name}: {stacks} via stacks from the {layer} stripes down to the SRAM {sram_layer} columns")
         tidy(net_name, swire, bpin, rails)
+        if net_name == "VPWR":
+            crossbars(block, tech, swire, bpin, m, ylo, yhi)
 
 
 if __name__ == "__main__":

@@ -14,15 +14,15 @@
     "Metal4 48.82 469.22 464.46 659.56",
     "Metal4 1262.74 491.90 1678.38 682.24"
   ],
-  "GRT_ADJUSTMENT": 0.10,
+  "GRT_ADJUSTMENT": 0.1,
   "CLOCK_PERIOD": 16.666,
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.10,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.17,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
   "meta": {
-    "flow": "SramClassic",
+    "flow": "Classic",
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "+Odb.RemovePDNObstructions": "Project.CheckExtendedGrid"
@@ -103,8 +103,6 @@
   "RUN_KLAYOUT_DRC": 1,
   "ERROR_ON_KLAYOUT_DRC": 1,
   "MAX_FANOUT_CONSTRAINT": 6,
-  "RSZ_DONT_TOUCH_RX": ".*(sc_(tx|ref)_[0-9]+$|sc_(ref|tx)_line|sc_entry$)",
-  "PNR_SDC_FILE": "dir::sc_pnr.sdc",
   "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
   "RUN_ANTENNA_REPAIR": 1,
   "DESIGN_REPAIR_MAX_CAP_PCT": 70,

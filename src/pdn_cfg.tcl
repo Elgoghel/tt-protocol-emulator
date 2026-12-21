@@ -5,7 +5,8 @@
 # shapes, and OpenROAD fails with PDN-0232 / PDN-0233. The SRAM is powered by
 # the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) instead,
 # which runs after OpenROAD.GeneratePDN. Each of two aligned SRAM pairs
-# uses one full-height set of columns shared by the FS and N rows.
+# uses full-height ground and central power columns, with internal
+# array taps joined by Metal3 bars on existing power via stacks.
 #
 # ---
 #

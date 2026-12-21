@@ -45,45 +45,28 @@ class ExtendPowerStripes(OdbpyStep):
         return cmd
 
 
-# Adapted from Ken Pettit's Apache-2.0 PRISM SramClassic approach.
-# Scope the change to the validated 512x32 macro, using an immutable PDK.
-import dataclasses
-import importlib.util
-from pathlib import Path as File
-
-from librelane.common import Path
-from librelane.flows import Flow
-from librelane.flows.classic import Classic
+# Preserve the Netgen report and repair only invalid JSON supply escapes.
+import json
+from pathlib import Path
 from librelane.logging import info
 from librelane.steps import netgen
 from librelane.steps.openroad import OpenROADStep, get_psm_error_count
 
-spec = importlib.util.spec_from_file_location("sram_abstract", os.path.join(HERE, "sram_abstract.py"))
-sram = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(sram)
+def lvs_json(path):
+    """Accept Netgen's invalid single slash on IHP supply names only.
 
-# LibreLane 3.1.0rc1 imports json_loadp in its Netgen step. Leave Netgen,
-# the comparison itself and the raw report unchanged.
-netgen.json_loadp = sram.lvs_json
+    Retain the actual backslash, all properties, mismatches and the raw report.
+    """
+    import re
+    raw = Path(str(path)).read_text(encoding="utf-8")
+    try:
+        return json.loads(raw, parse_float=Decimal)
+    except json.JSONDecodeError:
+        fixed = re.sub(r'(?<!\\)\\(?=V(?:DDARRAY|DD|SS)!)', r'\\\\', raw)
+        return json.loads(fixed, parse_float=Decimal)
 
 
-@Flow.factory.register()
-class SramClassic(Classic):
-    def run(self, initial_state, **kwargs):
-        macros = dict(self.config["MACROS"])
-        macro = macros[sram.CELL]
-        lef, = macro.lef
-        gds, = macro.gds
-        fixed, spans = sram.corrected(lef, gds)
-        dest = File(self.run_dir) / "verified_lef" / (sram.CELL + ".lef")
-        dest.parent.mkdir(exist_ok=True)
-        dest.write_bytes(fixed.encode("ascii"))
-        info(f"Verified SRAM LEF and GDS hashes. Opened {len(spans)} empty VPWR gaps.")
-        macros[sram.CELL] = dataclasses.replace(macro, lef=[Path(str(dest))])
-        self.config = self.config.copy(MACROS=macros)
-        if getattr(self, "config_resolved_path", None):
-            File(self.config_resolved_path).write_text(self.config.dumps())
-        return super().run(initial_state, **kwargs)
+netgen.json_loadp = lvs_json
 
 
 @Step.factory.register()
