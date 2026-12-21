@@ -4,7 +4,9 @@
 // v3.1 timed Mealy engine. Synchronous SRAM contract:
 // issue at n, registered pins sampled by macro at n+1, retire at n+2.
 // Demand misses occupy two busy cycles. CAM and tagged predictions retire inline.
-module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
+module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
+    input wire [63:0] descriptor,
+    input wire edge_valid, edge_polarity, edge_sample, abort_event,
     input wire run,
     input wire cfg_fast, cfg_emit, cam_write, cam_valid_in,
     input wire [1:0] cam_slot,
@@ -81,7 +83,18 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     localparam [2:0] OP_SHIFT_IN_PUSH  = 3'd6;
     localparam [2:0] OP_CRC_STEP       = 3'd7;
 
-    reg [4:0]  state;
+    // Default disabled for old stand-alone lane harnesses.
+    wire [63:0] desc = ENABLE_STRIDE ? descriptor : 64'd0;
+    wire compact = desc[0];
+    wire cancel = compact && abort_event;
+    wire [8:0] initial_base = {desc[32],desc[23:16]};
+    wire [8:0] abort_base = {desc[35],desc[31:24]};
+    reg [8:0] base;
+    reg [1:0] stride;
+    reg [2:0] phase;
+    reg matched;
+    wire [2:0] terminal = cfg_frame_bits[2:0]-3'd1;
+    wire [4:0] state = base[8:4];
     reg [2:0]  mask;
     reg        pin_v;
     reg        pin_z;
@@ -102,6 +115,7 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     reg [2:0] rx_rd;
     reg [3:0] rx_count;
 
+    wire [7:0] current_tx_byte = tx_mem[tx_rd];
     wire tx_ready = (tx_count != 4'd0);
     wire tx_full  = (tx_count == 4'd8);
     wire rx_empty = (rx_count == 4'd0);
@@ -129,33 +143,42 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     reg edge_head, edge_tail;
     reg [1:0] edge_count;
     wire queued = edge_count != 0;
-    wire fresh = (rise || fall) && (|(mask & M_PIN));
-    wire edge_level = queued ? edge_head : pin_in;
+    wire live_edge = compact ? edge_polarity : pin_in;
+    wire fresh = !cancel && (compact ? edge_valid : (rise || fall)) && (|(mask & M_PIN));
+    reg head_data,tail_data;
+    wire data_bit = compact ? edge_sample : pin_in;
+    wire edge_level = queued ? edge_head : live_edge;
+    wire operand = queued ? head_data : data_bit;
     wire pop_edge = queued && pending == 0;
     wire save_edge = fresh && (pending != 0 || queued);
     wire overflow = save_edge && !pop_edge && edge_count == 2;
 
     always @(posedge clk) begin
-        if (!run || !rst_n) begin
+        if (!run || !rst_n || cancel) begin
+            head_data <= 0;
+            tail_data <= 0;
             edge_head <= 0;
             edge_tail <= 0;
             edge_count <= 0;
         end else if (pop_edge) begin
-            edge_head <= (edge_count == 2) ? edge_tail : pin_in;
-            if (save_edge)
-                edge_tail <= pin_in;
-            else
-                edge_count <= edge_count - 1'b1;
+            edge_head <= (edge_count == 2) ? edge_tail : live_edge;
+            head_data <= (edge_count == 2) ? tail_data : data_bit;
+            if (save_edge) begin
+                edge_tail <= live_edge;
+                tail_data <= data_bit;
+            end else edge_count <= edge_count - 1'b1;
         end else if (save_edge && !overflow) begin
-            if (queued) edge_tail <= pin_in;
-            else edge_head <= pin_in;
+            if (queued) begin edge_tail <= live_edge; tail_data <= data_bit; end
+            else begin edge_head <= live_edge; head_data <= data_bit; end
             edge_count <= edge_count + 1'b1;
         end
     end
 
     // Event priority: oldest edge, live edge, TIMER_LAST_BIT, TIMER_EXPIRED,
     // FIFO_TX_READY, GLITCH_OR_SKEW, EXT_SYNC, NONE.
-    wire deadline = timer_is_zero || (!cfg_fast && timer_is_one);
+    reg timer_armed;
+    wire deadline = (!compact || timer_armed) &&
+                    (timer_is_zero || (!cfg_fast && timer_is_one));
     reg [2:0] evt;
     always @* begin
         evt = E_NONE;
@@ -197,11 +220,16 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
             cam_word[cam_slot] <= cam_word_in;
         end
     end
-    wire [8:0] key = {state,edge_level,evt};
+    // Two/quad selectors use data or a programmable predicate.
+    wire selected_bit = (desc[43] && stride == 1) ? matched : operand;
+    wire [3:0] index_bits = stride == 3 ? {selected_bit,evt} :
+                            stride == 2 ? {base[3:2],evt[0],selected_bit} :
+                            stride == 1 ? {base[3:1],selected_bit} : base[3:0];
+    wire [8:0] key = compact ? {base[8:4],index_bits} : {state,edge_level,evt};
     // Predict the lowest-priority token key in parallel with arrival.
     // Only qualify issue, never use a speculative key to retire on its own.
     wire event_valid = evt != E_NONE && (evt != E_EXT_SYNC || ext_sync);
-    wire issue = run && pending == 0 && event_valid;
+    wire issue = run && !cancel && pending == 0 && event_valid;
     wire [3:0] hit;
     genvar k;
     generate for (k=0;k<4;k=k+1) begin : entries
@@ -214,20 +242,20 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     // A prediction never locks the port. Even a transient change kills its tag.
     reg [1:0] spec;
     reg [8:0] tag;
-    wire prefetch = run && cfg_fast && pending == 0 && mask[0] &&
+    wire prefetch = run && !compact && cfg_fast && pending == 0 && mask[0] &&
                     timer_is_two && !event_valid;
-    wire spec_hit = issue && spec[1] && tag == key && timer_is_zero && !cam_hit && !queued && !fresh;
+    wire spec_hit = !compact && issue && spec[1] && tag == key && timer_is_zero && !cam_hit && !queued && !fresh;
     wire bypass = cam_hit || spec_hit;
     wire demand = issue && !bypass;
-    wire retire = pending[1] || bypass;
+    wire retire = !cancel && (pending[1] || bypass);
     wire select_hot = pending == 0 && |hit;
     wire [31:0] action = select_hot ? hot : table_data;
-    wire sample_bit = bypass ? edge_level : sample_q;
+    wire sample_bit = bypass ? operand : sample_q;
     assign request = demand || prefetch;
     assign table_addr = prefetch ? {state,pin_in,bit_cnt == 0 ?
                                     E_TIMER_LAST_BIT : E_TIMER_EXPIRED} : key;
     always @(posedge clk) begin
-        if (!rst_n || !run) begin
+        if (!rst_n || !run || cancel) begin
             spec <= 0;
             tag <= 0;
             emit_sync <= 0;
@@ -239,9 +267,9 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
             if (prefetch) tag <= table_addr;
         end
     end
-    assign active = run && state != cfg_init_state;
+    assign active = run && base != (compact ? initial_base : {cfg_init_state,4'd0});
     always @(posedge clk) begin
-        if (!run || !rst_n) begin
+        if (!run || !rst_n || cancel) begin
             pending <= 0;
             event_q <= 0;
             sample_q <= 0;
@@ -249,16 +277,16 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
             pending <= {pending[0],demand};
             if (demand) begin
                 event_q <= evt;
-                sample_q <= edge_level;
+                sample_q <= operand;
             end
         end
     end
 
-    wire [4:0]  w_next_state = action[31:27];
-    wire        w_err        = action[26];
-    wire [2:0]  w_pin_cmd    = action[25:23];
-    wire [4:0]  w_dtc_tap    = action[22:18];
-    wire [11:0] w_reload     = action[17:6];
+    wire [8:0] next_base = compact ? action[31:23] : {action[31:27],4'd0};
+    wire w_err = compact ? action[20] : action[26];
+    wire [2:0] w_pin_cmd = compact ? action[19:17] : action[25:23];
+    wire [4:0] w_dtc_tap = compact ? 0 : action[22:18];
+    wire [11:0] w_reload = compact ? {1'b0,action[16:6]} : action[17:6];
     wire [2:0]  w_op         = action[5:3];
     wire [2:0]  w_mask       = action[2:0];
 
@@ -268,7 +296,10 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     wire [31:0] rx_shifted = cfg_shift_msb_first
         ? {rx_shreg[30:0], sample_bit}
         : {sample_bit, rx_shreg[31:1]};
-    wire tx_bit = cfg_shift_msb_first ? tx_shreg[cfg_frame_bits - 1] : tx_shreg[0];
+    wire auto_stream = compact && desc[7];
+    wire [2:0] bit_index = cfg_shift_msb_first ? terminal-phase : phase;
+    wire tx_bit = auto_stream ? (!tx_ready || current_tx_byte[bit_index]) :
+                  cfg_shift_msb_first ? tx_shreg[cfg_frame_bits - 1] : tx_shreg[0];
 
     wire [31:0] frame_mask = (32'd1 << cfg_frame_bits) - 32'd1;
     wire [31:0] frame_rx_full = cfg_shift_msb_first
@@ -321,11 +352,24 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     wire [15:0] crc_next = {crc[14:0], 1'b0}
         ^ (crc_mix ? 16'h1021 : 16'h0000);
 
-    wire tx_pop = retire && w_op == OP_POP_TX_LOAD && tx_ready;
-    wire rx_write = retire && (w_op == OP_PUSH_RX || w_op == OP_SHIFT_IN_PUSH);
+    wire [7:0] incoming = cfg_shift_msb_first ? rx_shifted[7:0] : rx_shifted[31:24];
+    wire match_next = ((incoming ^ desc[55:48]) & desc[63:56]) == 0;
+    wire stream_in = auto_stream && w_op == OP_SHIFT_IN_DEC;
+    wire stream_out = auto_stream && w_op == OP_SHIFT_OUT_DEC;
+    wire boundary = phase == terminal;
+    wire tx_pop = retire && tx_ready && (w_op == OP_POP_TX_LOAD ||
+                   (boundary && (stream_out || (stream_in && desc[44]))));
+    wire rx_write = retire && (w_op == OP_PUSH_RX || w_op == OP_SHIFT_IN_PUSH ||
+                     (stream_in && boundary && (!desc[45] || match_next)));
 
     // Compare the independent decrement and reload candidates in parallel.
-    wire reload = retire && |w_reload;
+    wire reload = retire && (compact || |w_reload);
+    wire [31:0] shifted_frame = cfg_shift_msb_first ? (rx_shifted & frame_mask) :
+                               ((rx_shifted >> (32 - cfg_frame_bits)) & frame_mask);
+    always @(posedge clk) begin
+        if (!rst_n || !run || cancel) timer_armed <= 0;
+        else if (retire) timer_armed <= |w_reload;
+    end
     always @(posedge clk) begin
         if (!rst_n || !run) begin
             timer_is_zero <= 1;
@@ -333,19 +377,23 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
             timer_is_two <= 0;
             commit_valid <= 0;
         end else begin
-            timer_is_zero <= reload ? w_reload <= (cfg_fast ? 1 : 2) : (timer <= 1);
-            timer_is_one <= reload ? w_reload == (cfg_fast ? 2 : 3) : timer == 2;
-            timer_is_two <= reload ? w_reload == (cfg_fast ? 3 : 4) : timer == 3;
+            timer_is_zero <= cancel || (reload ? w_reload <= (cfg_fast ? 1 : 2) : (timer <= 1));
+            timer_is_one <= !cancel && (reload ? w_reload == (cfg_fast ? 2 : 3) : timer == 2);
+            timer_is_two <= !cancel && (reload ? w_reload == (cfg_fast ? 3 : 4) : timer == 3);
             commit_valid <= rx_write && !rx_full;
             commit_addr <= rx_wr;
-            // Both pushes use the pre-shift byte. Ignore data when invalid.
-            commit_data <= frame_rx;
+            // Preserve pre-shift pushes in legacy programs.
+            commit_data <= stream_in ? incoming :
+                compact && w_op==OP_SHIFT_IN_PUSH ? shifted_frame[7:0] : frame_rx;
             if (commit_valid) rx_mem[commit_addr] <= commit_data;
         end
     end
     always @(posedge clk) begin
         if (!run || !rst_n) begin
-            state     <= cfg_init_state;
+            base      <= compact ? initial_base : {cfg_init_state,4'd0};
+            stride    <= compact ? desc[34:33] : 2'd3;
+            phase     <= 0;
+            matched   <= 0;
             mask      <= cfg_init_mask;
             pin_v     <= cfg_idle_pin;
             pin_z     <= cfg_idle_z;
@@ -393,19 +441,35 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
                 end
             endcase
 
-            if (!retire) begin
+            if (cancel) begin
+                base <= abort_base;
+                stride <= desc[37:36];
+                mask <= desc[46] ? M_PIN : cfg_init_mask;
+                pin_v <= cfg_idle_pin;
+                pin_z <= 1;
+                phase <= 0;
+                matched <= 0;
+                rx_shreg <= 0;
+                tx_shreg <= 0;
+                bit_cnt <= 0;
+                timer <= 0;
+                crc <= 16'hffff;
+            end else if (!retire) begin
                 timer <= timer_next;
             end else begin
                 if (w_err || (rx_write && rx_full) || (w_op == OP_POP_TX_LOAD && !tx_ready)) begin
                     err_q <= 1'b1;
                 end
-                state <= w_next_state;
+                base <= next_base;
+                stride <= compact ? action[22:21] : 2'd3;
+                if (stream_in || stream_out) phase <= boundary ? 0 : phase+1'b1;
+                if (stream_in) matched <= match_next;
                 mask  <= w_mask;
                 pin_v <= new_pin_v;
                 pin_z <= new_pin_z;
                 // Count from the issue edge. A dependent action cannot
                 // retire less than three clocks after this one.
-                timer <= (w_reload == 0) ? timer_next :
+                timer <= (w_reload == 0) ? (compact ? 12'd0 : timer_next) :
                          cfg_fast ? w_reload - 12'd1 :
                          (w_reload > 2 ? w_reload - 12'd2 : 12'd0);
 
@@ -460,7 +524,7 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     reg [15:0] cycle_counter;
     reg checking;
     wire update = retire && w_pin_cmd != PIN_HOLD;
-    wire next_check = update ? !new_pin_z : checking;
+    wire next_check = cancel ? 0 : update ? !new_pin_z : checking;
     wire expected = update ? new_pin_v : pin_v;
     assign mismatch = run && cfg_oracle_mode && next_check && !divergence_flag &&
                       (!compare_retire_only || retire) && expected != observe;
@@ -521,9 +585,9 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     end endgenerate
     generate if (PRESERVE_FAULT) begin : halt_select
         (* keep *) wire [3:0] outcomes = fault_by_inputs;
-        assign retire_fault = outcomes[{observe,pin_in}];
+        assign retire_fault = compact ? (mismatch && retire) : outcomes[{observe,pin_in}];
     end else begin : unused_select
-        assign retire_fault = fault_by_inputs[{observe,pin_in}];
+        assign retire_fault = compact ? (mismatch && retire) : fault_by_inputs[{observe,pin_in}];
     end endgenerate
     // Continuously prepare the first-fault payload. Only the flag depends
     // on the late comparison. Mask speculative data from all readers.
@@ -638,8 +702,67 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1) (
     end
 `endif
 `endif
-    wire _unused = &{w_dtc_tap,frame_rx_full[31:8],1'b0};
+    wire _unused = &{desc[6:1],desc[15:8],desc[39:38],desc[42:40],desc[47],shifted_frame[31:8],w_dtc_tap,frame_rx_full[31:8],1'b0};
 
+`ifdef COMPACT_FORMAL
+    // The host can only program a descriptor while halted.
+    reg seen = 0;
+    reg [1:0] outstanding;
+    reg [2:0] model_pin;
+    wire [31:0] instruction = pending[1] ? table_data :
+        hit[0] ? cam_word[0] : hit[1] ? cam_word[1] : hit[2] ? cam_word[2] : cam_word[3];
+    wire [8:0] linear = (base & ~(stride==3 ? 9'd15 : stride==2 ? 9'd3 :
+                              stride==1 ? 9'd1 : 9'd0)) |
+            (stride==3 ? {5'd0,selected_bit,evt} : stride==2 ? {7'd0,evt[0],selected_bit} :
+             stride==1 ? {8'd0,selected_bit} : 9'd0);
+    wire [1:0] held = {pin_z,pin_v};
+    wire [1:0] ref_result = model_pin==1 ? 0 : model_pin==2 ? 1 :
+        model_pin==3 ? {1'b0,tx_bit} : model_pin==4 ? {1'b1,pin_v} :
+        model_pin==5 ? {1'b0,pin_z || !pin_v} : model_pin==6 ? {1'b0,crc[15]} :
+        model_pin==7 ? {tx_bit,1'b0} : held;
+    always @* model_pin = instruction[19:17];
+    always @(posedge clk) begin
+        seen <= 1;
+        if (!seen) assume(!rst_n);
+        assume(descriptor[0]);
+        if (seen && run && $past(run)) assume($stable(descriptor));
+        if (!rst_n || !run || abort_event) outstanding <= 0;
+        else outstanding <= {outstanding[0],request};
+        if (seen) begin
+            assert(pending == outstanding);
+            assert(!prefetch);
+            assert(!cfg_oracle_mode || !pin_oe);
+            assert(edge_count<=2);
+            if (issue) begin
+                assert(table_addr==linear);
+                assert(request == !(|hit));
+            end
+            if (abort_event) assert(!retire && !request && !rx_write && !tx_pop);
+            if ($past(run && rst_n && abort_event)) begin
+                assert(base==$past(abort_base) && stride==$past(desc[37:36]));
+                assert(pin_z && !pending && !edge_count && !phase && !timer);
+            end
+            if ($past(run && rst_n && retire)) begin
+                assert(base==$past(instruction[31:23]));
+                assert(stride==$past(instruction[22:21]));
+                assert(mask==$past(instruction[2:0]));
+                assert(timer_armed==$past(|instruction[16:6]));
+                if (!$past(|instruction[16:6])) assert(!timer && !deadline);
+                if ($past(instruction[5:3]==6))
+                    assert(commit_data==$past(shifted_frame[7:0]));
+                assert(held==$past(ref_result));
+                assert(pin_out==$past(ref_result[0]));
+                assert(pin_oe==(run && cfg_drive && !cfg_oracle_mode && !$past(ref_result[1])));
+            end
+            if ($past(run && rst_n && divergence_flag))
+                assert(divergence_flag && witness==$past(witness));
+            if ($past(run && rst_n && !retire && !cancel)) assert(held==$past(held));
+            cover(rst_n && run && cam_hit && stride==2);
+            cover(rst_n && run && abort_event && pending[1]);
+            cover(run && retire && stride==1 && base>255);
+        end
+    end
+`endif
 endmodule
 
 `default_nettype wire

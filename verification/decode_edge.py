@@ -4,8 +4,8 @@ from pathlib import Path
 from verification import decode_lanes as sig
 
 
-def main():
-    sig.D=Path("docs/edge")
+def main(directory="docs/edge"):
+    sig.D=Path(directory)
     sig.out=Path("build/sigrok/edge")
     sig.out.mkdir(parents=True,exist_ok=True)
     for name,rows in json.loads((sig.D/"cases.json").read_bytes()).items():

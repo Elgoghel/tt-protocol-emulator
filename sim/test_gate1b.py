@@ -4,7 +4,20 @@ from pathlib import Path
 
 import pytest
 
-from sram_abstract import CELL, bridge_gaps, lvs_json
+from sim.retired import blob
+import ast
+from decimal import Decimal
+import re
+
+# Old algorithm only on the original synthetic string below, never any PDK file.
+CELL = "RM_IHPSG13_1P_512x32_c2_bm_bist"
+fixture, = [node for node in ast.parse(blob("sram_abstract.py")).body
+            if isinstance(node, ast.FunctionDef) and node.name=="bridge_gaps"]
+exec(compile(ast.Module([fixture],type_ignores=[]),"historical synthetic test","exec"))
+plugin = Path(__file__).resolve().parents[1]/"librelane_plugin_sram_pdn.py"
+parser, = [node for node in ast.parse(plugin.read_text()).body
+           if isinstance(node,ast.FunctionDef) and node.name=="lvs_json"]
+exec(compile(ast.Module([parser],type_ignores=[]),str(plugin),"exec"))
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,10 +39,17 @@ def test_pdn_and_signoff():
     sdc = (ROOT/"src/signoff.sdc").read_text()
     assert "set ::env(MAX_FANOUT_CONSTRAINT) 8" in sdc
     assert "source $::env(FALLBACK_SDC)" in sdc
-    assert cfg["meta"]["flow"] == "SramClassic"
+    archived = json.loads(blob("src/config.json"))
+    assert archived["meta"]["flow"] == "SramClassic"
+    assert cfg["meta"]["flow"] == "Classic"
+    assert not (ROOT/"sram_abstract.py").exists()
+    assert "corrected(" not in plugin.read_text()
     # After stripe insertion, before global placement leaves cells off row.
     steps = cfg["meta"]["substituting_steps"]
-    assert steps["+OpenROAD.GeneratePDN"] == "Project.ExtendPowerStripes"
+    assert archived["meta"]["substituting_steps"]["+OpenROAD.GeneratePDN"] == "Project.ExtendPowerStripes"
+    assert steps["OpenROAD.GeneratePDN"] == "Project.TilePDN"
+    assert steps["+Project.TilePDN"] == "Project.ExtendPowerStripes"
+    assert steps["+Project.ExtendPowerStripes"] == "Project.CheckConnectedGrid"
     assert steps["+Odb.RemovePDNObstructions"] == "Project.CheckExtendedGrid"
     inst = cfg["MACROS"][CELL]["instances"]
     assert [inst[f"sram{i}"]["orientation"] for i in range(4)] == ["FS","FS","N","N"]

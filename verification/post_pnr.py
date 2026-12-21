@@ -79,8 +79,10 @@ def reset_base(root):
     qs=g['ports']['state_q']['bits']
     size=len(qs)
     neg=json.loads((root/'build/negedge.json').read_text())
-    assert len(neg)==1
-    j=neg[0]
+    # V2 has no falling-edge launch register. V3 has exactly one.
+    assert len(neg)==int(any("subcycle" in k for k in g["netnames"] if "sc_ref_line" in k) or
+                         any("subcycle.sc_" in k for k in g["netnames"]))
+    j=neg[0] if neg else None
     args=[f'input [{size-1}:0] q0']
     body=[]
     # Two synchronous reset rising edges separated by the replica launch falling edge.
@@ -102,6 +104,9 @@ def reset_base(root):
             body.append(f'wire [{size-1}:0] {wire}, {nxt};')
             body.append(f"{side} {side}_stage{step} ({', '.join(pins)},.state_q({prev}),.state_d({wire}));")
             a,b=(prev,wire) if step==1 else (wire,prev)
+            if j is None:
+                body.append(f"assign {nxt}={a};")
+                continue
             pieces=([f'{a}[{size-1}:{j+1}]'] if j+1<size else [])+[f'{b}[{j}]']+([f'{a}[{j-1}:0]'] if j else [])
             body.append(f"assign {nxt}={{"+','.join(pieces)+'};')
     (root/'build/base.v').write_text('module base('+','.join(args)+',output bad);\n'+'\n'.join(body)+'\nassign bad=gold3!=gate3;\nendmodule\n')

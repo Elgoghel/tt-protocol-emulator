@@ -1,3 +1,4 @@
+from compiler.slice6 import protected_field
 """External-pin FIFO tests with independent CRC and destuff checks."""
 from random import Random
 from pathlib import Path
@@ -40,7 +41,7 @@ def vectors(path, trials=72):
             x = [0,255,rng.randrange(256)][j//15%3]
             data = [x if j<30 else rng.randrange(256) for _ in range((size+7)//8)]
             bits = [(data[k//8]>>(k%8))&1 for k in range(size)]
-            p.send(packet(0)+configure(1)+csr(0,47,size+128*usb)+csr(0,48,div)+packet(1))
+            p.send(packet(0)+configure(1)+protected_field(size,usb)+csr(0,48,div)+packet(1))
             wire = []
             def cycle(value=0, uio=1, byte=None, reply=False):
                 level = m.step(byte)
@@ -67,7 +68,7 @@ def vectors(path, trials=72):
             p.tick(220,193)
             p.tick(51,129,0xff0000,m.rx<<16)
         for overflow in [False,True]:
-            p.send(packet(0)+configure(1)+csr(0,47,32)+csr(0,48,5)+packet(1))
+            p.send(packet(0)+configure(1)+protected_field(32,False)+csr(0,48,5)+packet(1))
             p.send(csr(0,50,85))
             if overflow:
                 p.send(csr(0,50,86)+csr(0,50,87))

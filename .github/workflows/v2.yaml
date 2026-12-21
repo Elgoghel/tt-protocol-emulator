@@ -1,0 +1,40 @@
+name: V2 source verification
+on:
+  push:
+    branches: [v2-clean-silicon]
+permissions:
+  contents: read
+jobs:
+  sigrok:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator sigrok-cli libsigrokdecode4
+          python -m sim.fastpins
+          python -m verification.v2_decode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-decodes
+          path: build/sigrok/
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator
+          git clone --depth 1 --branch 4.0.15 https://github.com/emscripten-core/emsdk.git build/emsdk
+          build/emsdk/emsdk install 4.0.15
+          build/emsdk/emsdk activate 4.0.15
+          source build/emsdk/emsdk_env.sh
+          bash scripts/build_wasm.sh
+          sha256sum build/web/rtl_sim.wasm
+          node scripts/v2_parity.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-wasm
+          path: build/web/

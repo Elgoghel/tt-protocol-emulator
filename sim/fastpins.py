@@ -5,7 +5,7 @@ import sys,os,subprocess,struct,shutil
 
 
 def binary(net=None):
-    return ROOT/'build'/('fast_'+(Path(net).stem if net else 'rtl'))/'Vchip.exe'
+    return ROOT/'build'/('fast_'+(Path(net).stem if net else 'stride'))/'Vchip.exe'
 
 
 def build(net=None):

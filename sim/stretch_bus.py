@@ -4,11 +4,11 @@ from compiler.protocols.edge_clock import controller_bus, half
 from sim.lane_bus import start, msb, write_vcd
 
 
-def exercise(c,dest,read=False,rate=400000):
+def exercise(c,dest,read=False,rate=400000,*,direct=False):
     rng=random.Random(188+rate)
     h=half(rate)
     trace=[]
-    c.send(controller_bus(rate,read))
+    c.send(controller_bus(rate,read,direct=direct))
     start(c,6)
     drive=0
     level=(1,1)

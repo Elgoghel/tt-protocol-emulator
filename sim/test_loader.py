@@ -40,3 +40,8 @@ def verify(net=None):
 
 def test_loader(native_rtl):
     verify()
+
+
+def test_host_images():
+    for name in ("target", "spi0", "spi1", "spi2", "spi3", "read", "write", "uart"):
+        Host(Pin(),Pin(),[Pin() for _ in range(8)],Pin(),Pin(),lambda _:None).load(BytesIO(image(name)))

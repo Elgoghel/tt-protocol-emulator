@@ -32,15 +32,30 @@ class Host:
             self.step()
         self.rst_n.value(1)
         self.step(1,0)  # STOP
+        pending = 0
+        csr_index = False
         while True:
             record=stream.read(2)
             if not record:
+                if pending:
+                    raise ValueError("truncated packet")
                 break
             if len(record)!=2 or record[0]>1:
                 raise ValueError("bad host record")
             cmd,value=record
-            if cmd and value>>4 not in (2,3,7,12):
-                raise ValueError("only configuration packets allowed")
+            if cmd:
+                if pending:
+                    raise ValueError("interrupted packet")
+                csr_index = 0xd8 <= value <= 0xdb
+                pending = 2 if csr_index else {2:3,3:6,7:6,12:1}.get(value>>4,0)
+                if not pending:
+                    raise ValueError("only configuration packets allowed")
+            else:
+                if not pending:
+                    raise ValueError("orphan data")
+                if csr_index and pending==2 and not 52<=value<=59:
+                    raise ValueError("unsupported descriptor register")
+                pending-=1
             self.step(cmd,value)
         self.step()  # commit the last registered write
         self.step(1,16)  # GO, next clock starts cycle zero

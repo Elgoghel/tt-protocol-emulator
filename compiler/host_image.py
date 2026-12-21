@@ -1,21 +1,18 @@
 """Create stopped-state packets for host/rp2040.py, independent of OS GPIO APIs."""
-from compiler.protocols.edge_clock import i2c_target, spi_target, controller_bus
-from compiler.protocols.lanes import uart
-from compiler.runtime import configure, write_word
+from compiler.protocols.edge_clock import controller_bus
+from compiler.protocols.stride import i2c_target, spi_target, uart_pair
+from compiler.runtime import write_word
 
 
 def image(name):
     if name=="target":
-        packets=i2c_target()
+        packets=i2c_target(0x5b)
     elif name.startswith("spi"):
         packets=spi_target(int(name[3:]))
     elif name in ("read","write"):
-        packets=controller_bus(400000,name=="read")
+        packets=controller_bus(400000,name=="read",direct=True)
     elif name=="uart":
-        packets=configure(1,mask=4)+configure(2,mask=2,drive=False,source=1)
-        for rx in (False,True):
-            for key,word in uart(115200,rx).items():
-                packets+=write_word(1<<int(rx),key,word)
+        packets=uart_pair(115200)
     else:
         raise ValueError(name)
     if packets[0]==(1,0):

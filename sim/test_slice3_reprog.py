@@ -189,7 +189,7 @@ def run(directory, netlist=None):
                             capture_output=True,text=True,timeout=600)
         assert proc.returncode==0, proc.stdout+proc.stderr
         return proc.stdout
-    sources=[netlist] if netlist else [ROOT/'src/rtl/tt_um_transducer_top.v',ROOT/'src/tt_lane.v',ROOT/'src/tt_period_estimator.v',ROOT/'src/tt_codec.v',ROOT/'src/tt_subcycle_chain.v',ROOT/'src/tt_live.v']
+    sources=[netlist] if netlist else [ROOT/'src/rtl/tt_um_transducer_top.v',ROOT/'src/tt_lane.v',ROOT/'src/tt_period_estimator.v',ROOT/'src/tt_codec.v',ROOT/'src/tt_live.v']
     execute('iverilog',['-g2012','-DFUNCTIONAL','-DSIM','-s','tb_slice3','-o','chip.vvp',
                         *sources,*sorted((ROOT/'test/sram_model').glob('*.v')),ROOT/'test/tb_slice3.v'])
     log=execute('vvp',['-N','chip.vvp'])

@@ -2,7 +2,7 @@ name: gds
 
 on:
   push:
-    branches-ignore: [fix/real-protocols-and-readme, phase7-judge-polish, fix/edge-clocked-targets]
+    branches-ignore: [v2-clean-silicon, fix/real-protocols-and-readme, phase7-judge-polish, fix/edge-clocked-targets]
   workflow_dispatch:
 
 jobs:

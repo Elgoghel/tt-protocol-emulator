@@ -462,3 +462,39 @@ def build_open_drain_rx_table(bit_cycles, ack=True):
             pin_cmd="HI_Z", op="PUSH_RX", mask="PIN",
         )
     return table.compile()
+
+
+class StrideTable:
+    """Aligned rule arena. An incoming descriptor owns the destination fanout."""
+    def __init__(self):
+        self.blocks = {}
+        self.entries = {}
+        self.used = set()
+
+    def state(self, name, stride, base=None):
+        from model.transducer_sim import FANOUT
+        if name in self.blocks or stride not in range(4):
+            raise CompileError("duplicate state or invalid stride")
+        size = FANOUT[stride]
+        for k in range(0,512,size) if base is None else [base]:
+            block = set(range(k,k+size))
+            if k in range(512) and not k % size and not self.used.intersection(block):
+                self.used.update(block)
+                self.blocks[name] = k,stride
+                return
+        raise CompileError("unaligned block, overlap or full SRAM")
+
+    def rule(self, src, dst, event, sample=None, **action):
+        from model.transducer_sim import compact_address, pack_compact
+        if src not in self.blocks or dst not in self.blocks:
+            raise CompileError("undefined block")
+        try:
+            word = pack_compact(*self.blocks[dst], **action)
+            addresses = [compact_address(*self.blocks[src], bit, event)
+                         for bit in ((0,1) if sample is None else (sample,))]
+        except ValueError as exc:
+            raise CompileError(str(exc)) from exc
+        if any(self.entries.get(k,word)!=word for k in addresses):
+            raise CompileError("aliased transitions")
+        for k in addresses:
+            self.entries[k] = word

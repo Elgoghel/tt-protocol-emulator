@@ -71,3 +71,35 @@ def spi_clock(bit_cycles):
                    mask="TIMER")
     t.add_rule("CLOSE", "TIMER_LAST_BIT", "IDLE", mask="AUX")
     return t.compile()
+
+
+def compact_config(lane, table, *, initial, restart, clock, sample, trigger,
+                   level=1, hold=False, qualify=False, arm=None, duplex=False,
+                   compare=None, enable_on_abort=False, stream=True, hot=()):
+    """Halt-only CSR packet builder. Pin numbers are UIO indexes."""
+    from compiler.slice6 import csr
+    if (any(p not in range(8) for p in (clock, sample, trigger)) or
+            lane not in range(4) or level not in (0,1) or arm not in (0,1,None)):
+        raise ValueError("bad selector")
+    start,s = table.blocks[initial]
+    abort,a = table.blocks[restart]
+    ctrl = (3 | level<<2 | hold<<3 | qualify<<4 | int(arm is not None)<<5 |
+            (arm or 0)<<6 | stream<<7)
+    flags = (sample | duplex<<4 | enable_on_abort<<6)
+    value,mask = (0,0) if compare is None else compare
+    if compare is not None:
+        flags |= 40
+    config = bytes([ctrl, clock | trigger<<3, start&255, abort&255,
+                    (start>>8) | s<<1 | (abort>>8)<<3 | a<<4, flags, value, mask])
+    result = []
+    for j,x in enumerate(config):
+        result += csr(lane,52+j,x)
+    keys = list(hot)
+    if len(keys)>4 or len(set(keys))!=len(keys):
+        raise ValueError("hot set exceeds CAM or duplicates an entry")
+    for j in range(4):
+        result += (hot_word(1<<lane,j,keys[j],table.entries[keys[j]]) if j<len(keys)
+                   else hot_word(1<<lane,j,0,0,False))
+    for k,v in sorted(table.entries.items()):
+        result += write_word(1<<lane,k,v)
+    return result

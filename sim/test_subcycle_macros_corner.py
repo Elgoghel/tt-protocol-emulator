@@ -8,7 +8,10 @@ from model.tdc_physics_opt import LIB,LOAD,T
 from model.ihp_liberty import extract,file_for
 from sim.bench import ROOT
 
-EXP=ROOT/'src/experimental'
+from sim.retired import archived
+archived("src/experimental/subcycle_constraints.sdc")
+for unit in ("tt_chain_ring","tt_sector_clamp","tt_subcycle_32x8_macro","tt_subcycle_ring11_macro"):
+    EXP=archived("src/experimental/"+unit+".v").parent
 TOPS=['tt_subcycle_32x8_macro','tt_subcycle_ring11_macro']
 
 

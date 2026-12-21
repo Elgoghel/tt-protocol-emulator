@@ -5,7 +5,8 @@ from compiler.runtime import packet,configure,hot_word
 from compiler.slice6 import csr
 from model.transducer_sim import pack_word
 from model.subcycle_chain import Subcycle
-from sim.bench import ROOT,RTL
+from sim.bench import ROOT
+from sim.retired import old_rtl, archived
 
 
 def vectors(path,ps=100,timed=False):
@@ -58,7 +59,7 @@ def vectors(path,ps=100,timed=False):
 def replay(d,ps=100,timed=False,cliff=False,sdc_host=False):
     d.mkdir(parents=True,exist_ok=True)
     vectors(d/'chain.hex',ps,timed)
-    src=['-gspecify','-DPOST','dut.v'] if timed else [f'-DSC_PS={ps}',*[ROOT/x for x in RTL]]
+    src=['-gspecify','-DPOST','dut.v'] if timed else [f'-DSC_PS={ps}',*old_rtl()]
     if sdc_host:
         src=['-DSDC_HOST',*src]
     if cliff:
@@ -116,7 +117,7 @@ module txcheck;
     end
 endmodule
 """)
-    subprocess.run(['iverilog','-g2012','-o','tx.vvp',ROOT/'src/tt_subcycle_chain.v','tx.v'],cwd=tmp_path,check=True)
+    subprocess.run(['iverilog','-g2012','-o','tx.vvp',archived('src/tt_subcycle_chain.v'),'tx.v'],cwd=tmp_path,check=True)
     subprocess.run(['vvp','-N','tx.vvp'],cwd=tmp_path,check=True)
 
 

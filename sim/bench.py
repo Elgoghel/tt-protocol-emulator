@@ -2,7 +2,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-RTL = ['src/rtl/tt_um_transducer_top.v', 'src/tt_lane.v','src/tt_period_estimator.v','src/tt_codec.v','src/tt_subcycle_chain.v','src/tt_live.v']
+RTL = ['src/rtl/tt_um_transducer_top.v', 'src/tt_lane.v','src/tt_period_estimator.v','src/tt_codec.v','src/tt_live.v']
 
 
 def bench(directory, name, netlist=None, src=ROOT, plus=()):

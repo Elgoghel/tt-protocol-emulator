@@ -87,7 +87,12 @@ def check(net=None, trials=16, shared=None):
 
 
 def test_bursts_native(native_rtl):
-    assert len(check())>0
+    from sim.retired import playback
+    c = playback()
+    try:
+        assert len(check(shared=c))>0
+    finally:
+        c.close()
 
 
 if __name__=='__main__':

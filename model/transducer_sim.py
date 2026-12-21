@@ -491,3 +491,158 @@ class Lane:
             f"mask={self.mask:#05b}, pin={self.pin_level}, cycle={self.cycle}, "
             f"errors={self.error_count})"
         )
+
+
+# Compact action format. The original encoder is retained for older host images.
+FANOUT = (1, 2, 4, 16)
+
+
+def compact_address(base, stride, sample, event):
+    if stride not in range(4) or base not in range(512) or base % FANOUT[stride]:
+        raise ValueError("unaligned rule descriptor")
+    if sample not in (0, 1) or event not in range(8):
+        raise ValueError("invalid sample or event")
+    return base | (0, sample, 2*(event & 1) + sample, 8*sample + event)[stride]
+
+
+def pack_compact(base, stride, pin=0, reload=0, op=0, mask=2, error=0):
+    compact_address(base, stride, 0, 0)
+    fields = (base, stride, error, pin, reload, op, mask)
+    word = 0
+    for x, width in zip(fields, (9, 2, 1, 3, 11, 3, 3)):
+        if not isinstance(x, int) or x < 0 or x >= 1 << width:
+            raise ValueError("compact field overflow")
+        word = (word << width) | x
+    return word
+
+
+def unpack_compact(word):
+    if not 0 <= word < 2**32:
+        raise ValueError("bad word")
+    return dict(base=word>>23, stride=word>>21&3, error=word>>20&1,
+                pin=word>>17&7, reload=word>>6&2047, op=word>>3&7, mask=word&7)
+
+
+class CompactEdges:
+    """Cycle oracle for a running compact lane. Inputs are raw pad samples.
+
+    Trigger and sample routing use two delayed samples. Program words, FIFO
+    bytes and descriptors enter at the stopped-program boundary. RPC host
+    framing, FIFO readback latency and the separate serializer are external.
+    """
+    def __init__(self, words, start, restart, hot=(), tx=(), *, cfg=0x140,
+                 desc=(1<<40)|0x1a8f, idle=8, stream=True, msb=True, bits=8):
+        self.words, self.restart, self.hot = words, restart, set(hot)
+        self.tx, self.rx = list(tx), []
+        self.base, self.stride = start
+        self.prev = self.meta = self.sync = idle
+        self.cfg, self.desc = cfg, desc
+        self.stream, self.msb, self.bits = stream, msb, bits
+        self.error = False
+        self.clear()
+
+    def clear(self):
+        self.z, self.pin = True, self.cfg >> 14 & 1
+        self.phase = self.shift = self.count = self.send = 0
+        self.queue, self.wait, self.mask = [], 0, self.cfg >> 5 & 7
+        self.crc, self.timer, self.matched = 65535, None, 0
+
+    def tick(self, pads, *, ext=False, glitch=False):
+        p, last = self.sync, self.prev
+        self.prev, self.sync, self.meta = p, self.meta, pads
+        d = self.desc
+
+        def selected(raw, offset):
+            return ((raw & 63 | 128) >> (d >> offset & 7)) & 1
+
+        clock, old = selected(p,8), selected(last,8)
+        gate = selected(p,11)
+        changed = gate != selected(last,11)
+        qualified = not d & 16 or clock and old
+        active = gate == (d >> 2 & 1)
+        arm = d & 32 and changed and not active and qualified
+        if d & 2 and qualified and (changed or d & 8) and active:
+            self.base, self.stride = self.restart
+            self.clear()
+            if d >> 46 & 1:
+                self.mask = 2
+        else:
+            bit = selected(p,40)
+            if (clock != old or arm) and self.mask & 2:
+                polarity = (d >> 6 & 1) if arm else clock
+                self.queue.append((2 if polarity else 3, bit))
+            timeout = self.timer is not None and self.timer <= 1
+            if self.timer is not None:
+                self.timer = max(0, self.timer-1)
+            if self.wait:
+                self.wait -= 1
+                if not self.wait:
+                    self.apply()
+            else:
+                event = 0
+                if self.queue:
+                    event, bit = self.queue.pop(0)
+                elif self.mask & 1 and timeout:
+                    event = 1 if self.count else 5
+                elif self.mask & 4:
+                    event = 4 if self.tx else 6 if glitch else 7 if ext else 0
+                if event:
+                    self.sample = bit
+                    choose = self.matched if d>>43&1 and self.stride==1 else bit
+                    key = compact_address(self.base, self.stride, choose, event)
+                    self.word = self.words[key]
+                    if key in self.hot:
+                        self.apply()
+                    else:
+                        self.wait = 2
+            if len(self.queue) > 2:
+                self.queue.pop()
+                self.error = True
+        return self.pin << 8 | int(not self.z)
+
+    def apply(self):
+        w = unpack_compact(self.word)
+        self.base, self.stride, self.mask = w["base"], w["stride"], w["mask"]
+        self.timer = max(0,w["reload"]-2) if w["reload"] else None
+        self.error |= bool(w["error"])
+        op, desc = w["op"], self.desc
+        if self.stream:
+            index = self.bits-1-self.phase if self.msb else self.phase
+            bit = (self.tx[0] if self.tx else 255) >> index & 1
+        else:
+            bit = self.send >> (self.bits-1 if self.msb else 0) & 1
+        self.pin, self.z = [(self.pin,self.z),(0,0),(1,0),(bit,0),(self.pin,1),
+                            (int(self.z or not self.pin),0),(self.crc>>15,0),(0,bit)][w["pin"]]
+        last = self.phase == self.bits-1
+        if self.stream and op in (1,2):
+            self.phase = 0 if last else self.phase+1
+            if last and (op==2 or desc>>44&1) and self.tx:
+                self.tx.pop(0)
+        if op in (1,2):
+            self.count = max(0,self.count-1)
+        if op in (1,6):
+            self.shift = ((2*self.shift+self.sample)&0xffffffff if self.msb else
+                          (self.shift>>1 | self.sample<<31))
+        if op == 2:
+            self.send = self.send<<1 & 0xffffffff if self.msb else self.send>>1
+        if op == 4:
+            if self.tx:
+                self.send = self.tx.pop(0)
+            else:
+                self.error = True
+        if op == 5:
+            self.count = self.bits
+        if op == 7:
+            mix = (self.crc>>15) ^ (self.pin if not self.z else 0)
+            self.crc = (self.crc<<1 & 65535) ^ (0x1021 if mix else 0)
+        frame = self.shift & ((1<<self.bits)-1) if self.msb else self.shift>>(32-self.bits)
+        push = op in (3,6)
+        if self.stream and op==1:
+            frame = self.shift & 255 if self.msb else self.shift>>24
+            self.matched = int(not ((frame ^ desc>>48) & (desc>>56)))
+            push = last and (not desc>>45&1 or self.matched)
+        if push:
+            if len(self.rx)==8:
+                self.error = True
+            else:
+                self.rx.append(frame & 255)

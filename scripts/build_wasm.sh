@@ -4,10 +4,9 @@ mkdir -p build/web
 inc="$(verilator -getenv VERILATOR_ROOT)/include"
 verilator --cc --prefix Vchip --top-module tt_um_transducer_top --Mdir build/obj \
     --timescale 1ns/1ps --no-timing -Wno-STMTDLY -Wno-fatal -DFUNCTIONAL -DSIM \
-    src/rtl/tt_um_transducer_top.v src/tt_{lane,period_estimator,codec,subcycle_chain,live}.v test/sram_model/*.v 2>build/web/verilator.log
+    src/rtl/tt_um_transducer_top.v src/tt_{lane,period_estimator,codec,live}.v test/sram_model/*.v 2>build/web/verilator.log
 cat build/web/verilator.log
-# Older apt Verilator sees a vector dependency in the feed-forward chain.
-if grep "^%Warning" build/web/verilator.log | grep -v "^%Warning-UNOPTFLAT: src/tt_subcycle_chain.v:"; then exit 1; fi
+if grep "^%Warning" build/web/verilator.log; then exit 1; fi
 cat > build/bridge.cpp <<'CPP'
 #include "Vchip.h"
 double sc_time_stamp(){return 0;}

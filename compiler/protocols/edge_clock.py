@@ -94,7 +94,7 @@ def spi_target(mode):
             load(3,gate,hot=list(gate),emit=True,source=1,idle=1,drive=False,mask=EDGE,sources=2)+
             load(2,rx,source=3,drive=False,msb=True,mask=AUX,sources=8))
 
-def controller_bus(rate, read=False):
+def controller_bus(rate, read=False, *, direct=False):
     """Host supplies a byte or end token only in a parked low-clock window."""
     h=half(rate)
     if h<24:
@@ -146,8 +146,27 @@ def controller_bus(rate, read=False):
         t.add(29,LAST,30,pin(HOLD,RELEASE),mask=AUX)
         t.add(30,SYNC,31,delay=h-5)
         t.add(31,LAST,0,RELEASE,mask=AUX)
+        if direct:
+            # Replace physical-clock tokens only. Leave end-of-payload tokens
+            # in states 11 and 18 on the independent host FIFO lane.
+            from compiler.table_asm import StrideTable
+            from compiler.runtime import compact_config
+            wait={4,8,15,20,22,30}
+            words=StrideTable()
+            for j in range(32):
+                words.state(j,3,j*16)
+            for k,v in t.items():
+                src,dst=k>>4,v>>27
+                physical=src in wait
+                words.rule(src,dst,RISE if physical else k&7,k>>3&1,
+                           reload=h-4 if physical else v>>6&4095,
+                           op=v>>3&7,pin=v>>23&7,error=v>>26&1,
+                           mask=EDGE if dst in wait else v&7)
+            return (configure(1<<clock,source=1,idle=None,mask=AUX,msb=True)+
+                    link(1<<clock,sources=8)+compact_config(int(clock),words,
+                    initial=0,restart=0,clock=2,sample=1,trigger=6,stream=False))
         return load(int(clock),t,source=1,idle=None,mask=AUX,msb=True,sources=12)
     end=Rules()
     end.add(0,READY,0,op=POP,mask=AUX)
-    return (packet(0)+clock_relay(2,1)+load(3,end,mask=AUX,emit=True,drive=False)
+    return (packet(0)+([] if direct else clock_relay(2,1))+load(3,end,mask=AUX,emit=True,drive=False)
             +lane(False)+lane(True))

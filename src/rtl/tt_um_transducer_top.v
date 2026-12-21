@@ -107,48 +107,14 @@ module tt_um_transducer_top (
     wire [6:0] next_used=used+1'b1;
     wire symbol=wide ? (in_prefix ? prefix_head : random32[0]) : lfsr[0];
     reg [3:0] trace_mode;
-    // CSR 41 selects the SRAM0 vector transmitter while halted.
-    // The registered SRAM path is two cycles. Hold the prefetched word
-    // until its full duration elapses, including any external SCL wait.
-    reg vector_mode, scl_meta, scl_high, wait_scl, last_vector, done;
-    reg [8:0] pc;
-    reg [15:0] ticks;
-    reg [3:0] levels, enables;
-    reg [7:0] samples;
-    wire playing = vector_mode && !trace_mode[0];
-    wire fetch = playing && run && !done;
-    wire [26:0] vector_word = word[0][26:0];
+    // Synchronize shared inputs once. Preserve the previous level to
+    // detect a transition only after both synchronization stages.
+    (* async_reg = "true" *) reg [5:0] pad_meta, pad_sync;
+    reg [5:0] pad_last;
     always @(posedge clk) begin
-        if (!rst_n) vector_mode <= 0;
-        else if (!run && csr_write && index==41) vector_mode <= ui_in[0];
-        scl_meta <= uio_in[2];
-        scl_high <= scl_meta;
-        if (!rst_n || !run || !playing) begin
-            pc <= 0;
-            ticks <= 2;
-            levels <= 0;
-            enables <= 0;
-            done <= 0;
-            wait_scl <= 0;
-            last_vector <= 0;
-            samples <= 0;
-        end else if (!done) begin
-            if (ticks != 0) ticks <= ticks - 1'b1;
-            else if (!wait_scl || scl_high) begin
-                if (last_vector) begin
-                    done <= 1;
-                    enables <= 0;
-                end else begin
-                    levels <= vector_word[3:0];
-                    enables <= vector_word[7:4];
-                    ticks <= vector_word[23:8] < 2 ? 16'd2 : vector_word[23:8];
-                    wait_scl <= vector_word[24];
-                    last_vector <= vector_word[25] || &pc;
-                    pc <= pc + 1'b1;
-                    if (vector_word[26]) samples <= {samples[6:0],uio_in[1]};
-                end
-            end
-        end
+        pad_meta <= uio_in[5:0];
+        pad_sync <= pad_meta;
+        pad_last <= pad_sync;
     end
     reg [8:0] post_depth, ptr, remaining;
     reg triggered, frozen;
@@ -171,20 +137,32 @@ module tt_um_transducer_top (
     wire [7:0] extra [0:3];
     wire [1:0] bank=select_lane[1:0];
     // Dedicated two-byte streaming FIFO. CSR 50 writes can overlap serialization.
-    reg [7:0] live_cfg, live_period;
-    wire live_on = |live_cfg[6:0] && !trace_mode[0] && !playing;
+    reg [6:0] live_cfg;
+    reg [7:0] live_period, live_format;
+    reg [15:0] live_seed, live_poly;
+    reg [2:0] live_limit;
+    wire live_on = |live_cfg[6:0] && !trace_mode[0];
     wire live_bit;
     always @(posedge clk) begin
         if (!rst_n) begin
             live_cfg<=0;
             live_period<=0;
+            live_seed<=0; live_poly<=0; live_format<=0; live_limit<=0;
         end else if (!run && csr_write && bank==0) begin
-            if (index==47) live_cfg<=ui_in;
+            if (index==47) live_cfg<=ui_in[6:0];
             if (index==48) live_period<=ui_in;
+            if (index==60) live_format<=ui_in;
+            if (index==61) live_seed[7:0]<=ui_in;
+            if (index==62) live_seed[15:8]<=ui_in;
+            if (index==63) live_poly[7:0]<=ui_in;
+            if (index==64) live_poly[15:8]<=ui_in;
+            if (index==65) live_limit<=ui_in[2:0];
         end
     end
     tt_live stream_tx(clk,rst_n,run && live_on,csr_write && bank==0 && index==50,
-        ui_in,live_cfg[6:0],live_period,live_cfg[7],live_cfg[6:0]!=11,live_bit,live_rx,live_status);
+        ui_in,live_cfg[6:0],live_period,live_format[7],live_format[6],
+        live_format[5],live_format[4],live_limit,live_format[3:0],live_poly,live_seed,
+        live_bit,live_rx,live_status);
     wire sc_pad,sc_oe,cfg_subcycle_en,cfg_deskew_en,sc_busy,sc_valid,sc_error;
     wire [8:0] cal_taps_per_clk;
     wire [7:0] deskew_offset_taps;
@@ -356,8 +334,8 @@ module tt_um_transducer_top (
                     3: csr_high<=extra[bank];
                 endcase
                 case(ui_in[2:0])
-                    1: csr_diag<={6'd0,done,vector_mode};
-                    2: csr_diag<=samples;
+                    1: csr_diag<=0;
+                    2: csr_diag<=0;
                     3: csr_diag<={1'b0,cal_taps_per_clk[8],deskew_sat_flag,sc_error,sc_valid,sc_busy,cfg_deskew_en,cfg_subcycle_en};
                     4: csr_diag<=cal_taps_per_clk[7:0];
                     5: csr_diag<=deskew_offset_taps;
@@ -412,14 +390,13 @@ module tt_um_transducer_top (
     reg [1:0] peer_select;
     wire peer_core, peer_tx, peer_mode;
     wire next_eq = eq_load ? select_lane[0] : cfg_lfsr_en;
-    wire next_vector = csr_write && index==41 ? ui_in[0] : vector_mode;
     wire next_trace = csr_write && bank==0 && index==34 ? ui_in[0] : trace_mode[0];
     wire next_codec = csr_write && bank==0 && index==35 ? ui_in[7] : peer_mode;
     always @(posedge clk) begin
         if (!rst_n) peer_select <= 0;
         else if (!run)
             peer_select <= !next_eq ? 2'd0 : next_trace ? 2'd1 :
-                           next_vector ? 2'd3 : next_codec ? 2'd2 : 2'd1;
+                           next_codec ? 2'd2 : 2'd1;
     end
     genvar i;
     generate for (i=0; i<4; i=i+1) begin : lanes
@@ -435,10 +412,9 @@ module tt_um_transducer_top (
         reg lane_run;
         always @(posedge clk) begin
             if (!rst_n || (cmd && op==STOP)) lane_run <= 0;
-            else if (cmd && op==GO) lane_run <= !trace_mode[i] && !playing;
+            else if (cmd && op==GO) lane_run <= !trace_mode[i];
         end
-        wire vector_read = (i==0) && fetch;
-        wire access=request[i] || replay || vector_read;
+        wire access=request[i] || replay;
         always @(posedge clk) begin
             wdata[i]<=recording[i] ? trace_word : {ui_in,payload[39:16]};
             if(!rst_n) begin
@@ -458,6 +434,31 @@ module tt_um_transducer_top (
                 endcase
             end
         end
+        // 52 control, 53 selectors, 54 start, 55 abort, 56 descriptors,
+        // 57 predicate controls, 58 value, 59 mask. Halt-only programming.
+        reg [63:0] program_cfg;
+        always @(posedge clk) begin
+            // A new CONFIG starts a fresh image, including legacy reloads.
+            if (!rst_n || (config_write && select_lane[i] && new_cfg[12:8] != 0))
+                program_cfg <= 0;
+            else if (!run && mine && index >= 52 && index <= 59)
+                program_cfg[{index[2:0] ^ 3'd4,3'b000} +: 8] <= ui_in;
+        end
+        wire [2:0] edge_src = program_cfg[10:8];
+        wire [2:0] abort_src = program_cfg[13:11];
+        wire [2:0] sample_src = program_cfg[42:40];
+        wire [7:0] levels = {1'b1,1'b0,pad_sync};
+        wire [7:0] previous = {1'b1,1'b0,pad_last};
+        wire gate_level = levels[abort_src];
+        wire changed = gate_level ^ previous[abort_src];
+        wire qualified = !program_cfg[4] || (levels[edge_src] && previous[edge_src]);
+        wire abort_now = program_cfg[1] && qualified &&
+                         (program_cfg[3] || changed) && gate_level == program_cfg[2];
+        wire arm = program_cfg[5] && changed && gate_level != program_cfg[2] && qualified;
+        wire level = levels[edge_src];
+        wire transition = level ^ previous[edge_src];
+        wire trigger = transition || arm;
+        wire polarity = arm ? program_cfg[6] : level;
         wire stimulus = pads[c[19:18]];
         // Optional independent synchronous target response for shadow queries.
         // Pad 3 already maps to UIO5. Decode the static selector first.
@@ -484,11 +485,11 @@ module tt_um_transducer_top (
                 wen[i] <= wr || recording[i];
                 ren[i] <= access;
                 addr[i] <= wr ? payload[8:0] : recording[i] ? ptr :
-                           vector_read ? pc : replay ? {ui_in[0],read_addr[7:0]} : lookup[i];
+                           replay ? {ui_in[0],read_addr[7:0]} : lookup[i];
             end
         end
         wire eq_driver = cfg_lfsr_en && i == 0;
-        wire [3:0] peer_inputs = {levels[0],peer_tx,peer_core,sampled};
+        wire [3:0] peer_inputs = {sampled,peer_tx,peer_core,sampled};
         wire input_level = eq_driver ? symbol :
             (i == 1 || i == 2) ? peer_inputs[peer_select] : sampled;
         wire token = |(lane_emit_sync & link_cfg[i][5:2]);
@@ -514,10 +515,11 @@ module tt_um_transducer_top (
         tt_codec conditioner(clk,rst_n,lane_run,!uio_in[7] && ui_in[4+i],
             ui_in[i],sampled,mode,poly,init_crc,serial,codec_ready[i],
             decoded_bit,valid_bit,codec_bad[i],sums[i]);
-        assign drive[i]=playing ? run && !trace_mode[i] && c[16] && !c[17] && enables[i] :
-                        (codec_on[i] || (i==0 && live_on)) ? run && c[16] && !c[17] : core_drive;
-        assign pin[i]=(i==0 && live_on) ? live_bit : playing ? levels[i] : codec_on[i] ? tx_sample : core_pin;
-        tt_lane #(.PRESERVE_FAULT(i == 1)) core (
+        assign drive[i]=(codec_on[i] || (i==0 && live_on)) ? run && c[16] && !c[17] : core_drive;
+        assign pin[i]=(i==0 && live_on) ? live_bit : codec_on[i] ? tx_sample : core_pin;
+        tt_lane #(.PRESERVE_FAULT(i == 1), .ENABLE_STRIDE(1)) core (
+            .descriptor(program_cfg), .edge_valid(trigger), .edge_polarity(polarity),
+            .edge_sample(levels[sample_src]), .abort_event(abort_now),
             .clk(clk), .rst_n(rst_n), .run(lane_run),
             .trace_state(states[2*i +: 2]),.fine_command(fine[i]),.cov_bitmap(coverage[i]),
             .clear_cov(mine && index==40),.sweep(sweep),.fine_offset(offset),
@@ -547,20 +549,20 @@ module tt_um_transducer_top (
                         cfg[1][20] && !cfg[1][17],cfg[0][20] && !cfg[0][17]};
     // Lane 2 takes the IRQ pad when explicitly enabled. Lane 3 shares
     // the synchronous response pad. Disable lane 3 for split monitoring.
-    wire use2 = playing || (cfg[2][16] && !cfg[2][17]);
+    wire use2 = (cfg[2][16] && !cfg[2][17]);
     assign uio_oe = {2'b00,drive[3],use2 ? drive[2] : !cfg[2][17],run && |cs_en,drive[1],1'b0,sc_oe};
     assign uio_out = {2'b00,pin[3],use2 ? pin[2] : |diverged,~|(active & cs_en),pin[1],1'b0,sc_pad};
 `ifdef FORMAL
     reg past_valid = 0;
     always @(posedge clk) if (past_valid) begin
         if(!cfg_subcycle_en) assert(uio_out[0]==pin[0] && uio_oe[0]==drive[0]);
-        assert(peer_select == (!cfg_lfsr_en ? 2'd0 : playing ? 2'd3 : codec_on[0] ? 2'd2 : 2'd1));
+        assert(peer_select == (!cfg_lfsr_en ? 2'd0 : codec_on[0] ? 2'd2 : 2'd1));
         assert(lanes[1].input_level == (cfg_lfsr_en ? pin[0] : lanes[1].sampled));
         assert(lanes[2].input_level == (cfg_lfsr_en ? pin[0] : lanes[2].sampled));
-        assert(lanes[0].lane_run == (run && !trace_mode[0] && !playing));
-        assert(lanes[1].lane_run == (run && !trace_mode[1] && !playing));
-        assert(lanes[2].lane_run == (run && !trace_mode[2] && !playing));
-        assert(lanes[3].lane_run == (run && !trace_mode[3] && !playing));
+        assert(lanes[0].lane_run == (run && !trace_mode[0]));
+        assert(lanes[1].lane_run == (run && !trace_mode[1]));
+        assert(lanes[2].lane_run == (run && !trace_mode[2]));
+        assert(lanes[3].lane_run == (run && !trace_mode[3]));
     end
     always @(posedge clk) begin
         // Defense in depth: the final decode must stay inhibited on RUN

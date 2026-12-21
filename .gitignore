@@ -22,3 +22,8 @@ __pycache__/
 *.tar.gz
 *.tgz
 node_modules/
+
+/formal/*_prove/
+/formal/*_cover/
+/formal/*_formal/
+/formal/compact/

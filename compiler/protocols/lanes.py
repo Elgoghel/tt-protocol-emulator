@@ -26,7 +26,7 @@ def cycles(rate, divisor=1):
     return round(60_000_000/(divisor*rate))
 
 
-def uart(baud, receive=False):
+def uart(baud, receive=False, *, limit=4095):
     """Nearest integer clocks per bit. Split long waits across extra states."""
     period = cycles(baud)
     if not 12 <= period <= 120000:
@@ -36,7 +36,7 @@ def uart(baud, receive=False):
     free = 6
     def wait(q,ev,dest,pin=HOLD,delay=0,op=0,level=None):
         nonlocal free
-        pieces=(delay+4094)//4095
+        pieces=(delay+limit-1)//limit
         for index in range(pieces):
             part=delay//(pieces-index)
             last=index==pieces-1
@@ -54,6 +54,9 @@ def uart(baud, receive=False):
         t.add(0, RISE, 0, mask=EDGE, level=1)
         # A one- or two-tick pulse queues RISE during the start lookup.
         t.add(1, RISE, 0, mask=EDGE, level=1)
+        # An in-flight start samples a queued rise in the first fragment.
+        if a>limit:
+            t.add(free, RISE, 0, mask=EDGE, level=1)
         wait(0, FALL, 1, delay=a, op=COUNT, level=0)
         wait(1, TICK, 2, delay=a, level=0)
         t.add(1, TICK, 0, mask=EDGE, level=1)
