@@ -1,4 +1,4 @@
-"""Reproduce the Magic DEF/LEF marker comparison in SIGNOFF_NOTES.md.
+"""Reproduce the Magic DEF/LEF marker comparison in history/SIGNOFF_NOTES.md.
 
 Use Python 3 and klayout 0.30.14. The input is the unmodified GDS_logs.zip.
 This is a diagnostic. It never edits a design, rule deck or report.

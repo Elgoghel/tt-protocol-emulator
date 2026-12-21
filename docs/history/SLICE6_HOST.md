@@ -1,6 +1,8 @@
 # Extended control and streaming
 
-## Slice 6B autonomous burst
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
+## Slice 6B Fixed Waveform Playback
 
 Write CSR 41 bit zero while stopped. Clear trace mode on bank 0. Set the drive permissions on each participating lane and load bank 0 with up to 512 timed vectors starting at address zero. Issue GO once. After two fill clocks the sequencer advances without host writes. STOP aborts. Read CSR 41 for done in bit one and enable in bit zero. Clear enable while stopped to return to table operation.
 

@@ -47,7 +47,7 @@ def generate():
         for task in ['prove','cover']:
             data['proofs'][module+' '+task]=txt(module+'_'+task+'.txt')
     data['mutations']=[[s.strip() for s in l.strip('|').split('|')] for l in
-                       (root/'MUTATION_REPORT.md').read_text(encoding='utf8').splitlines() if re.match(r'\| \d+ \|',l)]
+                       (root/'history/MUTATION_REPORT.md').read_text(encoding='utf8').splitlines() if re.match(r'\| \d+ \|',l)]
     data['hashes']={p.name:hashlib.sha256(p.read_bytes().replace(b'\r\n',b'\n')).hexdigest() for p in sorted(f.iterdir()) if p.is_file()}
     recovered=root/'phase6/recovered'
     data['exports']={v.stem:{ext:v.with_suffix('.'+ext).read_text(encoding='utf8')

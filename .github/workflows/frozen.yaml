@@ -2,10 +2,29 @@ name: Frozen verification
 on:
   workflow_dispatch:
   push:
-    branches: [slice7-subcycle, phase7-judge-polish]
+    branches: [slice7-subcycle, fix/real-protocols-and-readme, phase7-judge-polish]
 permissions:
   contents: read
 jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # Match the simulator used for the 1 ps / 1 fs specify-delay fixtures.
+      - uses: YosysHQ/setup-oss-cad-suite@c7845bc0d335c8076aa22047e85972caa8a916df
+        with:
+          version: '2026-12-13'
+          github-token: ${{ github.token }}
+      - run: |
+          iverilog -V
+          python -m pip install numpy scipy pytest pyyaml
+          python verification/freeze_guard.py
+          python -m verification.markdown_links
+          python -m pytest -q sim
   wasm:
     runs-on: ubuntu-latest
     steps:
@@ -35,6 +54,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y sigrok-cli libsigrokdecode4
           python verification/upstream.py
+          python verification/decode_lanes.py
           python verification/reactive_decode.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -86,7 +106,7 @@ jobs:
           python -m verification.check_seal
           python -m verification.check_phase6
           sudo apt-get update
-          sudo apt-get install -y iverilog yosys
+          sudo apt-get install -y yosys iverilog
           python -m pip install numpy scipy
           python verify_submission.py --quick
           gh run download 50489435167 -n gds_render -D site

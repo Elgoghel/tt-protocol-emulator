@@ -55,3 +55,11 @@ for addr,data,delay in records['i2c'][:6]:
     expected+=['Stop']
 assert expected==actual,(actual,expected)
 print('I2C PASS',actual)
+
+# No synthetic CS. The decoder groups each eight trailing SCLK edges.
+stream=json.loads((root/'continuous.json').read_bytes())
+for label,pin,column in [('stream-mosi',1,3),('stream-miso',2,4)]:
+    values=decode(label,'continuous',f'spi:mosi={pin}:clk=0:cpha=1')
+    got=[int(s,16) for s in values if re.fullmatch('[A-Fa-f0-9]{2}',s)]
+    assert len(got)==128 and got==[row[column] for row in stream],(label,got[:8],len(got))
+    print(label,'PASS',len(got),'bytes')

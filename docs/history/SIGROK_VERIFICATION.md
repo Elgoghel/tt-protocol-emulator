@@ -1,5 +1,7 @@
 # Decoder coverage on frozen routed pins
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 [Ubuntu decode job](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50555369088/job/155993484320) · [Decoder settings](../phase6/sigrok/coverage.json) · [Tool versions](../phase6/sigrok/version.txt) · [All transcripts](../phase6/sigrok)
 
 The Ubuntu runner used sigrok-cli 0.7.2, libsigrok 0.5.2 and libsigrokdecode 0.5.3. All 45 VCDs passed interval comparisons on 80 channels. The 39 field views include 36 primary exercises and three supplemental captures. Six primary exercises have only timing checks upstream. Each also has a separate local functional oracle.
@@ -75,44 +77,44 @@ Each [VCD](../waves) has a 1 ps timescale. Timestamps round accumulated 60 MHz c
 
 | Exercise and trace | Mode | Lanes | SRAM | CAM | Nominal rate | Local |
 |---|---|---:|---:|---|---:|---|
-| [UART 8N1](../waves/uart_8n1.vcd) | Autonomous burst | 1 | 80 | 0 | 1000000 | PASS |
-| [SPI 0](../waves/spi_0.vcd) | Autonomous burst | 4 | 72 | 0 | 10000000 | PASS |
+| [UART 8N1](../waves/uart_8n1.vcd) | Fixed Waveform Playback | 1 | 80 | 0 | 1000000 | PASS |
+| [SPI 0](../waves/spi_0.vcd) | Fixed Waveform Playback | 4 | 72 | 0 | 10000000 | PASS |
 | [SPI 3](../waves/spi_3.vcd) | Host-framed | 4 | 0 | 2/0/0/0 | 30000000 | PASS |
-| [I2C](../waves/i2c.vcd) | Autonomous burst | 4 | 118 | 0 | 100000 | PASS |
-| [1-Wire](../waves/1_wire.vcd) | Autonomous burst | 2 | 212 | 0 | 14285 | PASS |
+| [I2C](../waves/i2c.vcd) | Fixed Waveform Playback | 4 | 118 | 0 | 100000 | PASS |
+| [1-Wire](../waves/1_wire.vcd) | Fixed Waveform Playback | 2 | 212 | 0 | 14285 | PASS |
 | [10BASE-T](../waves/10base_t.vcd) | Host-framed | 1 | 0 | 0 | 10000000 | PASS |
-| [WS2812B](../waves/ws2812b.vcd) | Autonomous burst | 1 | 97 | 0 | 800000 | PASS |
+| [WS2812B](../waves/ws2812b.vcd) | Fixed Waveform Playback | 1 | 97 | 0 | 800000 | PASS |
 | [PS/2](../waves/ps_2.vcd) | Host-framed | 4 | 0 | 2 each | 15000 | PASS |
 | [DMX512](../waves/dmx512.vcd) | Host-framed | 1 | 0 | 0 | 250000 | PASS |
 | [MIDI](../waves/midi.vcd) | Host-framed | 1 | 0 | 0 | 31250 | PASS |
 | [I2S](../waves/i2s.vcd) | Host-framed | 3 | 0 | 0 | 3000000 | PASS |
-| [JTAG](../waves/jtag.vcd) | Autonomous burst | 4 | 86 | 0 | 10000000 | PASS |
+| [JTAG](../waves/jtag.vcd) | Fixed Waveform Playback | 4 | 86 | 0 | 10000000 | PASS |
 | [NEC](../waves/nec.vcd) | Host-framed | 1 | 0 | 0 | 888 | PASS |
-| [UART 8E1](../waves/uart_8e1.vcd) | Autonomous burst | 1 | 44 | 0 | 1000000 | PASS |
-| [UART 8O1](../waves/uart_8o1.vcd) | Autonomous burst | 1 | 44 | 0 | 1000000 | PASS |
-| [UART 9-bit](../waves/uart_9_bit.vcd) | Autonomous burst | 1 | 44 | 0 | 1000000 | PASS |
-| [LIN 2.1](../waves/lin_2_1.vcd) | Autonomous burst | 1 | 72 | 0 | 20000 | PASS |
-| [Modbus RTU](../waves/modbus_rtu.vcd) | Autonomous burst | 1 | 90 | 0 | 100000 | PASS |
-| [RS-485 DE turnaround](../waves/rs_485_de_turnaround.vcd) | Autonomous burst | 2 | 42 | 0 | 100000 | PASS |
-| [SPI 1](../waves/spi_1.vcd) | Autonomous burst | 3 | 19 | 0 | 5000000 | PASS |
-| [SPI 2](../waves/spi_2.vcd) | Autonomous burst | 3 | 19 | 0 | 5000000 | PASS |
-| [Dual SPI data](../waves/dual_spi_data.vcd) | Autonomous burst | 3 | 32 | 0 | 5000000 | PASS |
-| [Microwire write](../waves/microwire_write.vcd) | Autonomous burst | 3 | 52 | 0 | 1000000 | PASS |
-| [TDM audio](../waves/tdm_audio.vcd) | Autonomous burst | 3 | 64 | 0 | 5000000 | PASS |
-| [MDIO Clause 22](../waves/mdio_clause_22.vcd) | Autonomous burst | 2 | 128 | 0 | 2500000 | PASS |
-| [APA102](../waves/apa102.vcd) | Autonomous burst | 2 | 192 | 0 | 5000000 | PASS |
-| [SD SPI CMD0](../waves/sd_spi_cmd0.vcd) | Autonomous burst | 3 | 272 | 0 | 400000 | PASS |
-| [DShot150](../waves/dshot150.vcd) | Autonomous burst | 1 | 33 | 0 | 150000 | PASS |
-| [DShot300](../waves/dshot300.vcd) | Autonomous burst | 1 | 33 | 0 | 300000 | PASS |
-| [DHT11](../waves/dht11.vcd) | Autonomous burst | 1 | 83 | 0 | 26/70 us | PASS |
-| [DHT22](../waves/dht22.vcd) | Autonomous burst | 1 | 83 | 0 | 26/70 us | PASS |
-| [RC5](../waves/rc5.vcd) | Autonomous burst | 1 | 28 | 0 | 889 us half | PASS |
-| [Wiegand 26](../waves/wiegand_26.vcd) | Autonomous burst | 2 | 52 | 0 | 1000 | PASS |
-| [MFM channel bits](../waves/mfm_channel_bits.vcd) | Autonomous burst | 1 | 64 | 0 | 500000 | PASS |
-| [Biphase mark](../waves/biphase_mark.vcd) | Autonomous burst | 1 | 64 | 0 | 500000 | PASS |
-| [HDLC](../waves/hdlc.vcd) | Autonomous burst | 1 | 84 | 0 | 1000000 | PASS |
-| [SMBus PEC](../waves/smbus_pec.vcd) | Autonomous burst | 4 | 77 | 0 | 100000 | PASS |
-| [SWD turnaround](../waves/swd_turnaround.vcd) | Autonomous burst | 3 | 96 | 0 | 5000000 | PASS |
+| [UART 8E1](../waves/uart_8e1.vcd) | Fixed Waveform Playback | 1 | 44 | 0 | 1000000 | PASS |
+| [UART 8O1](../waves/uart_8o1.vcd) | Fixed Waveform Playback | 1 | 44 | 0 | 1000000 | PASS |
+| [UART 9-bit](../waves/uart_9_bit.vcd) | Fixed Waveform Playback | 1 | 44 | 0 | 1000000 | PASS |
+| [LIN 2.1](../waves/lin_2_1.vcd) | Fixed Waveform Playback | 1 | 72 | 0 | 20000 | PASS |
+| [Modbus RTU](../waves/modbus_rtu.vcd) | Fixed Waveform Playback | 1 | 90 | 0 | 100000 | PASS |
+| [RS-485 DE turnaround](../waves/rs_485_de_turnaround.vcd) | Fixed Waveform Playback | 2 | 42 | 0 | 100000 | PASS |
+| [SPI 1](../waves/spi_1.vcd) | Fixed Waveform Playback | 3 | 19 | 0 | 5000000 | PASS |
+| [SPI 2](../waves/spi_2.vcd) | Fixed Waveform Playback | 3 | 19 | 0 | 5000000 | PASS |
+| [Dual SPI data](../waves/dual_spi_data.vcd) | Fixed Waveform Playback | 3 | 32 | 0 | 5000000 | PASS |
+| [Microwire write](../waves/microwire_write.vcd) | Fixed Waveform Playback | 3 | 52 | 0 | 1000000 | PASS |
+| [TDM audio](../waves/tdm_audio.vcd) | Fixed Waveform Playback | 3 | 64 | 0 | 5000000 | PASS |
+| [MDIO Clause 22](../waves/mdio_clause_22.vcd) | Fixed Waveform Playback | 2 | 128 | 0 | 2500000 | PASS |
+| [APA102](../waves/apa102.vcd) | Fixed Waveform Playback | 2 | 192 | 0 | 5000000 | PASS |
+| [SD SPI CMD0](../waves/sd_spi_cmd0.vcd) | Fixed Waveform Playback | 3 | 272 | 0 | 400000 | PASS |
+| [DShot150](../waves/dshot150.vcd) | Fixed Waveform Playback | 1 | 33 | 0 | 150000 | PASS |
+| [DShot300](../waves/dshot300.vcd) | Fixed Waveform Playback | 1 | 33 | 0 | 300000 | PASS |
+| [DHT11](../waves/dht11.vcd) | Fixed Waveform Playback | 1 | 83 | 0 | 26/70 us | PASS |
+| [DHT22](../waves/dht22.vcd) | Fixed Waveform Playback | 1 | 83 | 0 | 26/70 us | PASS |
+| [RC5](../waves/rc5.vcd) | Fixed Waveform Playback | 1 | 28 | 0 | 889 us half | PASS |
+| [Wiegand 26](../waves/wiegand_26.vcd) | Fixed Waveform Playback | 2 | 52 | 0 | 1000 | PASS |
+| [MFM channel bits](../waves/mfm_channel_bits.vcd) | Fixed Waveform Playback | 1 | 64 | 0 | 500000 | PASS |
+| [Biphase mark](../waves/biphase_mark.vcd) | Fixed Waveform Playback | 1 | 64 | 0 | 500000 | PASS |
+| [HDLC](../waves/hdlc.vcd) | Fixed Waveform Playback | 1 | 84 | 0 | 1000000 | PASS |
+| [SMBus PEC](../waves/smbus_pec.vcd) | Fixed Waveform Playback | 4 | 77 | 0 | 100000 | PASS |
+| [SWD turnaround](../waves/swd_turnaround.vcd) | Fixed Waveform Playback | 3 | 96 | 0 | 5000000 | PASS |
 | [CAN 2.0A](../waves/can_2_0a.vcd) | Live FIFO protected field | 1 | 0 | 0 | 1000000 | PASS |
 | [CAN 2.0B](../waves/can_2_0b.vcd) | Live FIFO protected field | 1 | 0 | 0 | 1000000 | PASS |
 | [USB LS](../waves/usb_ls.vcd) | Live FIFO protected field | 1 | 0 | 0 | 1500000 | PASS |

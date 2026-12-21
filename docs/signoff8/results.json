@@ -1,6 +1,6 @@
 {
   "UART 8N1": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 80,
     "cam": 0,
@@ -9,7 +9,7 @@
     "decoder": "PASS"
   },
   "SPI 0": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 4,
     "sram": 72,
     "cam": 0,
@@ -27,7 +27,7 @@
     "decoder": "PASS"
   },
   "I2C": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 4,
     "sram": 118,
     "cam": 0,
@@ -36,7 +36,7 @@
     "decoder": "PASS"
   },
   "1-Wire": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 2,
     "sram": 212,
     "cam": 0,
@@ -54,7 +54,7 @@
     "decoder": "PASS"
   },
   "WS2812B": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 97,
     "cam": 0,
@@ -99,7 +99,7 @@
     "decoder": "PASS"
   },
   "JTAG": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 4,
     "sram": 86,
     "cam": 0,
@@ -117,7 +117,7 @@
     "decoder": "PASS"
   },
   "UART 8E1": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 44,
     "cam": 0,
@@ -126,7 +126,7 @@
     "decoder": "PASS"
   },
   "UART 8O1": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 44,
     "cam": 0,
@@ -135,7 +135,7 @@
     "decoder": "PASS"
   },
   "UART 9-bit": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 44,
     "cam": 0,
@@ -144,7 +144,7 @@
     "decoder": "PASS"
   },
   "LIN 2.1": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 72,
     "cam": 0,
@@ -153,7 +153,7 @@
     "decoder": "PASS"
   },
   "Modbus RTU": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 90,
     "cam": 0,
@@ -162,7 +162,7 @@
     "decoder": "PASS"
   },
   "RS-485 DE turnaround": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 2,
     "sram": 42,
     "cam": 0,
@@ -171,7 +171,7 @@
     "decoder": "PASS"
   },
   "SPI 1": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 19,
     "cam": 0,
@@ -180,7 +180,7 @@
     "decoder": "PASS"
   },
   "SPI 2": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 19,
     "cam": 0,
@@ -189,7 +189,7 @@
     "decoder": "PASS"
   },
   "Dual SPI data": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 32,
     "cam": 0,
@@ -198,7 +198,7 @@
     "decoder": "PASS"
   },
   "Microwire write": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 52,
     "cam": 0,
@@ -207,7 +207,7 @@
     "decoder": "PASS"
   },
   "TDM audio": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 64,
     "cam": 0,
@@ -216,7 +216,7 @@
     "decoder": "PASS"
   },
   "MDIO Clause 22": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 2,
     "sram": 128,
     "cam": 0,
@@ -225,7 +225,7 @@
     "decoder": "PASS"
   },
   "APA102": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 2,
     "sram": 192,
     "cam": 0,
@@ -234,7 +234,7 @@
     "decoder": "PASS"
   },
   "SD SPI CMD0": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 272,
     "cam": 0,
@@ -243,7 +243,7 @@
     "decoder": "PASS"
   },
   "DShot150": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 33,
     "cam": 0,
@@ -252,7 +252,7 @@
     "decoder": "PASS"
   },
   "DShot300": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 33,
     "cam": 0,
@@ -261,7 +261,7 @@
     "decoder": "PASS"
   },
   "DHT11": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 83,
     "cam": 0,
@@ -270,7 +270,7 @@
     "decoder": "PASS"
   },
   "DHT22": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 83,
     "cam": 0,
@@ -279,7 +279,7 @@
     "decoder": "PASS"
   },
   "RC5": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 28,
     "cam": 0,
@@ -288,7 +288,7 @@
     "decoder": "PASS"
   },
   "Wiegand 26": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 2,
     "sram": 52,
     "cam": 0,
@@ -297,7 +297,7 @@
     "decoder": "PASS"
   },
   "MFM channel bits": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 64,
     "cam": 0,
@@ -306,7 +306,7 @@
     "decoder": "PASS"
   },
   "Biphase mark": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 64,
     "cam": 0,
@@ -315,7 +315,7 @@
     "decoder": "PASS"
   },
   "HDLC": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 1,
     "sram": 84,
     "cam": 0,
@@ -324,7 +324,7 @@
     "decoder": "PASS"
   },
   "SMBus PEC": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 4,
     "sram": 77,
     "cam": 0,
@@ -333,7 +333,7 @@
     "decoder": "PASS"
   },
   "SWD turnaround": {
-    "mode": "Autonomous burst",
+    "mode": "Fixed Waveform Playback",
     "lanes": 3,
     "sram": 96,
     "cam": 0,

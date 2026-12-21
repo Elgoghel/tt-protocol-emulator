@@ -1,4 +1,4 @@
-"""Audit the frozen submission from the repository root. See docs/archive/FINAL_MARATHON_REPORT.md."""
+"""Audit the frozen submission from the repository root. See docs/history/FINAL_MARATHON_REPORT.md."""
 import argparse
 from hashlib import sha256
 import json
@@ -195,8 +195,14 @@ if __name__ == "__main__":
     from concurrent.futures import ThreadPoolExecutor
     from verification.check_seal import check as seal
     from verification.switch_hdl import check as recovered
-    with ThreadPoolExecutor(4) as pool:
-        checks=[pool.submit(run,sys.executable,'-m','verification.wasm_judge'),
+    from verification.switch_equivalence import check as equivalent
+    from verification.markdown_links import check as links
+    equivalent()
+    links()
+    with ThreadPoolExecutor(6) as pool:
+        checks=[pool.submit(run,sys.executable,'-m','verification.continuous_spi'),
+                pool.submit(run,sys.executable,'-m','verification.lanes'),
+                pool.submit(run,sys.executable,'-m','verification.wasm_judge'),
                 pool.submit(run,'node','scripts/parity.cjs','--replay'),
                 pool.submit(recovered,Path('docs/judge'))]
         prepare(args.submission)

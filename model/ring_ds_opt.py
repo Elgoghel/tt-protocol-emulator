@@ -242,7 +242,7 @@ def report(data,n=10_000,shots=100):
 
 if __name__ == "__main__":
     result = run()
-    dest = Path(__file__).resolve().parents[1]/"docs"/"RING_DS_BUDGET.md"
+    dest = Path(__file__).resolve().parents[1]/"docs"/"history"/"RING_DS_BUDGET.md"
     dest.write_bytes(report(result).encode("utf8"))
     for group in result:
         for row in group:

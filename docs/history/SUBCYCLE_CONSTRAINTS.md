@@ -1,5 +1,7 @@
 # Slice 7 timing boundaries
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 The project clock is 16.666 ns. All core paths, including SRAM, reply, output enable, the TX input stages, tap controls, data to pad, counter and snapshot shift/readback, retain normal static timing checks.
 
 ## SDC audit

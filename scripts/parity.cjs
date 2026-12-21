@@ -23,7 +23,7 @@ const fs=require('node:fs'), {spawnSync}=require('node:child_process');
  rows.forEach((r,i)=>{
   const got=chip._tick(r&255,(r>>8)&255,1);
   trace.writeUInt32LE(got,4*i);
-  if(out&&got!==out.stdout.readUInt32LE(4*i))throw Error('cycle '+i+' got '+got+' want '+want);
+  if(out&&got!==out.stdout.readUInt32LE(4*i))throw Error('cycle '+i+' got '+got+' want '+out.stdout.readUInt32LE(4*i));
   unique.add(got);
  });
  if(unique.size<100)throw Error('insufficient activity');

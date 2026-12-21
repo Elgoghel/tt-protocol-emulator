@@ -1,5 +1,7 @@
 # Slice 6C physical and functional verdict
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 **Do not promote this branch.** Both authorized cloud builds failed slow-corner setup. GitHub skipped Precheck, hosted GL simulation and viewer on each. No Precheck score exists. Docs and Test passed on each. No constraint was relaxed and no failing path was waived. The experimental timing macros remain outside production.
 
 ## Physical measurements

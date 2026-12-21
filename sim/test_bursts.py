@@ -1,4 +1,4 @@
-"""No UI writes, clock strobes or commands between GO and end of burst."""
+"""Fixed Waveform Playback. No UI writes, clock strobes or commands between GO and end of burst."""
 from pathlib import Path
 import json, random, sys
 from compiler.protocols.bursts import compile_burst, programs
@@ -78,7 +78,7 @@ def check(net=None, trials=16, shared=None):
                 rec=records.setdefault(name,dict(lanes=lanes,rate=rate,rows=[],capture=cap,source=data.hex()))
                 rec['rows'].append(len(words))
         for k,v in records.items():
-            print(k,v['lanes'],min(v['rows']),max(v['rows']),v['rate'],len(v['rows']),'PASS')
+            print("Fixed Waveform Playback",k,v['lanes'],min(v['rows']),max(v['rows']),v['rate'],len(v['rows']),'PASS')
         print('total clocks',c.cycles)
         Path('build/bursts-'+(Path(net).stem if net else 'rtl')+'.json').write_text(json.dumps(records))
         return records

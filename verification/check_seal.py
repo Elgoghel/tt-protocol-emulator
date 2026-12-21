@@ -56,7 +56,7 @@ def check():
         mode = 'timing' if name == '10BASE-T' else 'protocol'
         log = Path('docs/phase6/sigrok')/f'{p.stem}_{mode}.txt'
         assert log.read_text().splitlines()[1] == 'exit 0'
-        assert all(s in Path('docs/archive/BENCHMARKS.md').read_text(encoding='utf8') for s in ("../waves/"+p.name,"../phase6/sigrok/"+log.name,f'{n:,}'))
+        assert all(s in Path('docs/history/BENCHMARKS.md').read_text(encoding='utf8') for s in ("../waves/"+p.name,"../phase6/sigrok/"+log.name,f'{n:,}'))
         print(name,n,p.name,mode,'PASS')
 
 

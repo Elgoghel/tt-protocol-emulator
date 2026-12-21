@@ -503,7 +503,7 @@ if __name__=="__main__":
         historical_main()
     else:
         static,meas=compare_pdk()
-        dest=ROOT/"docs"/"SLICE5_PHYSICS.md"
+        dest=ROOT/"docs"/"history"/"SLICE5_PHYSICS.md"
         dest.write_bytes(pdk_report(static,meas).encode())
         print("SG13CMOS5L",REV,"buf_1 max rise/fall ps",CORNERS)
         print("corner edge mV mode TDC_single TDC_mean TDC_precision DTC_single DTC_mean DTC_precision (ps)")

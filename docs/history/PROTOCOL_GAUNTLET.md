@@ -1,17 +1,19 @@
 # Slice 6D routed protocol results
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 The [passing layout](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50219044142) at 3c3fa2de has functional netlist SHA-256 6d0719ddfdb4610c242ea1f7998593cf46f966f2bdcc063eb437d9fd1c9f2fe0. See the [physical report](SLICE6D_REPORT.md) for STA, hosted checks and SDF-derived replays. The tables use local zero-delay functional replay. The CAM control is separate from the 16 protocols.
 
 | Protocol | Execution | Lanes | SRAM0 /512 | CAM per lane /4 | Traffic | bit/s | Decode |
 |---|---|---:|---:|---|---|---:|---|
-| UART 8N1 | Autonomous Burst | 1 | 80 | 0 | 8 bytes × 16 | 1,000,000 | PASS |
-| SPI 0 | Autonomous Burst | 4 | 72 | 0 | 4 exchanges × 16 | 10,000,000 | PASS |
-| I2C | Autonomous Burst | 4 | 118 | 0 | 2 writes × 16 | 100,000 | PASS |
-| 1-Wire | Autonomous Burst | 2 | 212 | 0 | Read ROM + CRC × 16 | 14,285 | PASS |
-| CAN | Autonomous Burst | 2 | 112–115 | 0 | 8 payload bytes × 16 | 1,000,000 | PASS |
-| USB LS | Autonomous Burst | 2 | 133–135 | 0 | OUT + DATA0 × 16 | 1,500,000 | PASS |
-| WS2812B | Autonomous Burst | 1 | 97 | 0 | 2 pixels × 16 | 800,000 | PASS |
-| JTAG | Autonomous Burst | 4 | 86 | 0 | 32-bit DR scan × 16 | 10,000,000 | PASS |
+| UART 8N1 | Fixed Waveform Playback | 1 | 80 | 0 | 8 bytes × 16 | 1,000,000 | PASS |
+| SPI 0 | Fixed Waveform Playback | 4 | 72 | 0 | 4 exchanges × 16 | 10,000,000 | PASS |
+| I2C | Fixed Waveform Playback | 4 | 118 | 0 | 2 writes × 16 | 100,000 | PASS |
+| 1-Wire | Fixed Waveform Playback | 2 | 212 | 0 | Read ROM + CRC × 16 | 14,285 | PASS |
+| CAN | Fixed Waveform Playback | 2 | 112–115 | 0 | 8 payload bytes × 16 | 1,000,000 | PASS |
+| USB LS | Fixed Waveform Playback | 2 | 133–135 | 0 | OUT + DATA0 × 16 | 1,500,000 | PASS |
+| WS2812B | Fixed Waveform Playback | 1 | 97 | 0 | 2 pixels × 16 | 800,000 | PASS |
+| JTAG | Fixed Waveform Playback | 4 | 86 | 0 | 32-bit DR scan × 16 | 10,000,000 | PASS |
 | UART parity | Host-Framed | 1 | 0 | 0 | 16 frames / 16 B | 1,000,000 | PASS |
 | SPI 3 | Host-Framed | 4 | 0 | 2/0/0/0 | 16 frames / 32 B | 30,000,000 | PASS |
 | 10BASE-T | Host-Framed | 1 | 0 | 0 | 16 frames / 960 B | 10,000,000 | PASS |

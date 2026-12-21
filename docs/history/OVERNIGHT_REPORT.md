@@ -1,5 +1,7 @@
 --- HANDOFF REPORT ---
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 # Slice 5 overnight verification · 17 December 2026
 
 **Ready for a supervised four-SRAM CI trial. Electrical signoff remains open.** All six public jobs passed on the two-SRAM checkpoint. The final OpenSTA electrical checks still report two SRAM outputs above 64 fF. No new design has been published.

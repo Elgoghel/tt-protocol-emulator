@@ -1,5 +1,7 @@
 # Free-running ring and transmit error feedback
 
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+
 10,000 dies per corner, 100 shots per die, seed 457129. One clock is 16666.7 ps. Error units are ps RMS. All simulations use the pinned [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib) 96.6 ps slew and 23.4 fF load samples. These are single-cell propagation arcs. Real ring slew, coupling, loading, power, startup and phase noise need extracted simulation.
 
 ## Candidate periods and mismatch
