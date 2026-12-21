@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="604" viewBox="0 0 1600 604" font-family="Arial, sans-serif"><title>A hidden register. A learned clone. One wrong bit.</title>
+<rect x="0" y="0" width="1600" height="604" rx="0" fill="#0a1526"/>
+<rect x="56" y="48" width="13" height="24" rx="3" fill="#63f2bf"/>
+<text x="86" y="69" font-size="24" font-weight="700" fill="#63f2bf" text-anchor="start">01   /   THE THRESHOLD SWITCH</text>
+<text x="56" y="144" font-size="54" font-weight="700" fill="#eef4ff" text-anchor="start">A hidden register. A learned clone. One wrong bit.</text>
+<rect x="56" y="198" width="328" height="168" rx="14" fill="#142942"/>
+<text x="78" y="238" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">01    PROBE</text>
+<text x="78" y="290" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">Unknown switch</text>
+<text x="78" y="333" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">Commands in, bits out</text>
+<path d="M392 282h40m-14 -12l14 12 -14 12" stroke="#83bbff" stroke-width="4" fill="none"/>
+<rect x="442" y="198" width="328" height="168" rx="14" fill="#142942"/>
+<text x="464" y="238" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">02    LEARN</text>
+<text x="464" y="290" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">14 states</text>
+<text x="464" y="333" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">343 queries  /  4 rounds</text>
+<path d="M778 282h40m-14 -12l14 12 -14 12" stroke="#83bbff" stroke-width="4" fill="none"/>
+<rect x="828" y="198" width="328" height="168" rx="14" fill="#142942"/>
+<text x="850" y="238" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">03    REPLACE</text>
+<text x="850" y="290" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">28 SRAM words</text>
+<text x="850" y="333" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">2,000 unseen transfers</text>
+<path d="M1164 282h40m-14 -12l14 12 -14 12" stroke="#83bbff" stroke-width="4" fill="none"/>
+<rect x="1214" y="198" width="328" height="168" rx="14" fill="#142942"/>
+<text x="1236" y="238" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">04    MONITOR</text>
+<text x="1236" y="290" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">Cycle 643</text>
+<text x="1236" y="333" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">Expected 1  /  saw 0</text>
+<text x="58" y="442" font-size="27" font-weight="400" fill="#a8b9ce" text-anchor="start">Expected</text>
+<path d="M240 447H520v-28H810v28H1100v-28H1536" stroke="#63f2bf" stroke-width="5" fill="none"/>
+<text x="58" y="512" font-size="27" font-weight="400" fill="#a8b9ce" text-anchor="start">Observed</text>
+<path d="M240 517H520v-28H810v28H1100H1536" stroke="#ffbb68" stroke-width="5" fill="none"/>
+<path d="M1100 384V548" stroke="#ffbb68" stroke-width="2" fill="none"/>
+<text x="1120" y="561" font-size="24" font-weight="400" fill="#ffbb68" text-anchor="start">First disagreement</text>
+<text x="58" y="574" font-size="21" font-weight="400" fill="#a8b9ce" text-anchor="start">Schematic comparison at reply strobes</text>
+</svg>

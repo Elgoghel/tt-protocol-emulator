@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, sans-serif"><title>Address rejection, then a stretched ACK</title>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#0a1526"/>
+<rect x="56" y="48" width="13" height="24" rx="3" fill="#63f2bf"/>
+<text x="86" y="69" font-size="24" font-weight="700" fill="#63f2bf" text-anchor="start">04   /   ROUTED PINS    •    60 MHz</text>
+<text x="56" y="144" font-size="54" font-weight="700" fill="#eef4ff" text-anchor="start">Address rejection, then a stretched ACK</text>
+<text x="57" y="287" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">SDA</text>
+<path d="M245 259H263.44V295H355.63V259H392.51V295H466.27V259H503.15V295H576.9V259H613.78V295H650.66V259H705.98V295H724.41V259H761.29V295H798.17V259H835.05V295H908.8V259H945.68V295H1019.44V259H1026.2V295H1147.9V259H1184.78V295H1221.65V259H1258.53V295H1369.17V259H1374.08V295H1442.92V259H1498.24V295H1505" stroke="#83bbff" stroke-width="4" fill="none"/>
+<text x="57" y="373" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">SCL</text>
+<path d="M245 345H281.88V381H300.32V345H318.76V381H337.2V345H355.63V381H374.07V345H392.51V381H410.95V345H429.39V381H447.83V345H466.27V381H484.71V345H503.15V381H521.59V345H540.02V381H558.46V345H576.9V381H595.34V345H613.78V381H632.22V345H724.41V381H742.85V345H761.29V381H779.73V345H798.17V381H816.61V345H835.05V381H853.49V345H871.93V381H890.37V345H908.8V381H927.24V345H945.68V381H964.12V345H982.56V381H1001.0V345H1019.44V381H1055.09V345H1074.14V381H1092.58V345H1111.02V381H1129.46V345H1147.9V381H1166.34V345H1184.78V381H1203.21V345H1221.65V381H1240.09V345H1258.53V381H1276.97V345H1295.41V381H1313.85V345H1332.29V381H1350.73V345H1369.17V381H1387.6V345H1406.04V381H1424.48V345H1505" stroke="#63f2bf" stroke-width="4" fill="none"/>
+<text x="57" y="459" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">sink_SDA</text>
+<path d="M245 467H1026.2V431H1079.67V467H1374.08V431H1410.96V467H1505" stroke="#83bbff" stroke-width="4" fill="none"/>
+<text x="57" y="545" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">sink_SCL</text>
+<path d="M245 553H1026.2V517H1055.09V553H1505" stroke="#83bbff" stroke-width="4" fill="none"/>
+<text x="245.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">0</text>
+<text x="455.2" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">342</text>
+<text x="664.8" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">683</text>
+<text x="875.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">1025</text>
+<text x="1085.2" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">1367</text>
+<text x="1294.8" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">1708</text>
+<text x="1505.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">2050</text>
+<text x="57" y="762" font-size="24" font-weight="400" fill="#a8b9ce" text-anchor="start">Clock</text>
+<text x="57" y="847" font-size="31" font-weight="700" fill="#63f2bf" text-anchor="start">0x12 NACK      /      0x52 ACK      /      29 extra clocks low</text>
+</svg>

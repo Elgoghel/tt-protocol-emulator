@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, sans-serif"><title>From one sampled level to a timed pin action</title>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#0a1526"/>
+<rect x="56" y="48" width="13" height="24" rx="3" fill="#63f2bf"/>
+<text x="86" y="69" font-size="24" font-weight="700" fill="#63f2bf" text-anchor="start">02   /   FROZEN 144c159    •    60 MHz</text>
+<text x="56" y="144" font-size="54" font-weight="700" fill="#eef4ff" text-anchor="start">From one sampled level to a timed pin action</text>
+<rect x="56" y="208" width="328" height="168" rx="14" fill="#142942"/>
+<text x="78" y="248" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">PAD INPUT</text>
+<text x="78" y="300" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">Synchronizer</text>
+<text x="78" y="343" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">Edge queue + timer</text>
+<path d="M392 292h40m-14 -12l14 12 -14 12" stroke="#83bbff" stroke-width="4" fill="none"/>
+<rect x="442" y="208" width="328" height="168" rx="14" fill="#142942"/>
+<text x="464" y="248" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">KEY</text>
+<text x="464" y="300" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">State + bit + event</text>
+<text x="464" y="343" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">9-bit table address</text>
+<path d="M778 292h40m-14 -12l14 12 -14 12" stroke="#83bbff" stroke-width="4" fill="none"/>
+<rect x="828" y="208" width="328" height="168" rx="14" fill="#142942"/>
+<text x="850" y="248" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">RULE</text>
+<text x="850" y="300" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">512 × 32 SRAM</text>
+<text x="850" y="343" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">4 hot keys in CAM</text>
+<path d="M1164 292h40m-14 -12l14 12 -14 12" stroke="#83bbff" stroke-width="4" fill="none"/>
+<rect x="1214" y="208" width="328" height="168" rx="14" fill="#142942"/>
+<text x="1236" y="248" font-size="23" font-weight="700" fill="#63f2bf" text-anchor="start">PAD OUTPUT</text>
+<text x="1236" y="300" font-size="32" font-weight="700" fill="#eef4ff" text-anchor="start">Action retires</text>
+<text x="1236" y="343" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="start">Pin, timer, next state</text>
+<rect x="56" y="425" width="933" height="80" rx="14" fill="#142942"/>
+<text x="80" y="476" font-size="29" font-weight="700" fill="#83bbff" text-anchor="start">Lane 0</text>
+<text x="240" y="476" font-size="29" font-weight="400" fill="#63f2bf" text-anchor="start">Bank 0</text>
+<text x="432" y="476" font-size="28" font-weight="400" fill="#eef4ff" text-anchor="start">Stimulus / live FIFO / 64-tap TX</text>
+<rect x="56" y="520" width="933" height="80" rx="14" fill="#142942"/>
+<text x="80" y="571" font-size="29" font-weight="700" fill="#83bbff" text-anchor="start">Lane 1</text>
+<text x="240" y="571" font-size="29" font-weight="400" fill="#63f2bf" text-anchor="start">Bank 1</text>
+<text x="432" y="571" font-size="28" font-weight="400" fill="#eef4ff" text-anchor="start">Response or passive oracle</text>
+<rect x="56" y="615" width="933" height="80" rx="14" fill="#142942"/>
+<text x="80" y="666" font-size="29" font-weight="700" fill="#83bbff" text-anchor="start">Lane 2</text>
+<text x="240" y="666" font-size="29" font-weight="400" fill="#63f2bf" text-anchor="start">Bank 2</text>
+<text x="432" y="666" font-size="28" font-weight="400" fill="#eef4ff" text-anchor="start">Linked token consumer</text>
+<rect x="56" y="710" width="933" height="80" rx="14" fill="#142942"/>
+<text x="80" y="761" font-size="29" font-weight="700" fill="#83bbff" text-anchor="start">Lane 3</text>
+<text x="240" y="761" font-size="29" font-weight="400" fill="#63f2bf" text-anchor="start">Bank 3</text>
+<text x="432" y="761" font-size="28" font-weight="400" fill="#eef4ff" text-anchor="start">512-cycle trace when assigned</text>
+<rect x="1020" y="425" width="518" height="365" rx="14" fill="#182f40"/>
+<text x="1050" y="482" font-size="30" font-weight="700" fill="#63f2bf" text-anchor="start">Shared host bus</text>
+<text x="1050" y="534" font-size="30" font-weight="400" fill="#eef4ff" text-anchor="start">STOP → write → GO</text>
+<text x="1050" y="586" font-size="30" font-weight="400" fill="#eef4ff" text-anchor="start">Lane links carry events</text>
+<text x="1050" y="638" font-size="30" font-weight="400" fill="#eef4ff" text-anchor="start">First mismatch freezes</text>
+<text x="1050" y="690" font-size="30" font-weight="400" fill="#eef4ff" text-anchor="start">a 32-bit witness</text>
+<text x="1050" y="742" font-size="30" font-weight="400" fill="#eef4ff" text-anchor="start">Recorder costs one bank</text>
+<text x="56" y="858" font-size="28" font-weight="400" fill="#a8b9ce" text-anchor="start">Roles shown for discovery. Each lane has its own table, timer, shift registers and FIFOs.</text>
+</svg>

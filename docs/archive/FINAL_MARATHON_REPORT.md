@@ -6,7 +6,7 @@ This historical report covers Phases 1–5. See [Phase 6](PHASE6.md) for the cur
 
 The cloud flow passed at 60 MHz. The frozen design stayed within the 74% die limit. The review compares a routed design with a model, with no fabricated silicon or lab measurements. No merge, public site deployment, external-device experiment or additional build is part of this handoff.
 
-[Technical paper](TECHNICAL_PAPER.md) · [LEC](POST_PNR_LEC.md) · [Signal Lab](arena/index.html) · [captures and VCD links](SIGROK_VERIFICATION.md) · [manifest](FROZEN_SILICON_MANIFEST.json) · [command ledger](signoff8/final.txt).
+[Technical paper](TECHNICAL_PAPER.md) · [LEC](POST_PNR_LEC.md) · [Signal Lab](../arena/index.html) · [captures and VCD links](SIGROK_VERIFICATION.md) · [manifest](../FROZEN_SILICON_MANIFEST.json) · [command ledger](../signoff8/final.txt).
 
 ## 1. Build lineage
 
@@ -42,20 +42,20 @@ Each source row contains its lowercase Git blob content SHA-256, two spaces, the
 | Frozen | TT | 2.4698261912499104 | 0.35911363788010014 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Frozen | SS | 0.27972647212524115 | 0.6325178337905046 | 0 / 0 | 0 / 0 | 0 / 0 |
 
-WNS is clipped at zero here. The positive numbers are actual worst slacks. The [worst SS path](signoff8/paths.txt) runs from subcycle.send to uio_out[0]. [Final metrics](signoff8/budget.log) show 71.302907% die and 72.3111% core utilization, 0.425 mV VPWR and 0.389 mV VGND worst drops.
+WNS is clipped at zero here. The positive numbers are actual worst slacks. The [worst SS path](../signoff8/paths.txt) runs from subcycle.send to uio_out[0]. [Final metrics](../signoff8/budget.log) show 71.302907% die and 72.3111% core utilization, 0.425 mV VPWR and 0.389 mV VGND worst drops.
 
 | Frozen check | Result |
 |---|---|
 | Routing DRC, M3 / M4 interior crossings, M4 shorts | 0, 0 / 0, 0 |
 | Illegal overlaps, KLayout DRC, Netgen LVS | 0, 0, 0 |
 | Max cap / fanout / slew, antenna pins / nets, grid violations | 0 / 0 / 0, 0 / 0, 0 |
-| Raw Magic DEF/LEF | 16 markers, all [reconciled on GDS](signoff8/audit.log) |
-| [Tiny Tapeout Precheck](signoff8/precheck.md) | 10/10 PASS |
+| Raw Magic DEF/LEF | 16 markers, all [reconciled on GDS](../signoff8/audit.log) |
+| [Tiny Tapeout Precheck](../signoff8/precheck.md) | 10/10 PASS |
 | Hosted gate-level | TESTS=1 PASS=1 FAIL=0 SKIP=0 |
 
 ## 3. Extracted timing
 
-[Extraction](signoff8/chain.txt) matched 64 TX buffers, 63 muxes, 208 replica buffers and 208 sample muxes. The independent [sweep](signoff8/deskew.txt) measured 378 positive steps, zero ties, zero reversals and zero relative graph error on the integer ps grid. TX mean / max were 13.523515625 / 20.46 µm. Replica mean / max were 13.190889423076923 / 20.76 µm. Calibration returned 314 / 192 / 110 taps per cycle with no nominal saturation. The forced out-of-range case asserted its flag.
+[Extraction](../signoff8/chain.txt) matched 64 TX buffers, 63 muxes, 208 replica buffers and 208 sample muxes. The independent [sweep](../signoff8/deskew.txt) measured 378 positive steps, zero ties, zero reversals and zero relative graph error on the integer ps grid. TX mean / max were 13.523515625 / 20.46 µm. Replica mean / max were 13.190889423076923 / 20.76 µm. Calibration returned 314 / 192 / 110 taps per cycle with no nominal saturation. The forced out-of-range case asserted its flag.
 
 | Edge | Mean / min step ps | Peak DNL / INL ps | Span ps | Signed residual ps |
 |---|---:|---:|---:|---:|
@@ -70,20 +70,20 @@ The 1.8 ns fixture leaves +243 ps at worst versus +230 ps for Build 10 and +91 p
 
 | SDF replay | Clock probe | Nonzero interconnect | Clocks | Mismatches | Annotation warnings |
 |---|---:|---:|---:|---:|---:|
-| [FF](signoff8/f1timedfast.log) | 237 ps | 40167 | 27767 | 0 | 0 |
-| [TT](signoff8/f1timedtyp.log) | 321 ps | 40766 | 27767 | 0 | 0 |
-| [SS](signoff8/f1timedslow.log) | 467 ps | 41173 | 27767 | 0 | 0 |
+| [FF](../signoff8/f1timedfast.log) | 237 ps | 40167 | 27767 | 0 | 0 |
+| [TT](../signoff8/f1timedtyp.log) | 321 ps | 40766 | 27767 | 0 | 0 |
+| [SS](../signoff8/f1timedslow.log) | 467 ps | 41173 | 27767 | 0 | 0 |
 
 Each run contains 5,372 UART, 14,017 L*, 750 SPI, 5,454 CAN and 2,174 USB clocks. The Icarus adapter merges duplicate conditional paths by maximum edge delay and models net delays explicitly. The archived SDC host phase drives at +3.334 ns and samples at +13.332 ns. See the [paper](TECHNICAL_PAPER.md) for limitations.
 
 ## 4. Functional evidence
 
 - The [post-route proof](POST_PNR_LEC.md) pairs all 3,807 registers by polarity and signal. Two Yosys SAT obligations passed with SRAM terminals exposed. The proof assumes common state at initialization and models Boolean delays as zero.
-- The [lockstep run](signoff8/s8finalchecks.txt) verified 259,072 codec and prefix clocks in 302,237 pin rows. A separate routed test passed 59,215 pin rows with 72 live protected fields plus empty/full fault cases. [Live fields](LIVE_FIELDS.md) documents the register interface.
-- The [42-exercise matrix](SIGROK_VERIFICATION.md) contains 31 autonomous bursts, seven host-framed tests, three live FIFO fields and one CAM response. The final [transcript](signoff8/matrix.txt) covers 13,408,108 clocks. The [reactive control](signoff8/reactive.txt) missed 4,096 / 4,096 deadlines with SRAM alone and zero with four CAM entries.
+- The [lockstep run](../signoff8/s8finalchecks.txt) verified 259,072 codec and prefix clocks in 302,237 pin rows. A separate routed test passed 59,215 pin rows with 72 live protected fields plus empty/full fault cases. [Live fields](LIVE_FIELDS.md) documents the register interface.
+- The [42-exercise matrix](SIGROK_VERIFICATION.md) contains 31 autonomous bursts, seven host-framed tests, three live FIFO fields and one CAM response. The final [transcript](../signoff8/matrix.txt) covers 13,408,108 clocks. The [reactive control](../signoff8/reactive.txt) missed 4,096 / 4,096 deadlines with SRAM alone and zero with four CAM entries.
 - The paired transmit fixture originated both payloads locally and confirmed CRC changes. The requested external interception and frame forgery path was excluded. The edge sweeps run separately. No external forwarding, packet rewriting or live third-party equipment was tested.
-- The [three token fixtures](signoff8/learn.txt) learned 7 / 6 / 8 states with 170 / 110 / 145 MQs and 3 / 2 / 3 EQ rounds. They used 14 / 12 / 16 entries. Sampled minimum margins were 150 / 203 / 150 ps. [D and E](signoff8/deep.txt) used 20 / 10 entries. Each of the five fixtures passed 2,000 unseen 19-symbol transactions and one 512-cycle fault capture. The host runs L*, drives the routed gates, reads back commands and applies the six lane 0 curves to simulated timing windows. This does not measure a physical peripheral.
-- Signal Lab has a JavaScript discovery tab and a frozen capture tab. Emscripten and sigrok-cli were unavailable. Both [WASM](../scripts/build_wasm.sh) and [sigrok](../scripts/verify_sigrok.sh) recipes passed Bash syntax checking only. Upstream annotations and a compiled in-browser RTL engine remain unverified.
+- The [three token fixtures](../signoff8/learn.txt) learned 7 / 6 / 8 states with 170 / 110 / 145 MQs and 3 / 2 / 3 EQ rounds. They used 14 / 12 / 16 entries. Sampled minimum margins were 150 / 203 / 150 ps. [D and E](../signoff8/deep.txt) used 20 / 10 entries. Each of the five fixtures passed 2,000 unseen 19-symbol transactions and one 512-cycle fault capture. The host runs L*, drives the routed gates, reads back commands and applies the six lane 0 curves to simulated timing windows. This does not measure a physical peripheral.
+- Signal Lab has a JavaScript discovery tab and a frozen capture tab. Emscripten and sigrok-cli were unavailable. Both [WASM](../../scripts/build_wasm.sh) and [sigrok](../../scripts/verify_sigrok.sh) recipes passed Bash syntax checking only. Upstream annotations and a compiled in-browser RTL engine remain unverified.
 
 ## 5. Reproduction
 
@@ -100,7 +100,7 @@ Full additionally requires `build/GDS_logs.zip` from run 50489435167 and `build/
 
 ## 6. Final command results
 
-[34 recorded component exits](signoff8/final.txt) were zero, including 62 pytest passes, 131/131 mutants killed, five induction proofs and five cover runs, synthesis, registered SRAM checks, route inspection and SAT. The first quick integration check caught inconsistent CRLF treatment in evidence digests. Both producer and verifier now normalize line endings. An isolated copy passed the browser and judge checks. A deliberate source mismatch in the disposable copy was rejected. The working design has no source change since the tag.
+[34 recorded component exits](../signoff8/final.txt) were zero, including 62 pytest passes, 131/131 mutants killed, five induction proofs and five cover runs, synthesis, registered SRAM checks, route inspection and SAT. The first quick integration check caught inconsistent CRLF treatment in evidence digests. Both producer and verifier now normalize line endings. An isolated copy passed the browser and judge checks. A deliberate source mismatch in the disposable copy was rejected. The working design has no source change since the tag.
 
 The following final commands ran after embedding the new proof summaries. The Git whitespace check also printed working-copy line-ending notices.
 

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, sans-serif"><title>The first mismatch is stored at sample 447</title>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#0a1526"/>
+<rect x="56" y="48" width="13" height="24" rx="3" fill="#63f2bf"/>
+<text x="86" y="69" font-size="24" font-weight="700" fill="#63f2bf" text-anchor="start">05   /   HARDWARE FLIGHT RECORDER    •    ZERO-BASED</text>
+<text x="56" y="144" font-size="54" font-weight="700" fill="#eef4ff" text-anchor="start">The first mismatch is stored at sample 447</text>
+<rect x="56" y="198" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="235" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 639</text>
+<text x="346" y="235" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">2204007f</text>
+<text x="640" y="235" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x22</text>
+<text x="980" y="235" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="235" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="261" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="298" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 640</text>
+<text x="346" y="298" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01040080</text>
+<text x="640" y="298" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="298" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="298" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="324" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="361" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 641</text>
+<text x="346" y="361" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01040181</text>
+<text x="640" y="361" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="361" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="361" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="387" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="424" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 642</text>
+<text x="346" y="424" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01040082</text>
+<text x="640" y="424" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="424" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="424" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="450" width="1480" height="55" rx="14" fill="#654223"/>
+<text x="80" y="487" font-size="28" font-weight="700" fill="#ffbb68" text-anchor="start">Clock 643</text>
+<text x="346" y="487" font-size="28" font-weight="700" fill="#ffbb68" text-anchor="start">01042083</text>
+<text x="640" y="487" font-size="28" font-weight="700" fill="#ffbb68" text-anchor="start">Pads  0x01</text>
+<text x="980" y="487" font-size="28" font-weight="700" fill="#ffbb68" text-anchor="start">Flags  0010</text>
+<text x="1280" y="487" font-size="28" font-weight="700" fill="#ffbb68" text-anchor="start">TRIGGER</text>
+<rect x="56" y="513" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="550" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 644</text>
+<text x="346" y="550" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01080084</text>
+<text x="640" y="550" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="550" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="550" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="576" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="613" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 645</text>
+<text x="346" y="613" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01080085</text>
+<text x="640" y="613" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="613" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="613" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="639" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="676" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 646</text>
+<text x="346" y="676" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01080086</text>
+<text x="640" y="676" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="676" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="676" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<rect x="56" y="702" width="1480" height="55" rx="14" fill="#142942"/>
+<text x="80" y="739" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Clock 647</text>
+<text x="346" y="739" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">01080087</text>
+<text x="640" y="739" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Pads  0x01</text>
+<text x="980" y="739" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start">Flags  0000</text>
+<text x="1280" y="739" font-size="28" font-weight="700" fill="#eef4ff" text-anchor="start"></text>
+<text x="56" y="837" font-size="30" font-weight="700" fill="#ffbb68" text-anchor="start">Witness 0x02836f80     /     Lane 1     /     State 13     /     Expected 1, observed 0</text>
+</svg>

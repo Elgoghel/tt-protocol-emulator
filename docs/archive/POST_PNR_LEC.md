@@ -1,6 +1,6 @@
 # Post-route logical equivalence
 
-**PASS on 144c159438749040406d4b266bf9345289d5a434** under the synchronous digital model below. The [manifest](FROZEN_SILICON_MANIFEST.json) binds the gate source, layout and RTL. The gate SHA-256 is 6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c before any simulation bindings.
+**PASS on 144c159438749040406d4b266bf9345289d5a434** under the synchronous digital model below. The [manifest](../FROZEN_SILICON_MANIFEST.json) binds the gate source, layout and RTL. The gate SHA-256 is 6a763b3b5fdd72c5a50c4720bcedeb08ced18ec5eb97871f6f10e140bad7fd6c before any simulation bindings.
 
 ## Reproduction
 
@@ -11,7 +11,7 @@ python verify_submission.py --quick
 python -m verification.post_pnr
 ```
 
-[Driver](../verification/post_pnr.py) · [Liberty adapter](../verification/routed.py) · [command transcript](signoff8/finalfields.txt) · [reset SAT log](signoff8/base.log) · [induction SAT log](signoff8/proof.log)
+[Driver](../../verification/post_pnr.py) · [Liberty adapter](../../verification/routed.py) · [command transcript](../signoff8/finalfields.txt) · [reset SAT log](../signoff8/base.log) · [induction SAT log](../signoff8/proof.log)
 
 ```text
 Bijection including clock edge, DFFs 3807
@@ -33,4 +33,4 @@ The proof uses a Yosys SAT miter with explicit register correspondence. A name-d
 1. From common arbitrary register values, apply two rising reset edges separated by a falling edge. Compare every state bit after the sequence. Inputs are shared across the two models at each step.
 2. Cut all state bits. For each lane the configured five-bit frame width must be nonzero. Prove that reset establishes this condition, that it is preserved and that under it no external output, SRAM input or next-state bit differs for any common state and input. The miter is generated with `miter -equiv -make_outputs -flatten`. Both runs use `sat -verify -prove bad 0`.
 
-The result establishes transition equivalence after the stated initialization. It assumes common initial contents for state that reset leaves untouched. It does not prove independent power-up convergence, SRAM internals, four-state X propagation, metastability, glitch behavior or equality of analog delays. The [STA](signoff8/budget.log) and [timed replay](signoff8/f1timedslow.log) address separate questions.
+The result establishes transition equivalence after the stated initialization. It assumes common initial contents for state that reset leaves untouched. It does not prove independent power-up convergence, SRAM internals, four-state X propagation, metastability, glitch behavior or equality of analog delays. The [STA](../signoff8/budget.log) and [timed replay](../signoff8/f1timedslow.log) address separate questions.

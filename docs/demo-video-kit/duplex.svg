@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, sans-serif"><title>An echo and a parity reply on the same clocks</title>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#0a1526"/>
+<rect x="56" y="48" width="13" height="24" rx="3" fill="#63f2bf"/>
+<text x="86" y="69" font-size="24" font-weight="700" fill="#63f2bf" text-anchor="start">04   /   ROUTED PINS    •    60 MHz</text>
+<text x="56" y="144" font-size="54" font-weight="700" fill="#eef4ff" text-anchor="start">An echo and a parity reply on the same clocks</text>
+<text x="57" y="287" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">RX</text>
+<path d="M245 259H315.0V295H420.0V259H735.0V295H840.0V259H1155.0V295H1260.0V259H1505" stroke="#83bbff" stroke-width="4" fill="none"/>
+<text x="57" y="373" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">TX</text>
+<path d="M245 345H374.5V381H479.5V345H794.5V381H899.5V345H1214.5V381H1319.5V345H1505" stroke="#63f2bf" stroke-width="4" fill="none"/>
+<text x="57" y="459" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">SCLK</text>
+<path d="M245 467H385.0V431H413.0V467H441.0V431H469.0V467H497.0V431H525.0V467H553.0V431H581.0V467H609.0V431H637.0V467H665.0V431H693.0V467H721.0V431H749.0V467H777.0V431H805.0V467H833.0V431H861.0V467H889.0V431H917.0V467H945.0V431H973.0V467H1001.0V431H1029.0V467H1057.0V431H1085.0V467H1113.0V431H1141.0V467H1169.0V431H1197.0V467H1225.0V431H1253.0V467H1505" stroke="#83bbff" stroke-width="4" fill="none"/>
+<text x="57" y="545" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">MOSI</text>
+<path d="M245 553H385.0V517H609.0V553H665.0V517H721.0V553H1505" stroke="#83bbff" stroke-width="4" fill="none"/>
+<text x="57" y="631" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">MISO</text>
+<path d="M245 639H817.25V603H1505.0V639H1505" stroke="#63f2bf" stroke-width="4" fill="none"/>
+<text x="57" y="717" font-size="26" font-weight="400" fill="#a8b9ce" text-anchor="start">CS_fixture</text>
+<path d="M245 689H371.0V725H1295.0V689H1505" stroke="#ffbb68" stroke-width="4" fill="none"/>
+<text x="245.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">0</text>
+<text x="455.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">120</text>
+<text x="665.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">240</text>
+<text x="875.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">360</text>
+<text x="1085.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">480</text>
+<text x="1295.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">600</text>
+<text x="1505.0" y="762" font-size="23" font-weight="400" fill="#a8b9ce" text-anchor="middle">720</text>
+<text x="57" y="762" font-size="24" font-weight="400" fill="#a8b9ce" text-anchor="start">Clock</text>
+<text x="57" y="847" font-size="31" font-weight="700" fill="#63f2bf" text-anchor="start">RX 0x77 → TX 0x77      /      MOSI 0xF4 → MISO 0xFF</text>
+</svg>

@@ -1,88 +1,40 @@
-# Programmable protocol emulator
+# What if you could teach a chip a protocol nobody documented?
 
-The frozen 60 MHz layout closed with **+279.726 ps setup** and **+142.407 ps hold** at the worst corners. The 64-tap output chain has 378 strictly increasing extracted steps. Four 512 × 32 SRAMs provide 8 KiB. Physical silicon awaits shuttle fabrication. No bench measurements are claimed.
+We connected a simulated threshold switch to a four-lane programmable ASIC. The host asked questions through the pins. Each time the proposed model gave a wrong answer, the hardware saved the first disagreement. After four rounds, the host loaded **28 learned SRAM rules** into the chip and used it in place of the switch. It matched all **62,000 reply bits**. Then we enabled a defect in the original switch. The passive recorder caught it at **clock 643**. The same observations produced [synthesizable Verilog](docs/judge/recovered_switch.v).
 
-## 30-second review
+![Discovery, replacement and fault detection](docs/demo-video-kit/loop.svg)
 
-1. From the evidence checkout, run `python verify_submission.py --quick`. With the cached submission and Liberty file this takes about 11 seconds here. First-time setup requires Python, Yosys, Icarus and Node.js, plus authenticated gh for an uncached GitHub submission artifact.
-2. Open [live Signal Lab](https://elgoghel.github.io/tt-protocol-emulator/Signal-Lab.html) or [Signal Lab](docs/arena/index.html) locally in a browser. Change a state transition and run X-Ray. The embedded Verilator-WASM drives the frozen RTL. JavaScript manages L* and the ideal timing illustration. The fallback activates only if the browser has no WebAssembly.
-3. In **Routed evidence** inspect **Tap timing** or download one of the ten recovered designs, constraints and minimality certificates.
+[Open the live Verilator-WASM Signal Lab](https://elgoghel.github.io/tt-protocol-emulator/Signal-Lab.html) · [Inspect the fault trace](docs/judge/trace.csv) · [Replay the switch experiment](DEMONSTRATIONS.md) · [View the layout](https://elgoghel.github.io/tt-protocol-emulator/)
 
-## Competition Benchmark Coverage
+## Try it in about ten seconds after setup
 
-[Jane Street's brief](https://blog.janestreet.com/protocol-emulator-asic-competition/) names three core protocols and two stretch goals. These are five individual captures from [42 routed exercises and 45 VCDs](docs/SIGROK_VERIFICATION.md). Clocks count the recorded waveform at 60 MHz, excluding programming, initialization and repeats. The [duration records](docs/signoff8/waves.json) and VCD end times agree.
+```sh
+python verify_submission.py --quick
+```
 
-| Program | Rate | Routed clocks | VCD | Upstream sigrok-cli and scope |
-|---|---:|---:|---|---|
-| [UART 8N1](compiler/protocols/bursts.py#L30-L32) | 1 Mbit/s | 4,800 | [TX](docs/waves/uart_8n1.vcd) | [Field decode](docs/phase6/sigrok/uart_8n1_protocol.txt) · eight autonomous bytes |
-| [SPI mode 0](compiler/protocols/bursts.py#L33-L37) | 10 MHz | 216 | [Four wires](docs/waves/spi_0.vcd) | [Field decode](docs/phase6/sigrok/spi_0_protocol.txt) · scripted MOSI and MISO under chip select |
-| [I²C](compiler/protocols/bursts.py#L38-L46) | 100 kbit/s | 24,806 | [Open drain](docs/waves/i2c.vcd) | [Field decode](docs/phase6/sigrok/i2c_protocol.txt) · resolved lines, two writes to 0x52 with ACK |
-| [Low-speed USB](sim/test_protocol_gauntlet_35.py#L145-L149) | 1.5 Mbit/s | 2,320 | [Data field](docs/waves/usb_ls.vcd) | [Signalling bits](docs/phase6/sigrok/usb_ls_protocol.txt) · live FIFO, stuffing and CRC. Adapter supplies differential mapping and framing. No enumeration or PHY test |
-| [10BASE-T](sim/test_protocol_gauntlet.py#L74-L88) | 10 Mbit/s | 3,456 | [Manchester](docs/waves/10base_t.vcd) | [Timing only](docs/phase6/sigrok/10base_t_timing.txt) · local TX/RX check covers preamble, SFD, 60 bytes and FCS. Host supplies framing. No analog PHY test |
+[Install prerequisites and get the frozen archive](VERIFICATION.md). The command reruns the switch experiment and the simultaneous protocols on compiled RTL, compares them with saved routed results and runs a separate gate smoke test. The live lab lets you change a machine and run discovery. It serves the existing release while this branch is under review.
 
-## AI-Tooling & Verification Disclosure
+## What actually branches on the chip?
 
-AI coding agents helped design and implement the RTL, host tools, test fixtures, physical fixes and documentation. Agents also wrote tests, so shared assumptions can survive simulation. OpenROAD, KLayout and Netgen evaluated the routed design. Yosys SAT checked reset and transition equivalence across 3,807 paired flip-flops. Native Verilator and Verilator-WASM agreed on the test vectors. Upstream sigrok-cli checked the fields and intervals listed above. A public drand beacon seeded [Challenge #2](docs/challenge2/README.md) after the generator was committed. These checks cover the stated models and fixtures. Fabricated-device behavior remains unmeasured.
+| Interface | What changes after GO | Evidence |
+|---|---|---|
+| UART · 1 Mbit/s | A falling edge starts reception. The table regenerates each sampled bit on TX while RX continues. | [64 randomized bytes](docs/judge/echo.txt) · first eight decoded |
+| SPI mode 1 · 1.875 MHz | The first eight MOSI bits select a parity-dependent response for the next byte. | [Commands](docs/judge/command.txt) · [replies](docs/judge/reply.txt) |
+| I²C · 1 MHz nominal | Match 0x52/W, stretch the ACK clock, reject writes with bit 7 set. | [64 trials](docs/judge/reactive.json) · [six decoded](docs/judge/address.txt) |
+| UART + SPI together | The same program runs on four lanes. Both outputs match isolated runs on every clock. | [46,080 clocks compared](docs/judge/duplex.vcd) · first eight pairs shown |
+| Low-speed USB · 1.5 Mbit/s | FIFO data determines stuffing, CRC and line bits. The adapter adds framing and differential mapping. | [Signalling decode](docs/phase6/sigrok/usb_ls_protocol.txt) · no enumeration or PHY |
+| 10BASE-T · 10 Mbit/s | Host supplies framing and FCS. Hardware conditions and recovers Manchester symbols. | [Upstream timing](docs/phase6/sigrok/10base_t_timing.txt) · [local frame test](sim/test_protocol_gauntlet.py#L74-L88), no analog PHY |
 
-The [8×4 project and pinout](info.yaml) target IHP SG13CMOS5L on TT IHP 27a. See the [host interface](docs/info.md) and [Apache 2.0 license](LICENSE).
+The first four rows use pin inputs with no host writes during a transaction. USB and Ethernet have separate streaming tests. The earlier [scripted benchmarks](docs/archive/BENCHMARKS.md) remain available for comparison.
 
-## What the timing numbers mean
+## Explore
 
-The 1.8 ns loopback left +18 / +72 ps rising / falling at FF, +128 / +194 ps at TT and +168 / +243 ps at SS. The [three-term budget](docs/METROLOGY.md) separates quantization, edge polarity and the common count / routing contribution. Nominal half steps are ±25 / ±39 / ±64 ps. The polarity gaps are 54 / 66 / 75 ps. The common path terms are +56 / +178.5 / +187.5 ps.
+- [Architecture](ARCHITECTURE.md) — follow a rule from pin to SRAM to output.
+- [Programming](PROGRAMMING.md) — build a pulse-pair discriminator in eight words.
+- [Demonstrations](DEMONSTRATIONS.md) — reproduce the switch, simultaneous traffic and public-randomness challenges.
+- [Verification](VERIFICATION.md) — inspect the signoff, limitations, AI disclosure and independent checks.
+- [Two-minute recording kit](docs/demo-video-kit/README.md) — replay the walkthrough.
 
-In a paired simulation with known 35–60 ps Gaussian jitter, p95 differential error across nine conditions peaked at **6.201 ps** for 1,024 shots per edge per tap. It peaked at 21.742 ps for 64 shots. This comparison assumes a stable shared path. The eye experiment also assumes an external 1 ns reference interval. The result cannot establish sub-10 ps one-way TX accuracy.
+The IHP SG13CMOS5L layout runs at 60 MHz in post-route analysis. Fabricated silicon awaits shuttle production. A paired simulation reached 6.201 ps worst p95 with 1,024 shots per threshold per tap under [specific assumptions](docs/archive/METROLOGY.md). The largest raw loopback residual was +243 ps.
 
-## Evidence
-
-- [Phase 6 audit and run times](docs/PHASE6.md) · [technical paper](docs/TECHNICAL_PAPER.md)
-- [Frozen routing and signoff](docs/FINAL_MARATHON_REPORT.md) · [manifest](docs/FROZEN_SILICON_MANIFEST.json) · [formal equivalence](docs/POST_PNR_LEC.md)
-- [Signal Lab and sigrok CI](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50555369088) · [45 traces and upstream transcripts](docs/SIGROK_VERIFICATION.md)
-- [Quicknet challenge, 20,000 holdouts and ten Verilog exports](docs/RECOVERY.md)
-- [Live FIFO control](docs/LIVE_FIELDS.md) · [host commands](docs/SLICE6_HOST.md)
-
-## Earlier experiments
-
-- [Slice 4 learning experiment and formal checks](docs/SLICE4.md)
-- [Host bus and pin assignments](docs/info.md)
-- [Numerical budget for the proposed 32×8 timing front end](docs/PHYSICS_BUDGET.md)
-
-## Tiny Tapeout template references
-
-- [Read the documentation for project](docs/info.md)
-
-## What is Tiny Tapeout?
-
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
-
-To learn more and get started, visit https://tinytapeout.com.
-
-## Set up your Verilog project
-
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
-
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
-
-## Enable GitHub actions to build the results page
-
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+[Apache 2.0](LICENSE) · [Project metadata and pinout](info.yaml) · [Jane Street competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)

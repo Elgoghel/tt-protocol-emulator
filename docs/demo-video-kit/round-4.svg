@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, sans-serif"><title>Round 4    /    14 candidate states</title>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#0a1526"/>
+<rect x="56" y="48" width="13" height="24" rx="3" fill="#63f2bf"/>
+<text x="86" y="69" font-size="24" font-weight="700" fill="#63f2bf" text-anchor="start">03   /   ACTIVE LEARNING    •    L*</text>
+<text x="56" y="144" font-size="54" font-weight="700" fill="#eef4ff" text-anchor="start">Round 4    /    14 candidate states</text>
+<text x="60" y="212" font-size="28" font-weight="400" fill="#a8b9ce" text-anchor="start">Each row gives destination state / reply for the two possible input bits.</text>
+<rect x="60" y="260" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="299" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q0</text>
+<text x="204" y="299" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q0  /  0</text>
+<text x="481" y="299" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q1  /  0</text>
+<rect x="60" y="329" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="368" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q1</text>
+<text x="204" y="368" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q2  /  0</text>
+<text x="481" y="368" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q8  /  0</text>
+<rect x="60" y="398" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="437" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q2</text>
+<text x="204" y="437" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q8  /  0</text>
+<text x="481" y="437" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q3  /  0</text>
+<rect x="60" y="467" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="506" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q3</text>
+<text x="204" y="506" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q8  /  0</text>
+<text x="481" y="506" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q4  /  1</text>
+<rect x="60" y="536" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="575" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q4</text>
+<text x="204" y="575" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q6  /  1</text>
+<text x="481" y="575" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q5  /  1</text>
+<rect x="60" y="605" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="644" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q5</text>
+<text x="204" y="644" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q9  /  1</text>
+<text x="481" y="644" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q8  /  0</text>
+<rect x="60" y="674" width="714" height="58" rx="14" fill="#142942"/>
+<text x="85" y="713" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q6</text>
+<text x="204" y="713" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q4  /  0</text>
+<text x="481" y="713" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q7  /  1</text>
+<rect x="820" y="260" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="299" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q7</text>
+<text x="964" y="299" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q4  /  1</text>
+<text x="1241" y="299" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q10  /  1</text>
+<rect x="820" y="329" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="368" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q8</text>
+<text x="964" y="368" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q8  /  0</text>
+<text x="1241" y="368" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q8  /  0</text>
+<rect x="820" y="398" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="437" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q9</text>
+<text x="964" y="437" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q8  /  0</text>
+<text x="1241" y="437" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q4  /  0</text>
+<rect x="820" y="467" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="506" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q10</text>
+<text x="964" y="506" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q11  /  1</text>
+<text x="1241" y="506" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q12  /  1</text>
+<rect x="820" y="536" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="575" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q11</text>
+<text x="964" y="575" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q10  /  1</text>
+<text x="1241" y="575" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q7  /  1</text>
+<rect x="820" y="605" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="644" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q12</text>
+<text x="964" y="644" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q13  /  1</text>
+<text x="1241" y="644" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q8  /  0</text>
+<rect x="820" y="674" width="714" height="58" rx="14" fill="#142942"/>
+<text x="845" y="713" font-size="29" font-weight="700" fill="#eef4ff" text-anchor="start">q13</text>
+<text x="964" y="713" font-size="27" font-weight="400" fill="#63f2bf" text-anchor="start">0   →   q8  /  0</text>
+<text x="1241" y="713" font-size="27" font-weight="400" fill="#83bbff" text-anchor="start">1   →   q10  /  1</text>
+<text x="60" y="828" font-size="33" font-weight="700" fill="#ffbb68" text-anchor="start">No disagreement in the final test set. All 91 state pairs distinguishable.</text>
+</svg>

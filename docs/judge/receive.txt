@@ -1,0 +1,90 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/sigrok/duplex.bin -I binary:numchannels=8:samplerate=60000000 -P uart:rx=0:baudrate=1000000 -A uart
+exit 0
+40-100 uart-1: Start bit
+100-160 uart-1: 1
+160-220 uart-1: 1
+220-280 uart-1: 1
+280-340 uart-1: 0
+340-400 uart-1: 1
+400-460 uart-1: 1
+460-520 uart-1: 1
+520-580 uart-1: 0
+100-580 uart-1: 77
+580-640 uart-1: Stop bit
+760-820 uart-1: Start bit
+820-880 uart-1: 1
+880-940 uart-1: 0
+940-1000 uart-1: 1
+1000-1060 uart-1: 0
+1060-1120 uart-1: 1
+1120-1180 uart-1: 0
+1180-1240 uart-1: 1
+1240-1300 uart-1: 0
+820-1300 uart-1: 55
+1300-1360 uart-1: Stop bit
+1480-1540 uart-1: Start bit
+1540-1600 uart-1: 0
+1600-1660 uart-1: 1
+1660-1720 uart-1: 1
+1720-1780 uart-1: 0
+1780-1840 uart-1: 0
+1840-1900 uart-1: 1
+1900-1960 uart-1: 0
+1960-2020 uart-1: 0
+1540-2020 uart-1: 26
+2020-2080 uart-1: Stop bit
+2200-2260 uart-1: Start bit
+2260-2320 uart-1: 1
+2320-2380 uart-1: 1
+2380-2440 uart-1: 0
+2440-2500 uart-1: 1
+2500-2560 uart-1: 0
+2560-2620 uart-1: 0
+2620-2680 uart-1: 1
+2680-2740 uart-1: 0
+2260-2740 uart-1: 4B
+2740-2800 uart-1: Stop bit
+2920-2980 uart-1: Start bit
+2980-3040 uart-1: 1
+3040-3100 uart-1: 1
+3100-3160 uart-1: 0
+3160-3220 uart-1: 1
+3220-3280 uart-1: 1
+3280-3340 uart-1: 1
+3340-3400 uart-1: 1
+3400-3460 uart-1: 0
+2980-3460 uart-1: 7B
+3460-3520 uart-1: Stop bit
+3640-3700 uart-1: Start bit
+3700-3760 uart-1: 1
+3760-3820 uart-1: 0
+3820-3880 uart-1: 1
+3880-3940 uart-1: 1
+3940-4000 uart-1: 1
+4000-4060 uart-1: 0
+4060-4120 uart-1: 1
+4120-4180 uart-1: 0
+3700-4180 uart-1: 5D
+4180-4240 uart-1: Stop bit
+4360-4420 uart-1: Start bit
+4420-4480 uart-1: 0
+4480-4540 uart-1: 1
+4540-4600 uart-1: 1
+4600-4660 uart-1: 0
+4660-4720 uart-1: 1
+4720-4780 uart-1: 1
+4780-4840 uart-1: 1
+4840-4900 uart-1: 0
+4420-4900 uart-1: 76
+4900-4960 uart-1: Stop bit
+5080-5140 uart-1: Start bit
+5140-5200 uart-1: 1
+5200-5260 uart-1: 1
+5260-5320 uart-1: 1
+5320-5380 uart-1: 1
+5380-5440 uart-1: 1
+5440-5500 uart-1: 0
+5500-5560 uart-1: 0
+5560-5620 uart-1: 0
+5140-5620 uart-1: 1F
+5620-5680 uart-1: Stop bit

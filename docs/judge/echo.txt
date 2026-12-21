@@ -1,0 +1,90 @@
+$ sigrok-cli --protocol-decoder-samplenum -i build/sigrok/duplex.bin -I binary:numchannels=8:samplerate=60000000 -P uart:rx=1:baudrate=1000000 -A uart
+exit 0
+74-134 uart-1: Start bit
+134-194 uart-1: 1
+194-254 uart-1: 1
+254-314 uart-1: 1
+314-374 uart-1: 0
+374-434 uart-1: 1
+434-494 uart-1: 1
+494-554 uart-1: 1
+554-614 uart-1: 0
+134-614 uart-1: 77
+614-674 uart-1: Stop bit
+794-854 uart-1: Start bit
+854-914 uart-1: 1
+914-974 uart-1: 0
+974-1034 uart-1: 1
+1034-1094 uart-1: 0
+1094-1154 uart-1: 1
+1154-1214 uart-1: 0
+1214-1274 uart-1: 1
+1274-1334 uart-1: 0
+854-1334 uart-1: 55
+1334-1394 uart-1: Stop bit
+1514-1574 uart-1: Start bit
+1574-1634 uart-1: 0
+1634-1694 uart-1: 1
+1694-1754 uart-1: 1
+1754-1814 uart-1: 0
+1814-1874 uart-1: 0
+1874-1934 uart-1: 1
+1934-1994 uart-1: 0
+1994-2054 uart-1: 0
+1574-2054 uart-1: 26
+2054-2114 uart-1: Stop bit
+2234-2294 uart-1: Start bit
+2294-2354 uart-1: 1
+2354-2414 uart-1: 1
+2414-2474 uart-1: 0
+2474-2534 uart-1: 1
+2534-2594 uart-1: 0
+2594-2654 uart-1: 0
+2654-2714 uart-1: 1
+2714-2774 uart-1: 0
+2294-2774 uart-1: 4B
+2774-2834 uart-1: Stop bit
+2954-3014 uart-1: Start bit
+3014-3074 uart-1: 1
+3074-3134 uart-1: 1
+3134-3194 uart-1: 0
+3194-3254 uart-1: 1
+3254-3314 uart-1: 1
+3314-3374 uart-1: 1
+3374-3434 uart-1: 1
+3434-3494 uart-1: 0
+3014-3494 uart-1: 7B
+3494-3554 uart-1: Stop bit
+3674-3734 uart-1: Start bit
+3734-3794 uart-1: 1
+3794-3854 uart-1: 0
+3854-3914 uart-1: 1
+3914-3974 uart-1: 1
+3974-4034 uart-1: 1
+4034-4094 uart-1: 0
+4094-4154 uart-1: 1
+4154-4214 uart-1: 0
+3734-4214 uart-1: 5D
+4214-4274 uart-1: Stop bit
+4394-4454 uart-1: Start bit
+4454-4514 uart-1: 0
+4514-4574 uart-1: 1
+4574-4634 uart-1: 1
+4634-4694 uart-1: 0
+4694-4754 uart-1: 1
+4754-4814 uart-1: 1
+4814-4874 uart-1: 1
+4874-4934 uart-1: 0
+4454-4934 uart-1: 76
+4934-4994 uart-1: Stop bit
+5114-5174 uart-1: Start bit
+5174-5234 uart-1: 1
+5234-5294 uart-1: 1
+5294-5354 uart-1: 1
+5354-5414 uart-1: 1
+5414-5474 uart-1: 1
+5474-5534 uart-1: 0
+5534-5594 uart-1: 0
+5594-5654 uart-1: 0
+5174-5654 uart-1: 1F
+5654-5714 uart-1: Stop bit
