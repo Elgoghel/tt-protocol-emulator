@@ -157,5 +157,9 @@ def check(net='build/routed.v',trials=4):
         c.close()
 
 
+def test_protocol_gauntlet_35_native(native_rtl):
+    assert len(check(None))==42
+
+
 if __name__=='__main__':
     check(*sys.argv[1:])

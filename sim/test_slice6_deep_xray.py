@@ -281,5 +281,9 @@ def run(net=None):
         c.close()
 
 
+def test_slice6_deep_xray_native(native_rtl):
+    run()
+
+
 if __name__=='__main__':
     run(*sys.argv[1:])

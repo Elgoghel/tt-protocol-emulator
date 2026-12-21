@@ -86,5 +86,9 @@ def check(net=None, trials=16, shared=None):
         if shared is None: c.close()
 
 
+def test_bursts_native(native_rtl):
+    assert len(check())>0
+
+
 if __name__=='__main__':
     check(*sys.argv[1:])

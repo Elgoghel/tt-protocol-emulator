@@ -16,14 +16,33 @@ Only the dates in 194 GDS library and structure headers changed. The comparison 
 
 All three timing corners matched. The raw Magic report was identical and the same 16 markers reconciled against the rebuilt shapes. All 543 retained cells and 378 positive delay steps matched the original extraction. The two Yosys equivalence proofs passed again for 3,807 paired flip-flops.
 
-**Protocol limits.** The I²C controller uses a fixed period and cannot wait for arbitrary target clock stretching. The stretching target was tested with a separate external controller. SPI peers use synchronized starts. An independently clocked SPI slave remains unverified. See [program assumptions](PROGRAMMING.md).
+**Original protocol limits.** The original I²C controller uses a fixed period and cannot wait for arbitrary target clock stretching. The stretching target was tested with a separate external controller. SPI peers use synchronized starts. The newer edge programs have their own timing and framing contract. See [program assumptions](PROGRAMMING.md).
+
+## Edge-clocked verification
+
+[Timing boundaries and VCDs](docs/edge/README.md) · [Expected cases](docs/edge/cases.json) · [Pin proof](verification/pin_proof.py)
+
+The source suite builds native Verilator with a C++17 compiler. It includes the two gauntlets, burst playback, reactive CAM and deep recovery scripts. The 42-exercise suite still distinguishes playback from live traffic. The edge test replays the earlier 11 lane cases and checks 21 additional captures. The independent gate job prepares the original frozen netlist, builds a second native model and checks the same captures. Each compares recorded pin values and FIFO results. Digital comparison excludes pad timing.
+
+```sh
+python -m verification.pin_proof
+python -m pytest -q sim
+python verify_submission.py --quick
+python -m sim.fastpins build/routed.v
+python -m verification.edge_suite --routed
+python -m verification.decode_edge
+```
+
+The last command requires upstream sigrok-cli on Ubuntu. It checks actual field annotations for both SPI directions, UART and I²C including terminal NACKs. Native C++ builds need Verilator headers. In CI the WASM job runs cmp against the checked-in binary before testing 35,073 native cycles. The verification workflow also listens on cmos5l once promoted. Pages remains manual on that branch.
+
+The proof checks the hash of tt_lane.v, adds assertions to a temporary build copy and runs the lane prove and cover tasks with Bitwuzla. On each retirement it checks the next registered pin state against the command bits for hold, low, high, shift, release, toggle, CRC and open-drain. A cover requires a high drive to occur. The existing freeze checks for RTL, metadata and license remain. The updated datasheet and the original 144c159 version have separate integrity checks.
 
 ## Reproduce the checks
 
 Use a full Git checkout. The tested environment uses Python 3.12 with assertions enabled, Node.js, GitHub CLI, and OSS CAD Suite 2026-12-13 on PATH. Icarus Verilog and Yosys are used for the gate smoke test. The two older experimental timing fixtures depend on Icarus delay semantics. Ubuntu's Icarus 12 disagreed with the pinned version. The CI job runs the unmodified timing assertions on the pinned toolchain.
 
 ```sh
-git -c core.autocrlf=false clone --branch phase7-judge-polish https://github.com/Elgoghel/tt-protocol-emulator.git
+git -c core.autocrlf=false clone --branch fix/edge-clocked-targets https://github.com/Elgoghel/tt-protocol-emulator.git
 cd tt-protocol-emulator
 python -m pip install pytest numpy scipy pyyaml
 python -m verification.lanes

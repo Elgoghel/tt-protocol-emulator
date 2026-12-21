@@ -41,5 +41,9 @@ def run(net=None):
         c.close()
 
 
+def test_reactive_cam_native(native_rtl):
+    run()
+
+
 if __name__=='__main__':
     run(*sys.argv[1:])

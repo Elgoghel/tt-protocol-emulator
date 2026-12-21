@@ -18,6 +18,17 @@ python verify_submission.py --quick
 
 [Install prerequisites and get the frozen archive](VERIFICATION.md). The command reruns the switch experiment and the simultaneous protocols on compiled RTL, compares them with saved routed results and runs a separate gate smoke test. The live lab lets you change a machine and run discovery. It serves the existing release while this branch is under review.
 
+## External clocks on the same silicon
+
+[Pin programs and timing limits](docs/edge/README.md) · [RP2040 loading](PROGRAMMING.md#host-stepped-loading) · [Datasheet](docs/info.md)
+
+| External interface | Pin-level tests on source and routed models |
+|---|---|
+| SPI modes 0–3 | 160 full-duplex bytes with physical CS, one byte per select. Six ticks per half passed at 60 MHz. Five failed setup. |
+| I²C write target | 48 STOP-separated transactions, clock drift from −50% to +25%, independent jitter and mid-byte pauses. The state budget restricts addresses. |
+| I²C controller | Variable writes through 11 bytes and reads through 8, with NACK exit, clock stretching and host service between bytes. |
+| UART | Seven rates from 4,800 to 1 Mbaud, queued transmission, overflow, glitches and mismatch tests. |
+
 ## What actually branches on the chip?
 
 | Interface | What changes after GO | Evidence |
@@ -32,7 +43,7 @@ python verify_submission.py --quick
 
 The first five rows use pin inputs with no host writes during a transaction. USB and Ethernet have separate streaming tests. The earlier [scripted benchmarks](docs/history/BENCHMARKS.md) remain available for comparison.
 
-## Real lane-engine protocol table
+## Earlier lane-engine programs and timing assumptions
 
 [Lane programs](compiler/protocols/lanes.py) · [Randomized inputs](docs/lanes/cases.json) · [Independent field decodes](docs/lanes/sigrok/) · [Run the checks](VERIFICATION.md)
 
@@ -44,7 +55,7 @@ The first five rows use pin inputs with no host writes during a transaction. USB
 | I²C target | Decodes 0x52/write, stretches the acknowledgement (ACK) clock and queues two bytes. Other addresses and reads are rejected. | [100 kHz](docs/lanes/target100000.vcd) · [400 kHz](docs/lanes/target400000.vcd) |
 | Concurrent UART + SPI | Lane 3 receives UART while lanes 0–2 exchange SPI. Eight randomized cases match isolated runs. | [Simultaneous traffic](docs/lanes/concurrent.vcd) |
 
-These are digital fixtures with defined timing. The I²C roles use separate external partners. The target holds the clock line (SCL) low to delay the next edge. The controller assumes a fixed clock and cannot wait for arbitrary stretches.
+The preceding table describes the original digital fixtures with defined timing. The I²C roles use separate external partners. The target holds the clock line (SCL) low to delay the next edge. The controller assumes a fixed clock and cannot wait for arbitrary stretches.
 
 ## Explore
 

@@ -125,5 +125,9 @@ def check(net=None,n=16,shared=None):
         if shared is None: chip.close()
 
 
+def test_protocol_gauntlet_native(native_rtl):
+    assert len(check()[0])==16
+
+
 if __name__=='__main__':
     check(*sys.argv[1:])

@@ -1,5 +1,5 @@
 """Compile FIFO lane rules. These functions take no waveform or payload."""
-from model.transducer_sim import pack_word
+from compiler.table_asm import Table, CompileError
 
 TIMER, EDGE, AUX = 1, 2, 4
 TICK, RISE, FALL, READY, LAST = 1, 2, 3, 4, 5
@@ -8,47 +8,79 @@ RX_SHIFT, TX_SHIFT, PUSH, POP, COUNT = 1, 2, 3, 4, 5
 
 
 class Rules(dict):
+    """Sparse packet interface backed by the named table assembler."""
+    def __init__(self):
+        super().__init__()
+        self.table = Table("lane")
+
     def add(self, state, event, dest, pin=HOLD, delay=0, op=0,
             mask=TIMER, level=None, error=False):
-        for bit in ((0, 1) if level is None else (level,)):
-            key = 16*state + 8*bit + event
-            assert key not in self and 0 <= key < 512
-            self[key] = pack_word(dest, pin_cmd=pin, timer_reload=delay,
-                                  datapath_op=op, event_mask=mask, err_flag=error)
+        self.table.add_rule(state,event,dest,pin_in=level,err_flag=error,
+                            pin_cmd=pin,timer_reload=delay,op=op,mask=mask)
+        self.update(self.table.entries(len(self)))
+
+
+def cycles(rate, divisor=1):
+    if not isinstance(rate,int) or rate<=0:
+        raise CompileError("positive integer rate required")
+    return round(60_000_000/(divisor*rate))
 
 
 def uart(baud, receive=False):
-    """8N1. Every bit has two timer intervals, even at the higher rate."""
-    period = {9600: 6250, 115200: 521}[baud]
+    """Nearest integer clocks per bit. Split long waits across extra states."""
+    period = cycles(baud)
+    if not 12 <= period <= 120000:
+        raise CompileError("UART period must be 12..120000 clocks before state checks")
     a, b = period//2, period-period//2
     t = Rules()
+    free = 6
+    def wait(q,ev,dest,pin=HOLD,delay=0,op=0,level=None):
+        nonlocal free
+        pieces=(delay+4094)//4095
+        for index in range(pieces):
+            part=delay//(pieces-index)
+            last=index==pieces-1
+            out=dest if last else free
+            if index==0:
+                t.add(q,ev,out,pin,part,op,level=level)
+            else:
+                # The previous shift may have taken the counter to zero.
+                for event in (TICK,LAST):
+                    t.add(q,event,out,delay=part)
+            if not last:
+                q,free=free,free+1
+            delay-=part
     if receive:
         t.add(0, RISE, 0, mask=EDGE, level=1)
-        t.add(0, FALL, 1, delay=a, op=COUNT, level=0)
-        t.add(1, TICK, 2, delay=a, level=0)
+        # A one- or two-tick pulse queues RISE during the start lookup.
+        t.add(1, RISE, 0, mask=EDGE, level=1)
+        wait(0, FALL, 1, delay=a, op=COUNT, level=0)
+        wait(1, TICK, 2, delay=a, level=0)
         t.add(1, TICK, 0, mask=EDGE, level=1)
         for event in (TICK, LAST):
-            t.add(2, event, 3, delay=b)
-        t.add(3, TICK, 2, delay=a, op=RX_SHIFT)
+            wait(2, event, 3, delay=b)
+        wait(3, TICK, 2, delay=a, op=RX_SHIFT)
         t.add(3, LAST, 0, op=PUSH, mask=EDGE, level=1)
         t.add(3, LAST, 0, mask=EDGE, level=0, error=True)
     else:
         t.add(0, READY, 1, op=POP)
-        t.add(1, LAST, 2, LOW, a, COUNT)
+        wait(1, LAST, 2, LOW, a, COUNT)
         for event in (TICK, LAST):
-            t.add(2, event, 3, delay=b)
-        t.add(3, TICK, 2, TX, a, TX_SHIFT)
-        t.add(3, LAST, 4, HIGH, a)
-        t.add(4, LAST, 5, delay=b)
+            wait(2, event, 3, delay=b)
+        wait(3, TICK, 2, TX, a, TX_SHIFT)
+        wait(3, LAST, 4, HIGH, a)
+        wait(4, LAST, 5, delay=b)
         t.add(5, LAST, 0, mask=AUX)
     return t
 
 
-def spi(mode, role):
+def spi(mode, role, rate=1875000):
     """Clock, controller and a synchronous FIFO peer. All shift MSB first.
     Peer sends mask[7], then mask[i] AND previous MOSI for the next seven bits.
     """
     assert mode in range(4) and role in ('clock', 'controller', 'peer')
+    h = cycles(rate,2)
+    if not 6 <= h <= 4095: raise CompileError("SPI half-period outside 6..4095")
     idle, phase = divmod(mode, 2)
     t = Rules()
     # Peer receives its FIFO write two clocks after the controller.
@@ -56,20 +88,22 @@ def spi(mode, role):
     for j in range(8):
         drive, sample = 1+2*j, 2+2*j
         if role=='clock':
-            t.add(drive, LAST, sample, LOW+(idle^phase), 16)
-            t.add(sample, LAST, sample+1, LOW+(idle^phase^1), 16)
+            t.add(drive, LAST, sample, LOW+(idle^phase), h)
+            t.add(sample, LAST, sample+1, LOW+(idle^phase^1), h)
         else:
             for bit in (0,1):
                 pin = LOW if role=='peer' and j and not bit else TX
-                t.add(drive, LAST, sample, pin, 16, TX_SHIFT, level=bit)
-            t.add(sample, LAST, sample+1, delay=16, op=RX_SHIFT)
-    t.add(17, LAST, 18, LOW+idle if role=='clock' else HOLD, 16, PUSH if role!='clock' else 0)
+                t.add(drive, LAST, sample, pin, h, TX_SHIFT, level=bit)
+            t.add(sample, LAST, sample+1, delay=h, op=RX_SHIFT)
+    t.add(17, LAST, 18, LOW+idle if role=='clock' else HOLD, h, PUSH if role!='clock' else 0)
     t.add(18, LAST, 0, mask=AUX)
     return t
 
 
 def half(rate):
-    return {100000:300, 400000:75}[rate]
+    h = cycles(rate,2)
+    if not 18 <= h <= 4095: raise CompileError("I2C half-period outside 18..4095")
+    return h
 
 
 def controller(rate, clock=False):

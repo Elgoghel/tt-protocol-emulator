@@ -2,7 +2,7 @@ name: Frozen verification
 on:
   workflow_dispatch:
   push:
-    branches: [slice7-subcycle, fix/real-protocols-and-readme, phase7-judge-polish]
+    branches: [slice7-subcycle, fix/real-protocols-and-readme, phase7-judge-polish, fix/edge-clocked-targets, cmos5l]
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
           python -m pip install numpy scipy pytest pyyaml
           python verification/freeze_guard.py
           python -m verification.markdown_links
+          python -m verification.pin_proof
           python -m pytest -q sim
   wasm:
     runs-on: ubuntu-latest
@@ -39,6 +40,8 @@ jobs:
           build/emsdk/emsdk activate 4.0.15
           source build/emsdk/emsdk_env.sh
           bash scripts/build_wasm.sh
+          cmp build/web/rtl_sim.wasm verification/wasm/rtl_sim.wasm
+          sha256sum build/web/rtl_sim.wasm
           node scripts/parity.cjs
       - uses: actions/upload-artifact@v4
         with:
@@ -56,6 +59,7 @@ jobs:
           python verification/upstream.py
           python verification/decode_lanes.py
           python verification/reactive_decode.py
+          python -m verification.decode_edge
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -106,9 +110,12 @@ jobs:
           python -m verification.check_seal
           python -m verification.check_phase6
           sudo apt-get update
-          sudo apt-get install -y yosys iverilog
+          sudo apt-get install -y yosys iverilog verilator
           python -m pip install numpy scipy
           python verify_submission.py --quick
+          python -m sim.fastpins build/routed.v
+          python -m verification.edge_suite --routed
+          python -c "from sim.test_loader import verify; verify('build/routed.v')"
           gh run download 50489435167 -n gds_render -D site
           for ext in gds oas; do
             unzip -p build/tt_submission.zip "tt_submission/tt_um_transducer_top.$ext" > "site/tinytapeout.$ext"

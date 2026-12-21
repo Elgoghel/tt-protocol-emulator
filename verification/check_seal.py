@@ -24,8 +24,11 @@ def check():
     assert Path(gen).read_bytes().replace(b'\r\n', b'\n') == git('show', code + ':' + gen)
     assert sha(git('show', code + ':' + gen)) == 'f08b7a497cbf65ce30d17f9e4c89c02f8a4270e9dfcc48f11391fc876e79c95c'
     frozen = read('docs/FROZEN_SILICON_MANIFEST.json')
-    for name in ('src', 'LICENSE', 'info.yaml', 'docs/info.md'):
+    for name in ('src', 'LICENSE', 'info.yaml'):
         assert git('rev-parse', 'HEAD:' + name) == git('rev-parse', frozen['commit'] + ':' + name)
+    # The datasheet was revised after the freeze. Pin both publications independently.
+    assert git('rev-parse','7fca5d1:docs/info.md') == git('rev-parse',frozen['commit']+':docs/info.md')
+    assert sha(Path('docs/info.md').read_bytes().replace(b'\r\n',b'\n')) == '4b568f7b26af6a1bc858509c4721394ad84ac68ac3897515e9945e459dbae709'
     root = Path('docs/challenge2')
     b = read(root/'quicknet.json')
     assert b['round'] == 34998183

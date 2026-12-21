@@ -122,7 +122,7 @@ An asynchronous serial frame here consists of a low start, eight least-significa
 | 9,600 | 3,125 + 3,125 | 9,600 | [TX](docs/lanes/sigrok/uart9600-tx.txt) · [RX](docs/lanes/sigrok/uart9600-rx.txt) |
 | 115,200 | 260 + 261 | 115,163.15 | [TX](docs/lanes/sigrok/uart115200-tx.txt) · [RX](docs/lanes/sigrok/uart115200-rx.txt) |
 
-## SPI and concurrency
+## Original synchronized SPI and concurrency
 
 SPI uses a serial clock and separate controller-to-peer (MOSI) and peer-to-controller (MISO) data wires. Modes 0–3 correspond to the pairs 00, 01, 10 and 11. The first bit sets idle clock polarity. The second selects first or second edge sampling. Half-periods are 16 clocks, giving 1.875 MHz.
 
@@ -130,7 +130,7 @@ Lane 0 shifts the command, lane 1 drives the clock and lane 2 implements the res
 
 For the [concurrent case](docs/lanes/concurrent.vcd), lane 3 receives an unrelated 115,200-baud frame on UIO5. The test compares every SPI pin sample in the 336-clock active observation interval and the received UART byte with two separate runs. Host framing occurs at transaction boundaries. Trace files join frames with idle gaps and omit host programming and readback.
 
-## I²C writes
+## Original fixed-period I²C writes
 
 A zero actively sinks a wire. A one releases it for an external pull-up. Both programs assume one address and two data bytes per transaction. The clock half-period is 300 clocks at 100 kHz and 75 at 400 kHz.
 
@@ -138,3 +138,24 @@ A zero actively sinks a wire. A one releases it for an external pull-up. Both pr
 - **Target.** Two lane tables detect START and sample the eight-bit address including direction at the configured rate. A match to 0x52/write sinks SDA and holds SCL for one extra half-period. The external master waits for release. The data lane shifts two bytes into the receive FIFO and acknowledges each. The other two trials per rate reject a different address and the read direction. The target assumes known timing. It does not track arbitrary SCL changes, handle repeated START, implement reads or perform multi-master arbitration.
 
 The two roles run against distinct partners. Do not directly pair this fixed-period controller with a stretching slave. [Decoded addresses, bytes and acknowledgements](docs/lanes/sigrok/) are checked by [the independent decoder adapter](verification/decode_lanes.py).
+
+## Host-stepped loading
+
+Use [the MicroPython driver](host/rp2040.py) and [image generator](compiler/host_image.py). Choose the correct project on the board and disable its free-running clock before taking ownership of CLK. The host only drives CLK, active-low reset, UI0–7 and UIO7/6. Leave other UIO pins as inputs on the host. Follow the actual carrier pin map.
+
+```sh
+python -m compiler.host_image uart uart.bin
+```
+
+Copy uart.bin and host/rp2040.py to the board. The symbolic constants below are RP2040 GPIO numbers from your carrier. UI_PINS is a list in bit order, least significant first.
+
+```python
+from rp2040 import rp2040
+bus = rp2040(CLK, RST_N, UI_PINS, UIO7, UIO6)
+with open("uart.bin", "rb") as image:
+    bus.load(image)
+```
+
+Each record stores a qualifier and a byte. The loader asserts reset for six clocks, stops, clears all 512 addresses in all four banks, loads configuration, clocks the last SRAM commit and issues GO. Every byte gets one rising edge with at least 2 microseconds each of setup, high phase and subsequent low hold. These are conservative software waits, not a measured minimum. Clock pauses extend wall time. After GO the driver parks CLK, UI and both qualifiers low. Hand over to a single run clock without a runt pulse or extra edge. Use an appropriate clock source for run mode. This script does not generate 60 MHz in MicroPython.
+
+The UART image uses 521 run clocks per bit. Other image names are target, spi0 through spi3, read and write. These configure the [edge programs](docs/edge/README.md). Live FIFO traffic and transaction servicing remain the host's responsibility. The [loader test](sim/test_loader.py) maps the actual driver calls to simulated edges and checks both UART directions. No carrier was exercised.

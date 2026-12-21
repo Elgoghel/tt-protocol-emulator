@@ -227,10 +227,10 @@ class Table:
         return self
 
     # ------------------------------------------------------------ compile
-    def compile(self):
-        words = [0] * SRAM_DEPTH
-        for rule in self._rules:
-            words[(rule.state << 4) | (rule.pin_in << 3) | rule.event] = pack_word(
+    def entries(self, start=0):
+        """Encode registered rules for both sparse downloads and full images."""
+        for rule in self._rules[start:]:
+            yield (rule.state << 4) | (rule.pin_in << 3) | rule.event, pack_word(
                 next_state=rule.next_state,
                 err_flag=rule.err_flag,
                 pin_cmd=rule.pin_cmd,
@@ -239,6 +239,11 @@ class Table:
                 datapath_op=rule.datapath_op,
                 event_mask=rule.event_mask,
             )
+
+    def compile(self):
+        words = [0] * SRAM_DEPTH
+        for addr, word in self.entries():
+            words[addr] = word
         self.words = words
         self.defined_entries = len(self._rules)
         return self

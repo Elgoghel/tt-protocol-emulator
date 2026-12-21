@@ -15,11 +15,11 @@ def build(net=None):
     tool='verilator_bin.exe' if os.name=='nt' else 'verilator'
     for generated in exe.parent.glob('Vchip*.cpp'):
         generated.unlink()
-    subprocess.run([tool,'--cc','--timescale','1ns/1ps','--no-timing','-Wno-STMTDLY','--prefix','Vchip','--top-module','tt_um_transducer_top',
+    subprocess.run([tool,'--cc','--timescale','1ns/1ps','--no-timing','-Wno-STMTDLY','-Wno-UNOPTFLAT','--prefix','Vchip','--top-module','tt_um_transducer_top',
                     '--Mdir','.','-DFUNCTIONAL','-DSIM',*src,*sorted((ROOT/'test/sram_model').glob('*.v')),
                     '--exe',ROOT/'sim/fastpins.cpp'],cwd=exe.parent,check=True)
     from concurrent.futures import ThreadPoolExecutor
-    inc=Path(os.environ['VERILATOR_ROOT'])/'include'
+    inc=Path(os.environ.get('VERILATOR_ROOT') or subprocess.check_output([tool,'-getenv','VERILATOR_ROOT'],text=True).strip())/'include'
     sources=[ROOT/'sim/fastpins.cpp',inc/'verilated.cpp',inc/'verilated_threads.cpp']
     sources+=sorted(exe.parent.glob('Vchip*.cpp'))
     def compile_one(path):

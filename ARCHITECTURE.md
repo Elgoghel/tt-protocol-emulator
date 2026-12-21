@@ -85,7 +85,7 @@ The [host](src/rtl/tt_um_transducer_top.v) writes tables while stopped. At reset
 | uio[7:6] | Valid and command qualifier. With valid high, qualifier low sends a payload byte. |
 | uio[5:0] | Lane 3, lane 2 or divergence interrupt, active-low frame select, lane 1, input-only, lane 0 |
 
-Input selectors 0, 1, 2 and 3 read UIO0, UIO1, UIO2 and UIO5 respectively. Lane 2 drives UIO4, which is not a selectable input. The SPI bench therefore connects UIO4 back to UIO1. [Base commands](docs/info.md) and [extended control registers](docs/history/SLICE6_HOST.md) give the wire encoding. The base notes predate the final timing actuator.
+Input selectors 0, 1, 2 and 3 read UIO0, UIO1, UIO2 and UIO5 respectively. Lane 2 drives UIO4, which is not a selectable input. The SPI bench therefore connects UIO4 back to UIO1. [Base commands](docs/info.md) and [extended control registers](docs/history/SLICE6_HOST.md) give the wire encoding. The [edge programs](docs/edge/README.md) instead use a physical select input on UIO1.
 
 ## Shadow mode and special paths
 
