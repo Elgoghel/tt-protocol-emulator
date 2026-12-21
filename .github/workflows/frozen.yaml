@@ -110,9 +110,19 @@ jobs:
           python -m verification.check_seal
           python -m verification.check_phase6
           sudo apt-get update
-          sudo apt-get install -y yosys iverilog verilator
+          sudo apt-get install -y yosys iverilog
           python -m pip install numpy scipy
           python verify_submission.py --quick
+      - uses: YosysHQ/setup-oss-cad-suite@c7845bc0d335c8076aa22047e85972caa8a916df
+        with:
+          version: '2026-12-13'
+          github-token: ${{ github.token }}
+      - name: Replay gates with the pinned native simulator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verilator --version
+          ulimit -s 65536
           python -m sim.fastpins build/routed.v
           python -m verification.edge_suite --routed
           python -c "from sim.test_loader import verify; verify('build/routed.v')"

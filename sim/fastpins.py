@@ -45,14 +45,20 @@ class Chip:
         self.cycles+=sum(x>>16 for x in data)
         self.p.stdin.write(struct.pack(f'<{n+1}I',n,*data))
         self.p.stdin.flush()
-        return struct.unpack(f'<{n}I',self.p.stdout.read(n*4))
+        raw=self.p.stdout.read(n*4)
+        if len(raw)!=n*4:
+            raise RuntimeError(f"simulator exit {self.p.wait(timeout=10)}, expected {n*4} bytes, "
+                               f"got {len(raw)}: {raw[:240]!r}")
+        return struct.unpack(f'<{n}I',raw)
 
     def send(self,packets):
         return self.run([(x,128+64*c,1) for c,x in packets])
 
     def close(self):
         self.p.stdin.close()
-        assert self.p.wait(timeout=10)==0
+        status=self.p.wait(timeout=10)
+        if status and sys.exc_info()[0] is None:
+            raise RuntimeError(f'simulator exit {status}')
 
 
 if __name__=='__main__':
