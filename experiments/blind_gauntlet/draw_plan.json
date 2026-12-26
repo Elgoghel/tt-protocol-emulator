@@ -1,0 +1,13 @@
+{
+ "chain_hash": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+ "round": 35159832,
+ "published_utc": "2026-12-26T11:01:00+00:00",
+ "draws": 12,
+ "sha256": {
+  "pool_manifest.json": "b8c7d6a907c4c4efc3bbe7503e56e8c01d50747d81c0bc8ca3df0d6eb53efdcc",
+  "build_pool.py": "5229611f8d34d19adaf66f1f170ef285dd7bae0d7d199b25b09807ec05322472",
+  "select_blind.py": "99b015d5bc0821741ff23dece9cff8b110a23ce5341367b1ada3128e7653a1c6",
+  "drand.py": "41baac30bed22f666f8feaff2727b0a262414f7faeca55b47b00f77fd3984e78",
+  "RULES.md": "5125524c7de89a5f8c61c075ae6493e520dde86d4b131cceacc3842682a8dc1b"
+ }
+}
