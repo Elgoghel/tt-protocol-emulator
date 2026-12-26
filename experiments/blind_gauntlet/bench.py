@@ -1,6 +1,7 @@
 """Run frozen V2, sample its pads, hand the samples to upstream sigrok-cli."""
 import hashlib
 import json
+import lzma
 import shlex
 import struct
 import subprocess
@@ -13,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from compiler.runtime import configure, hot_word, link, packet, write_word  # noqa: E402
 
 SILICON = '60198eaee59094707d3866153355cde98ed78d60'
+NETLIST = '3b495458af1a6f37f91ef8186e8135fcf6b2f049a811b342c4c5e9f29d887fba'
 BUILD = ROOT/'build/blind_gauntlet'
 RTL = ['src/rtl/tt_um_transducer_top.v', 'src/tt_lane.v', 'src/tt_period_estimator.v', 'src/tt_codec.v', 'src/tt_live.v']
 SRAM = ['test/sram_model/RM_IHPSG13_1P_512x32_c2_bm_bist.v', 'test/sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v']
@@ -30,13 +32,24 @@ def frozen():
         yield path
 
 
-def build():
-    sources = [*frozen(), HERE/'pads.cpp']
+def compile_model(name, sources, *flags):
     subprocess.run(['verilator', '--cc', '--exe', '--build', '-j', '4', '--no-timing', '--timescale', '1ns/1ps',
-                    '-O3', '--x-assign', 'fast', '--x-initial', 'fast', '-CFLAGS', '-O3 -march=native',
+                    '-O3', '--x-assign', 'fast', '--x-initial', 'fast', *flags,
                     '-Wno-fatal', '-Wno-lint', '-Wno-STMTDLY', '-Wno-UNOPTFLAT', '--prefix', 'Vchip',
-                    '--top-module', 'tt_um_transducer_top', '-DFUNCTIONAL', '-DSIM', '--Mdir', BUILD/'rtl', *sources],
-                   check=True, stdout=subprocess.DEVNULL)
+                    '--top-module', 'tt_um_transducer_top', '-DFUNCTIONAL', '-DSIM', '--Mdir', BUILD/name, *sources],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def build(gate=False):
+    sources = list(frozen())
+    compile_model('rtl', [*sources, HERE/'pads.cpp'], '-CFLAGS', '-O3 -march=native')
+    if gate:
+        # Post-route netlist from the 60198ea GDS run.
+        netlist = BUILD/'routed.v'
+        netlist.write_bytes(lzma.decompress((HERE/'gate/routed.v.xz').read_bytes()))
+        assert hashlib.sha256(netlist.read_bytes()).hexdigest() == NETLIST
+        compile_model('gate', [HERE/'gate/cells.v', netlist, *sources[len(RTL):], HERE/'pads.cpp'],
+                      '-CFLAGS', '-O1', '-DSYNTHESIS')  # skips a time-zero A_DLY check that runs before tie cells settle
 
 
 def image(lanes):
