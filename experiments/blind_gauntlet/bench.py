@@ -11,7 +11,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
-from compiler.runtime import configure, hot_word, link, packet, write_word  # noqa: E402
 
 SILICON = '60198eaee59094707d3866153355cde98ed78d60'
 NETLIST = '3b495458af1a6f37f91ef8186e8135fcf6b2f049a811b342c4c5e9f29d887fba'
@@ -52,38 +51,14 @@ def build(gate=False):
                       '-CFLAGS', '-O1', '-DSYNTHESIS')  # skips a time-zero A_DLY check that runs before tie cells settle
 
 
-def image(lanes):
-    """lanes: {index: (words, options)}. Options go to CONFIG and LINK, plus hot CAM keys."""
-    out = packet(0) + configure(15, drive=False)
-    for i, (words, opts) in lanes.items():
-        opts = dict(opts)
-        hot = opts.pop('hot', ())
-        assert len(words) <= 512 and max(words) < 512 and len(hot) <= 4
-        out += link(1 << i, fast=opts.pop('fast', False), emit=opts.pop('emit', False), sources=opts.pop('sources', 0))
-        out += configure(1 << i, **opts)
-        for j, k in enumerate(hot):
-            out += hot_word(1 << i, j, k, words[k])
-        for k, w in sorted(words.items()):
-            out += write_word(1 << i, k, w)
-    return out
-
-
-def simulate(setup, feed, cycles, pull=0, stim=(), exe=BUILD/'rtl/Vchip'):
-    """Return pad transitions [(cycle, pads)] and the final status."""
-    assert cycles < 2**32
-    words = [pull, cycles, len(setup), *(b | q << 8 for q, b in setup), len(feed)]
-    for mask, byte, earliest in feed:
-        words += [mask | byte << 8, earliest]
-    words.append(len(stim))
-    for row in stim:
-        words += row
+def simulate(setup, feed, cycles, pull=0, peer=0, exe=BUILD/'rtl/Vchip'):
+    """feed is [(lane mask, byte)]. Return pad transitions [(cycle, pads)] and the final status."""
+    words = [pull, peer, cycles & 0xffffffff, cycles >> 32, len(setup), *(b | q << 8 for q, b in setup),
+             len(feed), *(mask | byte << 8 for mask, byte in feed)]
     raw = subprocess.run([exe], input=struct.pack(f'<{len(words)}I', *words), stdout=subprocess.PIPE, check=True).stdout
-    v = struct.unpack(f'<{len(raw)//4}I', raw)
-    rows = list(zip(v[::2], v[1::2]))
-    end, status = rows.pop()
-    assert end == cycles
+    *rows, status = struct.unpack(f'<{len(raw)//8}Q', raw)
     low, high = status & 255, status >> 8 & 255
-    return rows, dict(errors=(low >> 4 & 3) | (high >> 4 & 3) << 2, unsent=status >> 16)
+    return [(v >> 8, v & 255) for v in rows], dict(errors=(low >> 4 & 3) | (high >> 4 & 3) << 2, unsent=status >> 16)
 
 
 def sample(rows, cycles, every, path):
@@ -95,15 +70,37 @@ def sample(rows, cycles, every, path):
     assert path.stat().st_size == -(-cycles//every)
 
 
-def decode(raw, every, spec, annotations):
-    """Exact command line, stdout lines. Any decoder complaint is an error."""
+def decode(raw, every, spec, show, srzip=False):
+    """Upstream output, once as shown in the report and once per annotation class.
+
+    The CLI does not print class names, so asking for one class at a time ties each value to its field.
+    """
     assert 60_000_000 % every == 0
-    cmd = ['sigrok-cli', '-i', str(raw), '-I', f'binary:numchannels=8:samplerate={60_000_000//every}',
-           '-P', spec, '-A', annotations, '--protocol-decoder-samplenum']
-    r = subprocess.run(cmd, capture_output=True, text=True, check=True)
-    assert not r.stderr.strip(), r.stderr
-    shown = shlex.join(cmd).replace(str(ROOT) + '/', '')
-    return shown, r.stdout.splitlines()
+    decoder, classes = show.split('=')
+    form = ['-I', f'binary:numchannels=8:samplerate={60_000_000//every}']
+    if srzip:
+        session = raw.with_suffix('.sr')
+        session.unlink(missing_ok=True)
+        subprocess.run(['sigrok-cli', '-i', raw, *form, '-O', 'srzip', '-o', session], check=True)
+        raw, form = session, []
+    shown, everything = sigrok(raw, form, spec, show)
+    by_class = {c: sigrok(raw, form, spec, f'{decoder}={c}')[1] for c in classes.split(':')}
+    assert sum(map(len, by_class.values())) == len(everything)
+    # ir_rc6 can print one header twice. Same class, samples and text is one annotation.
+    return shown, everything, {c: [text(x) for x in dict.fromkeys(lines)] for c, lines in by_class.items()}
+
+
+def text(line):
+    return line.split(': ', 1)[1]
+
+
+def sigrok(raw, form, spec, show):
+    cmd = ['sigrok-cli', '-i', str(raw.relative_to(ROOT)), *form, '-P', spec, '-A', show,
+           '--protocol-decoder-samplenum']
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True)
+    noise = [x for x in r.stderr.splitlines() if 'SyntaxWarning' not in x]
+    assert not noise, r.stderr
+    return shlex.join(cmd), r.stdout.splitlines()
 
 
 def payload(decoder, count):
