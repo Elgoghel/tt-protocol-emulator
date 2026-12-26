@@ -61,7 +61,8 @@ def rtl(name, saved=False):
     return dict(result=c.grade if match else 'FAIL', words={str(i): w for i, (_, w) in sorted(c.lanes.items())},
                 words_total=sum(w for _, w in c.lanes.values()), budget=2048, lanes=len(c.lanes),
                 lane_use={str(i): c.use[i] for i in sorted(c.use)}, frames=c.frames, cycles=c.cycles,
-                sample_every=c.every, bus_partner=bool(c.peer), fields_checked=sum(map(len, want.values())),
+                sample_every=c.every, bus_partner=bool(c.peer), partner_fields=c.partner,
+                fields_checked=sum(map(len, want.values())) - c.partner,
                 fields_wrong=sum(sum(a != b for a, b in zip(fields[k], want[k])) + abs(len(fields[k]) - len(want[k])) for k in want),
                 chip_status=status, capture_sha256=hashlib.sha256(data).hexdigest(), sigrok_command=command,
                 sigrok_output=lines[:12], notes=c.notes)

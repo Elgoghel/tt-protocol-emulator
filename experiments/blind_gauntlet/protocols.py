@@ -52,6 +52,7 @@ class Case:
     every: int = 1       # sample every N clocks
     pull: int = 0
     peer: int = 0
+    partner: int = 0     # annotations of what the bus partner sent, required but not counted
     srzip: bool = False  # decoder needs the rate at start, which sigrok-cli only gives from a session file
     grade: str = 'PASS'
     use: dict = field(default_factory=dict)  # lane: job
@@ -289,8 +290,7 @@ def swim():
         want += [f'data-write: 0x{x:02x}' for x in raw[k+3:k+7]] + ['ack: ack']*9
     return Case({0: compact(g, 0, first, clock=0, sample=0, msb=True, idle=None)}, [(1, x) for x in raw], 700_000,
                 'swim:swim=0', 'swim=enterseq:cmd:bytes:address:data-write:ack:nack:cmd-unknown', want, frames,
-                every=5, pull=1, peer=2, srzip=True,
-                use={0: 'SWIM'})
+                every=5, pull=1, peer=2, partner=73, srzip=True, use={0: 'SWIM'})
 
 
 def cec():
@@ -316,7 +316,7 @@ def cec():
         want += [f'frames: {raw[k:k+4].hex(":")}'] + ['eom-0: EOM=N', 'ack: ACK']*3 + ['eom-1: EOM=Y', 'ack: ACK']
     return Case({0: compact(g, 0, first, clock=5, msb=True, idle=None), 3: ticker(3, [18000])},
                 [(1, x) for x in raw], 62_000_000, 'cec:cec=0', 'cec=frames:eom-0:eom-1:ack:nack:warnings', want, frames,
-                every=60, pull=1, peer=1, use={0: 'CEC', 3: '0.3 ms tick'})
+                every=60, pull=1, peer=1, partner=32, use={0: 'CEC', 3: '0.3 ms tick'})
 
 
 # Commands whose reply the decoder reads as R1. ACMD state is never entered.
