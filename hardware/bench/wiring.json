@@ -1,0 +1,37 @@
+{
+  "devices": {
+    "fpga": "Tang Nano 20K",
+    "host": "Pico #2 (pico_host)",
+    "target": "Pico #1 (pico_target)",
+    "eeprom": "AT24C256, 3.3 V, DIP-8/SOIC-8",
+    "flash": "W25Q32JV, 3.3 V, SOIC-8"
+  },
+  "nets": [
+    {"net": "SCLK", "row": 1, "la": 0, "driver": "host",
+     "ends": {"host": "GP2", "target": "GP2", "fpga": ["uio[2]"], "flash": 6},
+     "series": {"uio[2]": "330R"}},
+    {"net": "MOSI", "row": 2, "la": 1, "driver": "host",
+     "ends": {"host": "GP3", "target": "GP3", "fpga": ["uio[1]"], "flash": 5},
+     "series": {"uio[1]": "330R"}},
+    {"net": "MISO", "row": 3, "la": 2, "driver": "one of target, V2 UIO0, flash",
+     "ends": {"host": "GP4", "target": "GP4", "fpga": ["uio[5]", "uio[0]"], "flash": 2},
+     "series": {"target": "330R", "uio[0]": "330R", "flash": "330R"}},
+    {"net": "CS_N", "row": 4, "la": 3, "driver": "host",
+     "ends": {"host": "GP5", "target": "GP5", "fpga": ["uio[3]"]},
+     "series": {"uio[3]": "330R"}, "pull": "10k to 3V3"},
+    {"net": "TRIG", "row": 5, "la": 4, "driver": "V2 UIO4",
+     "ends": {"host": "GP6", "fpga": ["uio[4]"]}},
+    {"net": "SDA", "row": 6, "la": 5, "driver": "open drain",
+     "ends": {"host": "GP8", "target": "GP8", "eeprom": 5}, "pull": "4.7k to 3V3"},
+    {"net": "SCL", "row": 7, "la": 6, "driver": "host, open drain",
+     "ends": {"host": "GP9", "target": "GP9", "eeprom": 6}, "pull": "4.7k to 3V3"},
+    {"net": "UART_TX", "row": 8, "la": 7, "driver": "host",
+     "ends": {"host": "GP12", "target": "GP13"}},
+    {"net": "UART_RX", "row": 9, "driver": "target",
+     "ends": {"target": "GP12", "host": "GP13"}},
+    {"net": "FLASH_CS_N", "row": 10, "driver": "host",
+     "ends": {"host": "GP7", "flash": 1}, "pull": "10k to 3V3"},
+    {"net": "BENCH_CLK", "row": 11, "driver": "fpga",
+     "ends": {"fpga": ["bench_clk"], "target": "GP10"}, "series": {"bench_clk": "33R"}}
+  ]
+}

@@ -1,0 +1,8 @@
+`verilator_config
+public_flat_rd -module "bench_core" -var "ui"
+public_flat_rd -module "bench_core" -var "uio_in"
+public_flat_rd -module "bench_core" -var "uo"
+public_flat_rd -module "bench_core" -var "uio_out"
+public_flat_rd -module "bench_core" -var "uio_oe"
+public_flat_rd -module "bench_core" -var "v2_rst_n"
+public_flat_rd -module "tt_um_transducer_top" -var "word"

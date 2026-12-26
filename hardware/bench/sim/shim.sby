@@ -1,0 +1,30 @@
+[tasks]
+prove
+cover
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 8
+[engines]
+smtbmc yices
+[script]
+read_verilog -formal -sv gowin_prims.v sram_gw2a.v ihp_probed.v shim_miter.v
+hierarchy -top shim_miter
+proc
+flatten
+cd shim_miter
+connect -set m0 ihp.probe
+connect -set a0 ihp.probe_a
+connect -set m1[15:0] shim.half[0].ram.probe
+connect -set m1[31:16] shim.half[1].ram.probe
+connect -set a1 shim.half[0].ram.probe_a
+connect -set a2 shim.half[1].ram.probe_a
+cd ..
+opt -full
+prep -top shim_miter
+[files]
+gowin_prims.v
+shim_miter.v
+sram_gw2a.v
+ihp_probed.v

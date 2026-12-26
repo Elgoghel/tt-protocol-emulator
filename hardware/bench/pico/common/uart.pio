@@ -1,0 +1,50 @@
+; 8N1, 8 PIO clocks per bit.
+.program uart_tx
+.side_set 1 opt
+    pull block      side 1 [7]
+    set x, 7        side 0 [7]
+bit:
+    out pins, 1
+    jmp x-- bit            [6]
+
+.program uart_rx
+start:
+    wait 0 pin 0
+    set x, 7               [10]
+bit:
+    in pins, 1
+    jmp x-- bit            [6]
+    jmp pin good
+    wait 1 pin 0            ; framing error: drop the byte, wait for idle
+    jmp start
+good:
+    push block
+
+% c-sdk {
+static inline void uart_programs_init(PIO pio, uint tx_sm, uint rx_sm, uint tx, uint rx) {
+    uint at = pio_add_program(pio, &uart_tx_program);
+    pio_sm_set_pins_with_mask(pio, tx_sm, 1u<<tx, 1u<<tx);
+    pio_sm_set_pindirs_with_mask(pio, tx_sm, 1u<<tx, 1u<<tx);
+    pio_gpio_init(pio, tx);
+    pio_sm_config c = uart_tx_program_get_default_config(at);
+    sm_config_set_out_shift(&c, true, false, 32);
+    sm_config_set_out_pins(&c, tx, 1);
+    sm_config_set_sideset_pins(&c, tx);
+    pio_sm_init(pio, tx_sm, at, &c);
+    at = pio_add_program(pio, &uart_rx_program);
+    pio_sm_set_consecutive_pindirs(pio, rx_sm, rx, 1, false);
+    pio_gpio_init(pio, rx);
+    gpio_pull_up(rx);
+    c = uart_rx_program_get_default_config(at);
+    sm_config_set_in_pins(&c, rx);
+    sm_config_set_jmp_pin(&c, rx);
+    sm_config_set_in_shift(&c, true, false, 32);
+    pio_sm_init(pio, rx_sm, at, &c);
+}
+static inline void uart_programs_baud(PIO pio, uint tx_sm, uint rx_sm, float div) {
+    pio_sm_set_clkdiv(pio, tx_sm, div);
+    pio_sm_set_clkdiv(pio, rx_sm, div);
+    pio_sm_set_enabled(pio, tx_sm, true);
+    pio_sm_set_enabled(pio, rx_sm, true);
+}
+%}

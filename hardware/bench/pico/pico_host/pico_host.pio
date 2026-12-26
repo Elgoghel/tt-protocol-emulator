@@ -1,0 +1,28 @@
+; Symbol master. 18 PIO clocks per symbol.
+; MOSI moves while SCLK is low, the device samples it on the rise and answers
+; while SCLK is high. MISO is sampled at the fall. V2's comparison window sits
+; in the low half, and TRIG is polled after it, before the next rise.
+.program mbus
+; The CPU restarts the machine after each word: leftover bits in the shift
+; register would otherwise be taken as the next count.
+.side_set 1
+    out x, 32       side 0
+symbol:
+    out pins, 1     side 0 [1]
+    nop             side 1 [7]
+    in pins, 1      side 0 [5]
+    jmp pin stop    side 0
+    jmp x-- symbol  side 0
+stop:
+    push block      side 0      ; the partial word, possibly empty
+    in x, 32        side 0      ; x = symbols left, or all ones when finished
+public halt:
+    jmp halt        side 0
+
+; SPI mode 0 master, 4 PIO clocks per bit.
+.program spi
+.side_set 1
+.wrap_target
+    out pins, 1     side 0 [1]
+    in pins, 1      side 1 [1]
+.wrap
