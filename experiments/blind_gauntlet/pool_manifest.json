@@ -1,0 +1,2051 @@
+{
+ "silicon": "60198eaee59094707d3866153355cde98ed78d60",
+ "sigrok_cli": "0.7.2",
+ "libsigrokdecode": "0.5.3",
+ "total": 111,
+ "counts": {
+  "eligible": 23,
+  "stacked": 51,
+  "already_exercised": 19,
+  "too_many_pins": 7,
+  "measurement_tool": 9,
+  "crc_too_wide": 2
+ },
+ "eligible": [
+  "ac97",
+  "avr_pdi",
+  "cec",
+  "dali",
+  "dcf77",
+  "dsi",
+  "em4100",
+  "em4305",
+  "iec",
+  "ir_rc6",
+  "maple_bus",
+  "miller",
+  "morse",
+  "ook",
+  "qi",
+  "rc_encode",
+  "sda2506",
+  "sdcard_sd",
+  "spdif",
+  "st7735",
+  "swim",
+  "t55xx",
+  "tlc5620"
+ ],
+ "decoders": [
+  {
+   "decoder": "ac97",
+   "longname": "Audio Codec '97",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "sync",
+    "clk"
+   ],
+   "optional_channels": [
+    "out",
+    "in",
+    "rst"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Audio",
+    "PC"
+   ],
+   "source_sha256": "e2837cb3ee7b9b941580587afb47a5c89e061b404041103470b26b0e875439ae"
+  },
+  {
+   "decoder": "ade77xx",
+   "longname": "Analog Devices ADE77xx",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Analog/digital",
+    "IC",
+    "Sensor"
+   ],
+   "source_sha256": "0009b19746e2d7ec8c3297f82967d18506697b69ca6e6b4f01c1fd341146402b"
+  },
+  {
+   "decoder": "adf435x",
+   "longname": "Analog Devices ADF4350/1",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Clock/timing",
+    "IC",
+    "Wireless/RF"
+   ],
+   "source_sha256": "35d884d557abba05352c0737b33c250e6f9b907091bcfaaca381a79f72ff76c7"
+  },
+  {
+   "decoder": "adns5020",
+   "longname": "Avago ADNS-5020",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "IC",
+    "PC",
+    "Sensor"
+   ],
+   "source_sha256": "bcf0242554002ec7cfc443294fc6d885dcc3f4abbd184941370e118c4d348900"
+  },
+  {
+   "decoder": "am230x",
+   "longname": "Aosong AM230x/DHTxx/RHTxx",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "sda"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "Sensor"
+   ],
+   "source_sha256": "7beacff689e0ca89025bd9768d4f2be1b711fc8e06ca73d5396713ab2354175c"
+  },
+  {
+   "decoder": "amulet_ascii",
+   "longname": "Amulet LCD ASCII",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Display"
+   ],
+   "source_sha256": "d980e04c499264434c381626dd38f000e1913346a0f478bd45c02c3267a1996a"
+  },
+  {
+   "decoder": "arm_etmv3",
+   "longname": "ARM Embedded Trace Macroblock v3",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "946fcaae14baa121ea3c540590b0f2e015e68673ea29aba52d28f3a6f6c303bd"
+  },
+  {
+   "decoder": "arm_itm",
+   "longname": "ARM Instrumentation Trace Macroblock",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "2d2b522c4499e65c6dd3bee361ce998bda05e22cfff24245edee891c49138242"
+  },
+  {
+   "decoder": "arm_tpiu",
+   "longname": "ARM Trace Port Interface Unit",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "269277fae9411e7f0c5f33c9dfbf01ce252857e525b250fec979b894d8f66825"
+  },
+  {
+   "decoder": "atsha204a",
+   "longname": "Microchip ATSHA204A",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Security/crypto",
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "32053b0a1f01eadb0a523339192579ae36e804e504d6dd141dad3f76e050fdae"
+  },
+  {
+   "decoder": "aud",
+   "longname": "Advanced User Debugger",
+   "classification": "too_many_pins",
+   "reason": "6 required lines, V2 has 4 lane outputs",
+   "required_channels": [
+    "audck",
+    "naudsync",
+    "audata3",
+    "audata2",
+    "audata1",
+    "audata0"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "ab1e68a2c05e05c7b8a3337ed92d5ddef519193c8ab01052e12505e64b2b711a"
+  },
+  {
+   "decoder": "avr_isp",
+   "longname": "AVR In-System Programming",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "1e4cce00d17c8bfd6de1d0a5a2c3d5b59028ed81942c8b369e96b72cafbeb2a9"
+  },
+  {
+   "decoder": "avr_pdi",
+   "longname": "Atmel Program and Debug Interface",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "reset",
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "b90420348d31d7d46557c9584272069e08d65eb8f8b9685d999b815617001e14"
+  },
+  {
+   "decoder": "can",
+   "longname": "Controller Area Network",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "can_rx"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Automotive"
+   ],
+   "source_sha256": "9e14815b1b6d87320c38d4835a854911349d96ac6984b6172a61c1d3d7d33357"
+  },
+  {
+   "decoder": "cc1101",
+   "longname": "Texas Instruments CC1101",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "IC",
+    "Wireless/RF"
+   ],
+   "source_sha256": "1e46f28c889bc88ed1eb00c0e049f7527a8d074a7323bd993643900bc61dfd89"
+  },
+  {
+   "decoder": "cec",
+   "longname": "HDMI-CEC",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "cec"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Display",
+    "PC"
+   ],
+   "source_sha256": "b695d741adc9b78832714e5f4da466eec4de6518075967dc7438ed249fdd9838"
+  },
+  {
+   "decoder": "cfp",
+   "longname": "100 Gigabit C form-factor pluggable",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes mdio decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "mdio"
+   ],
+   "tags": [
+    "Networking"
+   ],
+   "source_sha256": "28a1a7bf4a3042082c781d90dafbe7c40b1febb19f310253278ecd0c7b50a64b"
+  },
+  {
+   "decoder": "counter",
+   "longname": "Edge counter",
+   "classification": "measurement_tool",
+   "reason": "tagged Util upstream, a measurement helper and not a protocol",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [
+    "reset"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Util"
+   ],
+   "source_sha256": "8528889c2d050779b340b12bf1ad2f3ecb490139a3c39e118d2f0b9da02a10fa"
+  },
+  {
+   "decoder": "dali",
+   "longname": "Digital Addressable Lighting Interface",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "dali"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "Lighting"
+   ],
+   "source_sha256": "406320c9a3fb50f00300bef2d5a2c5b858f078b14709b1bd4a2f545024b1c017"
+  },
+  {
+   "decoder": "dcf77",
+   "longname": "DCF77 time protocol",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Clock/timing"
+   ],
+   "source_sha256": "d50ed05cd538e1f95d0e6758684ff611291cb66326103fc4de52c34472d79ab9"
+  },
+  {
+   "decoder": "dmx512",
+   "longname": "Digital MultipleX 512",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite as dmx512.vcd, read back with the uart decoder",
+   "required_channels": [
+    "dmx"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "Lighting"
+   ],
+   "source_sha256": "cb2e97d40db05063e006cfa3e41ef08f4ab4e1ca0212e83f4ac7b924199632b8"
+  },
+  {
+   "decoder": "ds1307",
+   "longname": "Dallas DS1307",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Clock/timing",
+    "IC"
+   ],
+   "source_sha256": "e10687ad9d7567e6c1498de9f4c7b52770b2b95b0917e7593c3e20bd1528d68c"
+  },
+  {
+   "decoder": "ds2408",
+   "longname": "Maxim DS2408",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes onewire_network decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "onewire_network"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "IC"
+   ],
+   "source_sha256": "5c35f6edf1202580e60e82f255b7052bbba2711060512bcfcf6caabd0ae772dc"
+  },
+  {
+   "decoder": "ds243x",
+   "longname": "Maxim DS2432/3",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes onewire_network decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "onewire_network"
+   ],
+   "tags": [
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "25b142f06f6a737796055259e9c2a6c1ac8378dbdf7aa66344253e6460ef4976"
+  },
+  {
+   "decoder": "ds28ea00",
+   "longname": "Maxim DS28EA00 1-Wire digital thermometer",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes onewire_network decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "onewire_network"
+   ],
+   "tags": [
+    "IC",
+    "Sensor"
+   ],
+   "source_sha256": "b5ae4eddf5bd8b5aa7e69fc1cbd13d75b0b79623114f6e4153d9671a6ae3beb0"
+  },
+  {
+   "decoder": "dsi",
+   "longname": "Digital Serial Interface",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "dsi"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "Lighting"
+   ],
+   "source_sha256": "31350189752f49115889413eee70cf364cbb70ad76f217f020697c12900bb90a"
+  },
+  {
+   "decoder": "edid",
+   "longname": "Extended Display Identification Data",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Display",
+    "Memory",
+    "PC"
+   ],
+   "source_sha256": "542744f4360ce2203e4d353ad745fb3fbe46a4b9d4d0eb7caf7e5623b3e213b7"
+  },
+  {
+   "decoder": "eeprom24xx",
+   "longname": "24xx I²C EEPROM",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "de79f46abefc882514d883b44963baa9f1dadf3740170e5f83dcea67c2dab4f1"
+  },
+  {
+   "decoder": "eeprom93xx",
+   "longname": "93xx Microwire EEPROM",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes microwire decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "microwire"
+   ],
+   "tags": [
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "4fd5ef52749e28a12e0b4895589d678729a97adedf128c865497646533db5a9f"
+  },
+  {
+   "decoder": "em4100",
+   "longname": "RFID EM4100",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "RFID"
+   ],
+   "source_sha256": "b84c6c10536a91f9051f6f5945552ea80072a789ba19b9e41648dd268405b9c8"
+  },
+  {
+   "decoder": "em4305",
+   "longname": "RFID EM4205/EM4305",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "RFID"
+   ],
+   "source_sha256": "a484df215631e29f35efbbef03ff6cd60d62496e297019b0c3523262869746e9"
+  },
+  {
+   "decoder": "enc28j60",
+   "longname": "Microchip ENC28J60",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "Networking"
+   ],
+   "source_sha256": "f08a33b0e090525e4bb3fb0cde8b5f4ab5b54ec6a0dd04e942aae29b74cb46a7"
+  },
+  {
+   "decoder": "flexray",
+   "longname": "FlexRay",
+   "classification": "crc_too_wide",
+   "reason": "CRC-24 per frame. V2 CRC hardware stops at 16 bits, so the host would have to compute it",
+   "required_channels": [
+    "channel"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Automotive"
+   ],
+   "source_sha256": "c9c13577713b9b058d5b98e81cd63d69af66ab86100d554e82c11ff4240914a3"
+  },
+  {
+   "decoder": "gpib",
+   "longname": "General Purpose Interface Bus",
+   "classification": "too_many_pins",
+   "reason": "16 required lines, V2 has 4 lane outputs",
+   "required_channels": [
+    "dio1",
+    "dio2",
+    "dio3",
+    "dio4",
+    "dio5",
+    "dio6",
+    "dio7",
+    "dio8",
+    "eoi",
+    "dav",
+    "nrfd",
+    "ndac",
+    "ifc",
+    "srq",
+    "atn",
+    "ren"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [],
+   "source_sha256": "7b9634929cc573092b400ba3f170995894a5fc2eef7bb9fdaba3c1a6a7d33211"
+  },
+  {
+   "decoder": "graycode",
+   "longname": "Gray code and rotary encoder",
+   "classification": "measurement_tool",
+   "reason": "rotary position count, no message to check",
+   "required_channels": [],
+   "optional_channels": [
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Encoding"
+   ],
+   "source_sha256": "cc55f68d43aedf7b4c0912dc6683eee9cfdb6c26e5c7a5c91a1206f36ea7ebaa"
+  },
+  {
+   "decoder": "guess_bitrate",
+   "longname": "Guess bitrate/baudrate",
+   "classification": "measurement_tool",
+   "reason": "tagged Util upstream, a measurement helper and not a protocol",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Clock/timing",
+    "Util"
+   ],
+   "source_sha256": "958bb03ca8ee32610362c33e4d2d31159eff47a3db52fc8a5d15c6551108dcb9"
+  },
+  {
+   "decoder": "hdcp",
+   "longname": "HDCP over HDMI",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "PC",
+    "Security/crypto"
+   ],
+   "source_sha256": "e0dadb499d95914ab0eb59d5381c9448f9f7ea2a459a98ff08f62bf211600906"
+  },
+  {
+   "decoder": "i2c",
+   "longname": "Inter-Integrated Circuit",
+   "classification": "already_exercised",
+   "reason": "frozen V2 suite, verification/v2_decode.py",
+   "required_channels": [
+    "scl",
+    "sda"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "032d4118fb100d8f29bf361bfac534d3d9873411b0e889e2ce6bd4c1849500f7"
+  },
+  {
+   "decoder": "i2cdemux",
+   "longname": "I²C demultiplexer",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Util"
+   ],
+   "source_sha256": "21bd251b6a7ccce779d322c45c1c475f3b6c2e23cdf88a5dc4d285f533818f53"
+  },
+  {
+   "decoder": "i2cfilter",
+   "longname": "I²C filter",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Util"
+   ],
+   "source_sha256": "dae7982c0ad5cdb159fd42fa88050bc6cb270c2780937635bbacd725d405a227"
+  },
+  {
+   "decoder": "i2s",
+   "longname": "Integrated Interchip Sound",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "sck",
+    "ws",
+    "sd"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Audio",
+    "PC"
+   ],
+   "source_sha256": "4268cd5daba6e17126f123b8482d188579e9e3558012344e606c0c893d6d21bb"
+  },
+  {
+   "decoder": "iec",
+   "longname": "Commodore bus",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data",
+    "clk",
+    "atn"
+   ],
+   "optional_channels": [
+    "srq"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [],
+   "source_sha256": "4677cb9be28cff3533408d82838731ad65bbeb96e82d082350c906d6ecc85348"
+  },
+  {
+   "decoder": "ieee488",
+   "longname": "IEEE-488 GPIB/HPIB/IEC",
+   "classification": "too_many_pins",
+   "reason": "eight data lines plus handshake. Its serial variant is the same wire as iec, which stays eligible",
+   "required_channels": [
+    "dio1"
+   ],
+   "optional_channels": [
+    "dio2",
+    "dio3",
+    "dio4",
+    "dio5",
+    "dio6",
+    "dio7",
+    "dio8",
+    "eoi",
+    "dav",
+    "nrfd",
+    "ndac",
+    "ifc",
+    "srq",
+    "atn",
+    "ren",
+    "clk"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "PC",
+    "Retro computing"
+   ],
+   "source_sha256": "4994364a4ead1ba7756250b3efe2c0a9eeb5e87f825d53969730e8a86ff7d964"
+  },
+  {
+   "decoder": "ir_nec",
+   "longname": "IR NEC",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "ir"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IR"
+   ],
+   "source_sha256": "102464174f037d1c89f684e1c47ab7e1ee806b0f35ab983414d0c300063bb1cb"
+  },
+  {
+   "decoder": "ir_rc5",
+   "longname": "IR RC-5",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "ir"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IR"
+   ],
+   "source_sha256": "9ebd9b66244dd58ba2cae845cd7dfe4fe2c2ca997ad15472f097f8d5cf9eb9ba"
+  },
+  {
+   "decoder": "ir_rc6",
+   "longname": "IR RC-6",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "ir"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IR"
+   ],
+   "source_sha256": "45f2c294bc2520d8e5a930763528ed0b279ca47d98dda9029f8034b6f4a2f6ec"
+  },
+  {
+   "decoder": "jitter",
+   "longname": "Timing jitter calculation",
+   "classification": "measurement_tool",
+   "reason": "tagged Util upstream, a measurement helper and not a protocol",
+   "required_channels": [
+    "clk",
+    "sig"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Clock/timing",
+    "Util"
+   ],
+   "source_sha256": "968cfe90756d66fa1f70a1b65b049e7cd49842e5f44bd41adaa7ae91ff9e8130"
+  },
+  {
+   "decoder": "jtag",
+   "longname": "Joint Test Action Group (IEEE 1149.1)",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "tdi",
+    "tdo",
+    "tck",
+    "tms"
+   ],
+   "optional_channels": [
+    "trst",
+    "srst",
+    "rtck"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "86829c47583a2eb5a30f5165958be946c30d39b1c97f4e52a79e6519d466107f"
+  },
+  {
+   "decoder": "jtag_ejtag",
+   "longname": "Joint Test Action Group / EJTAG (MIPS)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes jtag decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "jtag"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "1e38940a70ab7696fc0913cea6215833ae79438d8fca1a2ba6638c5724b24b72"
+  },
+  {
+   "decoder": "jtag_stm32",
+   "longname": "Joint Test Action Group / ST STM32",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes jtag decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "jtag"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "dc4c5a7482f851f4e1028b43ef524c6edad93ef80c329b9ff682988a7d75e35f"
+  },
+  {
+   "decoder": "lin",
+   "longname": "Local Interconnect Network",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Automotive"
+   ],
+   "source_sha256": "6a534c4522eef9456eceb13c27712c326a52deec3e298af379b9195099f43ec5"
+  },
+  {
+   "decoder": "lm75",
+   "longname": "National LM75",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Sensor"
+   ],
+   "source_sha256": "80a1c9d0b13f867068f67787be063d52119803b4819005d285e90cf901ce5054"
+  },
+  {
+   "decoder": "lpc",
+   "longname": "Low Pin Count",
+   "classification": "too_many_pins",
+   "reason": "6 required lines, V2 has 4 lane outputs",
+   "required_channels": [
+    "lframe",
+    "lclk",
+    "lad0",
+    "lad1",
+    "lad2",
+    "lad3"
+   ],
+   "optional_channels": [
+    "lreset",
+    "ldrq",
+    "serirq",
+    "clkrun",
+    "lpme",
+    "lpcpd",
+    "lsmi"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "PC"
+   ],
+   "source_sha256": "99ce9cefe7c5d6f1331f3c8bab113145501b3b7ad2e2656b00d1f661cbbb6268"
+  },
+  {
+   "decoder": "maple_bus",
+   "longname": "SEGA Maple bus",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "sdcka",
+    "sdckb"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Retro computing"
+   ],
+   "source_sha256": "d7fc5e36f02e3eed593319fca570b9f79f786cd99077370cf2b93f792b1f9abd"
+  },
+  {
+   "decoder": "max7219",
+   "longname": "Maxim MAX7219/MAX7221",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Display"
+   ],
+   "source_sha256": "d191d0947fce2ccf0aed6bca8e022fcd42e777f56178e6ced1a445a9221680d4"
+  },
+  {
+   "decoder": "mcs48",
+   "longname": "Intel MCS-48",
+   "classification": "too_many_pins",
+   "reason": "14 required lines, V2 has 4 lane outputs",
+   "required_channels": [
+    "ale",
+    "psen",
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7",
+    "a8",
+    "a9",
+    "a10",
+    "a11"
+   ],
+   "optional_channels": [
+    "a12"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Retro computing"
+   ],
+   "source_sha256": "12c9a144e05463bf46504a311ec010a21469d424e8f7f6db393ff2c68e96ee49"
+  },
+  {
+   "decoder": "mdio",
+   "longname": "Management Data Input/Output",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "mdc",
+    "mdio"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Networking"
+   ],
+   "source_sha256": "6ffd3a032161b110ad75aa6f7968108cab71f969519f5194030b004772aed43c"
+  },
+  {
+   "decoder": "microwire",
+   "longname": "Microwire",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite as microwire_write.vcd, read back with the spi decoder",
+   "required_channels": [
+    "cs",
+    "sk",
+    "si",
+    "so"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "9b317fac646db766a9bada94f68520a76a70d2803fbf566fda12be0db848d5f2"
+  },
+  {
+   "decoder": "midi",
+   "longname": "Musical Instrument Digital Interface",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Audio",
+    "PC"
+   ],
+   "source_sha256": "2cdf86091a908f6e475f12657ee675cb70831f1230d4ddee19eecc7e99999a36"
+  },
+  {
+   "decoder": "miller",
+   "longname": "Miller encoding",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Encoding"
+   ],
+   "source_sha256": "81c4872f6a4892d70393657bdd61cb7413a53710d13bdb23f3d827c2684f77f7"
+  },
+  {
+   "decoder": "mlx90614",
+   "longname": "Melexis MLX90614",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "IC",
+    "Sensor"
+   ],
+   "source_sha256": "d4807434e7cc55a898e50d04389702fcad2b4344739fb5e40004f95bbec90a26"
+  },
+  {
+   "decoder": "modbus",
+   "longname": "Modbus RTU over RS232/RS485",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "05260fdbe6e5fddcb2ccd2fbaad4948b7c6ad2f17001c7560cd2cd024ecf96b7"
+  },
+  {
+   "decoder": "morse",
+   "longname": "Morse code",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Encoding"
+   ],
+   "source_sha256": "16083257db91ba052cad65ef6c1e78a386dbf94845bbb0d4ee204fff7ddb06e2"
+  },
+  {
+   "decoder": "mrf24j40",
+   "longname": "Microchip MRF24J40",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "IC",
+    "Wireless/RF"
+   ],
+   "source_sha256": "ddbbf36c1113fe8ccc2426bc16f7fbf3d20e603860d23d660cdf47e6fa2497c0"
+  },
+  {
+   "decoder": "mxc6225xu",
+   "longname": "MEMSIC MXC6225XU",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "IC",
+    "Sensor"
+   ],
+   "source_sha256": "a25f9ab9e3ab588b5155750099a02d75053b3903497a1ca3692b87fc9221bf90"
+  },
+  {
+   "decoder": "nes_gamepad",
+   "longname": "Nintendo Entertainment System gamepad",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Retro computing"
+   ],
+   "source_sha256": "86cfb79bd0f350df5791033af1f51915b02ac381c3f4e8f14fd7509c76e2e4f5"
+  },
+  {
+   "decoder": "nrf24l01",
+   "longname": "Nordic Semiconductor nRF24L01(+)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "IC",
+    "Wireless/RF"
+   ],
+   "source_sha256": "39482801dc8a658dc538bbb3bcdda71e70091705ceca2aeb4c968a3e8bbd2fe8"
+  },
+  {
+   "decoder": "nunchuk",
+   "longname": "Nintendo Wii Nunchuk",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Sensor"
+   ],
+   "source_sha256": "8d9766fa627251a9ebf597ca18953891e90becbf6c44982d291203c46a32acf2"
+  },
+  {
+   "decoder": "onewire_link",
+   "longname": "1-Wire serial communication bus (link layer)",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "owr"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "17548367901fd3654ca81d1cc38bbb101a1b5f8b4c5ebe5c1e10a8908424fa67"
+  },
+  {
+   "decoder": "onewire_network",
+   "longname": "1-Wire serial communication bus (network layer)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes onewire_link decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "onewire_link"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "5e0a765f1d90df26ff0416a1a1af9d8cc45002c07a205ff2b0831904fb9d8421"
+  },
+  {
+   "decoder": "ook",
+   "longname": "On-off keying",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Encoding"
+   ],
+   "source_sha256": "6816ee6175f3f216fd6fbf4a2ccaa75a1e2910e9abb0b1a81e252464b6516904"
+  },
+  {
+   "decoder": "ook_oregon",
+   "longname": "Oregon Scientific",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes ook decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "ook"
+   ],
+   "tags": [
+    "Sensor"
+   ],
+   "source_sha256": "cb08057e3a602c0e6ddadb8baade6cc33b21ef87b9853b1bc5e7383abbbce5a5"
+  },
+  {
+   "decoder": "ook_vis",
+   "longname": "On-off keying visualisation",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes ook decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "ook"
+   ],
+   "tags": [
+    "Encoding"
+   ],
+   "source_sha256": "ab5539a6c96883e98bd6bc06ab9fb2a0d34daf2a0a7bdd354abbad634818ca39"
+  },
+  {
+   "decoder": "pan1321",
+   "longname": "Panasonic PAN1321",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes uart decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "uart"
+   ],
+   "tags": [
+    "Wireless/RF"
+   ],
+   "source_sha256": "2d12e85335f0f00f57e4de12afcf765912878212f6f4f1b0925cf0425b1635c2"
+  },
+  {
+   "decoder": "parallel",
+   "longname": "Parallel sync bus",
+   "classification": "measurement_tool",
+   "reason": "tagged Util upstream, a measurement helper and not a protocol",
+   "required_channels": [],
+   "optional_channels": [
+    "clk",
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Util"
+   ],
+   "source_sha256": "84e03146b892d93b788dd37d94df9d9db6d32e193dcbc2167ef8cfa3a33ed128"
+  },
+  {
+   "decoder": "pca9571",
+   "longname": "NXP PCA9571",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "IC"
+   ],
+   "source_sha256": "69b5ca32c5badac786b8f82ded9afed78bb362bbd2395c9689436da2112d5a9f"
+  },
+  {
+   "decoder": "ps2",
+   "longname": "PS/2",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "clk",
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "PC"
+   ],
+   "source_sha256": "c347587c7bd3db58633e790bb1352948fc2d72e3ae6e8444341c990394b9095b"
+  },
+  {
+   "decoder": "pwm",
+   "longname": "Pulse-width modulation",
+   "classification": "measurement_tool",
+   "reason": "duty-cycle measurement, no message to check",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Encoding"
+   ],
+   "source_sha256": "f76cf012262105edd2c4ed90fbaef2ecf9e5c9035776721450dcbcae3dfbeaef"
+  },
+  {
+   "decoder": "qi",
+   "longname": "Qi charger protocol",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "qi"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "Wireless/RF"
+   ],
+   "source_sha256": "7a21199c4e6c639b8519b3980427c6b4e76910c60ebe01fd6aea438f6ebebb1f"
+  },
+  {
+   "decoder": "rc_encode",
+   "longname": "Remote control encoder",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "IR"
+   ],
+   "source_sha256": "e27b21043b5d49607ccfeabe087745bb9429d29bc887bad41fec0042b10e837a"
+  },
+  {
+   "decoder": "rfm12",
+   "longname": "HopeRF RFM12",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Wireless/RF"
+   ],
+   "source_sha256": "fef39af1c9ef3935a6cba23830d7c8dd567933f50ff56536633e632faa63b3f3"
+  },
+  {
+   "decoder": "rgb_led_spi",
+   "longname": "RGB LED string decoder (SPI)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Display"
+   ],
+   "source_sha256": "0594526705bf8c58d5e83ff696099e7878a5daf06a22d8189b00a62f8fd4dcf3"
+  },
+  {
+   "decoder": "rgb_led_ws281x",
+   "longname": "RGB LED string decoder (WS281x)",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "din"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Display",
+    "IC"
+   ],
+   "source_sha256": "2fc807867c0a61320888dab434d804e36e261393ba8e52ca45fdb20f2b9364d9"
+  },
+  {
+   "decoder": "rtc8564",
+   "longname": "Epson RTC-8564 JE/NB",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Clock/timing"
+   ],
+   "source_sha256": "eafb9a55c0bdfc881bf30f5c1613b6097b6adf398911497936f906e2c528d551"
+  },
+  {
+   "decoder": "sda2506",
+   "longname": "Siemens SDA 2506-5",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "clk",
+    "d",
+    "ce"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "351faed5969fdbce0e06aca52386498efd46f3194fb9c3ca306c562b4d26d6c3"
+  },
+  {
+   "decoder": "sdcard_sd",
+   "longname": "Secure Digital card (SD mode)",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "cmd",
+    "clk"
+   ],
+   "optional_channels": [
+    "dat0",
+    "dat1",
+    "dat2",
+    "dat3"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Memory"
+   ],
+   "source_sha256": "c101d5aef20b8fca9fa6b325263fccccc5ff7147c7d5284cdc3331635c19a79b"
+  },
+  {
+   "decoder": "sdcard_spi",
+   "longname": "Secure Digital card (SPI mode)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Memory"
+   ],
+   "source_sha256": "0b2bd8f7b838006c794fedacef02d62efe5bd8ad5f8783ec210c6e238bcb8d47"
+  },
+  {
+   "decoder": "seven_segment",
+   "longname": "7-segment display",
+   "classification": "too_many_pins",
+   "reason": "7 required lines, V2 has 4 lane outputs",
+   "required_channels": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "optional_channels": [
+    "dp"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Display"
+   ],
+   "source_sha256": "5b919b789c382258c151bd59dc2111d6a39a94b4a37f6b6e8ff2f4940a2d920f"
+  },
+  {
+   "decoder": "signature",
+   "longname": "Signature analysis",
+   "classification": "measurement_tool",
+   "reason": "tagged Util upstream, a measurement helper and not a protocol",
+   "required_channels": [
+    "start",
+    "stop",
+    "clk",
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Debug/trace",
+    "Util",
+    "Encoding"
+   ],
+   "source_sha256": "de0ed8c45e841ac7deda4e422d74e3a1b0f93db81fc0c3ddf0fd89288172438c"
+  },
+  {
+   "decoder": "spdif",
+   "longname": "Sony/Philips Digital Interface Format",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Audio",
+    "PC"
+   ],
+   "source_sha256": "ff815218198446ba18b4ae16b64ec837a8a8321927a5720523b432a518074689"
+  },
+  {
+   "decoder": "spi",
+   "longname": "Serial Peripheral Interface",
+   "classification": "already_exercised",
+   "reason": "frozen V2 suite, verification/v2_decode.py",
+   "required_channels": [
+    "clk"
+   ],
+   "optional_channels": [
+    "miso",
+    "mosi",
+    "cs"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "5945cb45d99cd2f10ba063d2e4be95211149ee86c6ab397afd7de90e8ea62f4d"
+  },
+  {
+   "decoder": "spiflash",
+   "longname": "SPI flash/EEPROM chips",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "fcae94a27dd42dad7b00b292afab4ef2479f91759c99d4ac2ce65f3489eb6fe2"
+  },
+  {
+   "decoder": "ssi32",
+   "longname": "Synchronous Serial Interface (32bit)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "c39e0971a7203b10c6ac57ea1122dac31fa6d75ecbdb25249bec419477cb2eb4"
+  },
+  {
+   "decoder": "st7735",
+   "longname": "Sitronix ST7735",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "cs",
+    "clk",
+    "mosi",
+    "dc"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Display",
+    "IC"
+   ],
+   "source_sha256": "931e95e4542116ba28eb21e12d224a913a1e1c598f0a39844fd6a491d918bf1b"
+  },
+  {
+   "decoder": "stepper_motor",
+   "longname": "Stepper motor position / speed",
+   "classification": "measurement_tool",
+   "reason": "step and direction position count, no message to check",
+   "required_channels": [
+    "step",
+    "dir"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "8cc6a5c5ab651574ad53c54dcb602ec8fe11768a8f735a2d88d20abb28c0c13a"
+  },
+  {
+   "decoder": "swd",
+   "longname": "Serial Wire Debug",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "swclk",
+    "swdio"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "13837a660e574e09a682482a29e48f79a976e1c7740ecb3fc4525db50df0ea4a"
+  },
+  {
+   "decoder": "swim",
+   "longname": "STM8 SWIM bus",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "swim"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Debug/trace"
+   ],
+   "source_sha256": "0c09eefe779f12b6737f9b98d191de65f86ba581e5d8b565906bcda5cc2f32b2"
+  },
+  {
+   "decoder": "t55xx",
+   "longname": "RFID T55xx",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "RFID"
+   ],
+   "source_sha256": "dc5866747798a2f3cbd9f63a13003e93cb1e1800fef1c996df2c6341977d62d1"
+  },
+  {
+   "decoder": "tca6408a",
+   "longname": "Texas Instruments TCA6408A",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "IC"
+   ],
+   "source_sha256": "d1fddb3ba905a950b70fd4b12c4c8b91aae1bab54b037ac27a8627c68642c593"
+  },
+  {
+   "decoder": "tdm_audio",
+   "longname": "Time division multiplex audio",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "clock",
+    "frame",
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Audio"
+   ],
+   "source_sha256": "8e082beb65c08fa25710beaa46040cd56f1a8f8de0e3288721fc9b615ed89216"
+  },
+  {
+   "decoder": "timing",
+   "longname": "Timing calculation with frequency and averaging",
+   "classification": "measurement_tool",
+   "reason": "tagged Util upstream, a measurement helper and not a protocol",
+   "required_channels": [
+    "data"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Clock/timing",
+    "Util"
+   ],
+   "source_sha256": "31afe5e87a5cb8a187572f3b91e866fdc6efe956f1bc0ec59b28266319f29039"
+  },
+  {
+   "decoder": "tlc5620",
+   "longname": "Texas Instruments TLC5620",
+   "classification": "eligible",
+   "reason": "own digital wire protocol within four lane outputs",
+   "required_channels": [
+    "clk",
+    "data"
+   ],
+   "optional_channels": [
+    "load",
+    "ldac"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "IC",
+    "Analog/digital"
+   ],
+   "source_sha256": "990526189ff9b83c8cf3b0a3307375008ef92f602fa6fddde56783ab02cf25dc"
+  },
+  {
+   "decoder": "uart",
+   "longname": "Universal Asynchronous Receiver/Transmitter",
+   "classification": "already_exercised",
+   "reason": "frozen V2 suite, verification/v2_decode.py",
+   "required_channels": [],
+   "optional_channels": [
+    "rx",
+    "tx"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial"
+   ],
+   "source_sha256": "5d5a33d4ea95ef3caaccfcffe1f46de149086ae580fbe6bed5b3d43de6f3da44"
+  },
+  {
+   "decoder": "usb_packet",
+   "longname": "Universal Serial Bus (LS/FS) packet",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes usb_signalling decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "usb_signalling"
+   ],
+   "tags": [
+    "PC"
+   ],
+   "source_sha256": "f7705a9bb52dff32fa32834027992678cd55b390f912bc940ca0e6fc6efba7ab"
+  },
+  {
+   "decoder": "usb_power_delivery",
+   "longname": "USB Power Delivery",
+   "classification": "crc_too_wide",
+   "reason": "CRC-32 per message. V2 CRC hardware stops at 16 bits, so the host would have to compute it",
+   "required_channels": [
+    "cc1"
+   ],
+   "optional_channels": [
+    "cc2"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "PC"
+   ],
+   "source_sha256": "747b50f153822be67b7646c58769127c7872f153b8ad507deed4fa5d06a81984"
+  },
+  {
+   "decoder": "usb_request",
+   "longname": "Universal Serial Bus (LS/FS) transaction/request",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes usb_packet decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "usb_packet"
+   ],
+   "tags": [
+    "PC"
+   ],
+   "source_sha256": "8b6a5a419d5288346297b026b69d6e66b8f82ff5553839b468cf7479c58b3bf8"
+  },
+  {
+   "decoder": "usb_signalling",
+   "longname": "Universal Serial Bus (LS/FS) signalling",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "dp",
+    "dm"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "PC"
+   ],
+   "source_sha256": "f44caa6197131af410dad552e33220dc5eea293e9d9458865a3bc0bed0b0269d"
+  },
+  {
+   "decoder": "wiegand",
+   "longname": "Wiegand interface",
+   "classification": "already_exercised",
+   "reason": "earlier waveform suite, verification/upstream.py",
+   "required_channels": [
+    "d0",
+    "d1"
+   ],
+   "optional_channels": [],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Embedded/industrial",
+    "RFID"
+   ],
+   "source_sha256": "0a5ac05a6d31cae718a9b77e016d303064bf377dac403bf887fdd23aae65946e"
+  },
+  {
+   "decoder": "x2444m",
+   "longname": "Xicor X2444M/P",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes spi decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "spi"
+   ],
+   "tags": [
+    "IC",
+    "Memory"
+   ],
+   "source_sha256": "ab5fbf7a5192b9901af3955d7207df426cde3f82b37d4e4b51bacd0c5b019215"
+  },
+  {
+   "decoder": "xfp",
+   "longname": "10 Gigabit Small Form Factor Pluggable Module (XFP)",
+   "classification": "stacked",
+   "reason": "no wire of its own, consumes i2c decoder output",
+   "required_channels": [],
+   "optional_channels": [],
+   "inputs": [
+    "i2c"
+   ],
+   "tags": [
+    "Networking"
+   ],
+   "source_sha256": "c2a6961a8234ac0eae4e8da71508b260eee8aff90920f74af7847232a3e5b58c"
+  },
+  {
+   "decoder": "z80",
+   "longname": "Zilog Z80 CPU",
+   "classification": "too_many_pins",
+   "reason": "11 required lines, V2 has 4 lane outputs",
+   "required_channels": [
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7",
+    "m1",
+    "rd",
+    "wr"
+   ],
+   "optional_channels": [
+    "mreq",
+    "iorq",
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "a4",
+    "a5",
+    "a6",
+    "a7",
+    "a8",
+    "a9",
+    "a10",
+    "a11",
+    "a12",
+    "a13",
+    "a14",
+    "a15"
+   ],
+   "inputs": [
+    "logic"
+   ],
+   "tags": [
+    "Retro computing"
+   ],
+   "source_sha256": "109ac14d4d79195b03b603eb44c5c1c0696f66c8ab0fa0cfe1508446d5b1686a"
+  }
+ ]
+}
