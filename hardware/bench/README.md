@@ -2,7 +2,7 @@
 
 Frozen V2 (`60198ea`) on a Tang Nano 20K, a Pico playing an unknown chip, and a Pico driving the bus.
 The host learns the unknown chip through V2's own shadow comparator, loads the result into V2's SRAM,
-swaps V2 in for the chip, then has V2 catch a fault one clock wide.
+swaps V2 in for the chip, then has V2 catch a wrong reply, one clock wide, injected inside its compare window.
 
 **Status: everything here passes in simulation. No board has been touched yet.**
 
@@ -66,10 +66,15 @@ python3 tools/wiring.py      # after editing wiring.json
   of its own, while its clock, sample and select inputs have one. With a device on its own clock that is a
   metastability risk. The FPGA wrapper fixes it outside V2. The real chip will need the same two flops on
   the board, or a device that shares its clock.
-- **V2 only compares while SCLK is low.** A reply edge lands anywhere within SCLK high because the clocks are
-  separate, so comparing there would raise false alarms. A fault that lives only in SCLK high is not caught.
+- **V2 does not catch every one-clock glitch.** This bench's shadow program compares on every V2 clock, but
+  only inside one window per symbol: about 22 of the 108 clocks, starting just after SCLK falls. A one-clock
+  flip anywhere else is missed. Swept in simulation at 27 MHz in steps of 3 clocks: caught with the injector
+  waiting 0 to 21 clocks after SCLK falls, missed at 24 to 63. Comparing during SCLK high would raise false
+  alarms, because the reply edge comes from another clock and lands anywhere in there. The injector is aimed
+  inside the window on purpose.
 - **The analyzer can miss a real glitch.** One V2 clock is 37 ns and samples are 41.7 ns apart, so about one
-  fault in nine falls between samples. TRIG and the flight recorder always show it. For a picture that always
+  fault in nine falls between samples. When the fault is inside the compare window, TRIG and the flight
+  recorder still show it. For a picture that always
   shows the glitch, load the 13.5 MHz bitstream.
 - **Learning is not a proof.** The model is confirmed by random words plus a W-method suite. A device with
   a hidden state behind a longer secret than those words reach would get through.

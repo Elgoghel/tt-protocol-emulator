@@ -183,7 +183,8 @@ class Bench:
         return words
 
     def fault(self, m, word, symbol, wait=8, post=200, full=True):
-        """Flip the reply for one V2 clock. Needs shadow(m, record=post) loaded."""
+        """Flip the reply for one V2 clock. Needs shadow(m, record=post) loaded.
+        Returns None if V2 missed it, which it does outside the compare window."""
         self.v2.xfer(csr(3, 34, 1) + GO)
         before = int(self.target.cmd("stat").split()[-1])
         self.target.cmd(f"fault {symbol} {wait}")

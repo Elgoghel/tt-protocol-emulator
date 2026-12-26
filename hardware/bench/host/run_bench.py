@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Learn the chip on the breadboard, replace it with V2, catch a one-clock fault.
+"""Learn the chip on the breadboard, replace it with V2, catch a one-clock wrong reply
+inside V2's compare window.
 
     python3 run_bench.py                 find the boards and run everything
     python3 run_bench.py --sim           same code against the simulated bench
