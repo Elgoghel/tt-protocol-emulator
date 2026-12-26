@@ -18,6 +18,9 @@ flatten
 select -assert-count 4 t:{MACRO}
 expose -evert t:{MACRO}
 select -assert-none t:{MACRO}
+# Each lane keeps its own copy of the pad synchronizer. Merge equal copies on
+# both sides, or only the netlist without RTL attributes would merge them.
+setattr -unset keep c:*
 opt_clean
 opt -full
 memory_map

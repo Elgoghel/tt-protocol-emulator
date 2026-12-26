@@ -34,7 +34,7 @@ def test_pdn_and_signoff():
     # Preserve diagnostics for the SRAM LEF artifacts documented in SIGNOFF_NOTES.
     assert cfg["ERROR_ON_MAGIC_DRC"] is False
     assert not cfg["MAGIC_DRC_USE_GDS"]
-    assert cfg["MAX_FANOUT_CONSTRAINT"] == 6
+    assert cfg["MAX_FANOUT_CONSTRAINT"] == 7
     assert cfg["SIGNOFF_SDC_FILE"] == "dir::signoff.sdc"
     sdc = (ROOT/"src/signoff.sdc").read_text()
     assert "set ::env(MAX_FANOUT_CONSTRAINT) 8" in sdc

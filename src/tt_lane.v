@@ -230,10 +230,39 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
     // Only qualify issue, never use a speculative key to retire on its own.
     wire event_valid = evt != E_NONE && (evt != E_EXT_SYNC || ext_sync);
     wire issue = run && !cancel && pending == 0 && event_valid;
+    // The pad decides late whether there is an edge, its polarity and the
+    // sampled bit. Compare every rule with all six results first, then let
+    // the pad select one match. A legacy key uses the same layout as stride 3.
+    wire [2:0] quiet_code = deadline && mask[0] ? (bit_cnt == 0 ? E_TIMER_LAST_BIT : E_TIMER_EXPIRED) :
+                            !mask[2] ? E_NONE : tx_ready ? E_FIFO_TX_READY :
+                            glitch ? E_GLITCH_OR_SKEW : E_EXT_SYNC;
+    wire [1:0] row_stride = compact ? stride : 2'd3;
+    wire queued_value = compact ? head_data : edge_head;
+    wire edge_now = queued || (mask[1] && (compact ? edge_valid : pin_in != last_in));
+    wire late_polarity = compact ? edge_polarity : pin_in;
+    wire late_sample = compact ? edge_sample : pin_in;
+    (* keep *) wire [7:0] quiet_match;  // {sample, rule}
+    (* keep *) wire [15:0] edge_match;  // {polarity, sample, rule}
     wire [3:0] hit;
-    genvar k;
+    genvar k, bit_value, direction;
     generate for (k=0;k<4;k=k+1) begin : entries
-        assign hit[k] = cam_valid[k] && cam_key[k] == key;
+        wire row = cam_valid[k] && cam_key[k][8:4] == base[8:4];
+        for (bit_value=0;bit_value<2;bit_value=bit_value+1) begin : samples
+            wire value = desc[43] && row_stride == 1 ? matched : queued ? queued_value : (bit_value != 0);
+            wire [3:0] quiet_low = row_stride == 3 ? {value,quiet_code} :
+                                   row_stride == 2 ? {base[3:2],quiet_code[0],value} :
+                                   row_stride == 1 ? {base[3:1],value} : base[3:0];
+            assign quiet_match[4*bit_value+k] = row && cam_key[k][3:0] == quiet_low;
+            for (direction=0;direction<2;direction=direction+1) begin : directions
+                wire high = queued ? edge_head : (direction != 0);
+                wire [2:0] code = high ? E_PIN_RISE : E_PIN_FALL;
+                wire [3:0] low = row_stride == 3 ? {value,code} : row_stride == 2 ? {base[3:2],code[0],value} :
+                                 row_stride == 1 ? {base[3:1],value} : base[3:0];
+                assign edge_match[8*direction+4*bit_value+k] = row && cam_key[k][3:0] == low;
+            end
+        end
+        assign hit[k] = edge_now ? edge_match[{late_polarity,late_sample,2'd0}+k] :
+                                   quiet_match[{late_sample,2'd0}+k];
     end endgenerate
     wire cam_hit = issue && |hit;
     wire [31:0] hot = hit[0] ? cam_word[0] : hit[1] ? cam_word[1] :
@@ -246,11 +275,24 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
                     timer_is_two && !event_valid;
     wire spec_hit = !compact && issue && spec[1] && tag == key && timer_is_zero && !cam_hit && !queued && !fresh;
     wire bypass = cam_hit || spec_hit;
-    wire demand = issue && !bypass;
-    wire retire = !cancel && (pending[1] || bypass);
+    // The token can arrive last: lane 1 may cancel a lane 0 launch on the
+    // same edge. Resolve both cases first, then let the token pick one.
+    wire idle = run && !cancel && pending == 0;
+    wire token_event = !edge_now && quiet_code == E_EXT_SYNC;
+    wire other_event = edge_now || (quiet_code != E_NONE && quiet_code != E_EXT_SYNC);
+    wire inline_match = |hit || (!compact && spec[1] && tag == key &&
+                                 timer_is_zero && !queued && !fresh);
+    (* keep *) wire retire_now = !cancel && (pending[1] || (idle && other_event && inline_match));
+    (* keep *) wire retire_token = idle && token_event && inline_match;
+    (* keep *) wire demand_now = idle && other_event && !inline_match;
+    (* keep *) wire demand_token = idle && token_event && !inline_match;
+    wire retire = retire_now || (retire_token && ext_sync);
+    wire demand = demand_now || (demand_token && ext_sync);
     wire select_hot = pending == 0 && |hit;
     wire [31:0] action = select_hot ? hot : table_data;
-    wire sample_bit = bypass ? operand : sample_q;
+    // An action retires inline only while nothing is pending. Select on that
+    // registered state, not on the late hit.
+    wire sample_bit = pending == 0 ? operand : sample_q;
     assign request = demand || prefetch;
     assign table_addr = prefetch ? {state,pin_in,bit_cnt == 0 ?
                                     E_TIMER_LAST_BIT : E_TIMER_EXPIRED} : key;
@@ -363,12 +405,29 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
                      (stream_in && boundary && (!desc[45] || match_next)));
 
     // Compare the independent decrement and reload candidates in parallel.
-    wire reload = retire && (compact || |w_reload);
+    // Decode every stored reload value before the rule is known. The match
+    // then selects four flags, not a value that still needs comparing.
+    function automatic [3:0] reload_flags;
+        input [11:0] word; // action bits 17:6
+        input is_compact, fast;
+        reg [11:0] value;
+        begin
+            value = {word[11] && !is_compact, word[10:0]};
+            reload_flags = {value == (fast ? 3 : 4), value == (fast ? 2 : 3),
+                            value <= (fast ? 1 : 2), value != 0};
+        end
+    endfunction
+    (* keep *) wire [19:0] flags = {reload_flags(table_data[17:6],compact,cfg_fast),
+        reload_flags(cam_word[3][17:6],compact,cfg_fast), reload_flags(cam_word[2][17:6],compact,cfg_fast),
+        reload_flags(cam_word[1][17:6],compact,cfg_fast), reload_flags(cam_word[0][17:6],compact,cfg_fast)};
+    wire [3:0] flag = !select_hot ? flags[19:16] : hit[0] ? flags[3:0] : hit[1] ? flags[7:4] :
+                      hit[2] ? flags[11:8] : flags[15:12];
+    wire reload = retire && (compact || flag[0]);
     wire [31:0] shifted_frame = cfg_shift_msb_first ? (rx_shifted & frame_mask) :
                                ((rx_shifted >> (32 - cfg_frame_bits)) & frame_mask);
     always @(posedge clk) begin
         if (!rst_n || !run || cancel) timer_armed <= 0;
-        else if (retire) timer_armed <= |w_reload;
+        else if (retire) timer_armed <= flag[0];
     end
     always @(posedge clk) begin
         if (!rst_n || !run) begin
@@ -377,9 +436,9 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
             timer_is_two <= 0;
             commit_valid <= 0;
         end else begin
-            timer_is_zero <= cancel || (reload ? w_reload <= (cfg_fast ? 1 : 2) : (timer <= 1));
-            timer_is_one <= !cancel && (reload ? w_reload == (cfg_fast ? 2 : 3) : timer == 2);
-            timer_is_two <= !cancel && (reload ? w_reload == (cfg_fast ? 3 : 4) : timer == 3);
+            timer_is_zero <= cancel || (reload ? flag[1] : (timer <= 1));
+            timer_is_one <= !cancel && (reload ? flag[2] : timer == 2);
+            timer_is_two <= !cancel && (reload ? flag[3] : timer == 3);
             commit_valid <= rx_write && !rx_full;
             commit_addr <= rx_wr;
             // Preserve pre-shift pushes in legacy programs.
@@ -585,7 +644,35 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
     end endgenerate
     generate if (PRESERVE_FAULT) begin : halt_select
         (* keep *) wire [3:0] outcomes = fault_by_inputs;
-        assign retire_fault = compact ? (mismatch && retire) : outcomes[{observe,pin_in}];
+        // Compact rules never read pin_in. Reuse their early matches, so that
+        // no path crosses this lane through the unused legacy decoder.
+        wire quiet_valid = quiet_code != E_NONE && (quiet_code != E_EXT_SYNC || ext_sync);
+        (* keep *) wire [3:0] quiet_fault; // {observe, sample}
+        (* keep *) wire [7:0] edge_fault;  // {observe, polarity, sample}
+        genvar pick;
+        for (obs=0;obs<2;obs=obs+1) begin : compact_view
+            wire enabled = run && cfg_oracle_mode && !divergence_flag;
+            wire row_fault = pending[1] &&
+                fails(table_data[19:17], checking, pin_v, pin_z, (obs != 0), tx_bit, crc[15]);
+            wire [3:0] rule_fault;
+            for (j=0;j<4;j=j+1) begin : rules
+                assign rule_fault[j] = fails(cam_word[j][19:17], checking, pin_v, pin_z, (obs != 0), tx_bit, crc[15]);
+            end
+            for (pick=0;pick<6;pick=pick+1) begin : cases
+                wire [3:0] match = pick < 2 ? quiet_match[4*(pick%2) +: 4] : edge_match[4*((pick+2)%4) +: 4];
+                wire fault = enabled && (row_fault || (pending == 0 && (pick >= 2 || quiet_valid) &&
+                    (match[0] ? rule_fault[0] : match[1] ? rule_fault[1] :
+                     match[2] ? rule_fault[2] : match[3] && rule_fault[3])));
+                if (pick < 2) begin : no_edge
+                    assign quiet_fault[2*obs+pick] = fault;
+                end else begin : with_edge
+                    assign edge_fault[4*obs+pick-2] = fault;
+                end
+            end
+        end
+        wire compact_fault = !abort_event && (edge_now ?
+            edge_fault[{observe,late_polarity,late_sample}] : quiet_fault[{observe,late_sample}]);
+        assign retire_fault = compact ? compact_fault : outcomes[{observe,pin_in}];
     end else begin : unused_select
         assign retire_fault = compact ? (mismatch && retire) : fault_by_inputs[{observe,pin_in}];
     end endgenerate
@@ -614,6 +701,7 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
 `ifdef FORMAL
 `ifndef TOP_ONLY
     reg past_valid = 0;
+    integer slot;
     always @(posedge clk) begin
         if (!past_valid) assume(!rst_n);
         past_valid <= 1;
@@ -682,6 +770,8 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
         end
         // Combinational miter includes arbitrary SRAM data and duplicate CAM keys.
         assert(retire_fault == (mismatch && retire));
+        for (slot=0;slot<4;slot=slot+1)
+            assert(hit[slot] == (cam_valid[slot] && cam_key[slot] == key));
         if (cfg_oracle_mode) assert(!pin_oe);
         if (past_valid && $past(rst_n && run && divergence_flag)) begin
             assert(divergence_flag);
@@ -709,6 +799,7 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
     reg seen = 0;
     reg [1:0] outstanding;
     reg [2:0] model_pin;
+    integer rule;
     wire [31:0] instruction = pending[1] ? table_data :
         hit[0] ? cam_word[0] : hit[1] ? cam_word[1] : hit[2] ? cam_word[2] : cam_word[3];
     wire [8:0] linear = (base & ~(stride==3 ? 9'd15 : stride==2 ? 9'd3 :
@@ -729,6 +820,9 @@ module tt_lane #(parameter PRESERVE_FAULT = 1'b1, parameter ENABLE_STRIDE = 0) (
         if (!rst_n || !run || abort_event) outstanding <= 0;
         else outstanding <= {outstanding[0],request};
         if (seen) begin
+            assert(retire_fault == (mismatch && retire));
+            for (rule=0;rule<4;rule=rule+1)
+                assert(cancel || hit[rule] == (cam_valid[rule] && cam_key[rule] == key));
             assert(pending == outstanding);
             assert(!prefetch);
             assert(!cfg_oracle_mode || !pin_oe);
