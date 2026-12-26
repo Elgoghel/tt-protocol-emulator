@@ -128,6 +128,14 @@ def ticker(lane, pattern):
             blank(lane, t)), len(t)
 
 
+def metronome(lane, first, then):
+    """Free-running lane that toggles its pad at GO, first clocks later, and every then clocks after that."""
+    t = Rules()
+    t.add(0, LAST, 1, TOGGLE, first)
+    t.add(1, LAST, 1, TOGGLE, then)
+    return configure(1 << lane, state=0, mask=TIMER, idle=0) + link(1 << lane) + blank(lane, t), len(t)
+
+
 def blank(lane, words):
     """Every word the program does not use raises the lane error flag, so a stray lookup is visible."""
     return [x for k in range(512) for x in write_word(1 << lane, k, words.get(k, BLANK))]
