@@ -53,7 +53,9 @@ def rtl(name, saved=False):
     want = expected(c)
     match = fields == want and status == dict(errors=0, unsent=0)
     data = raw.read_bytes()
-    if match and not packed.exists():
+    if packed.exists():
+        assert lzma.decompress(packed.read_bytes()) == data, f'{name} pads differ from the committed capture'
+    else:
         packed.parent.mkdir(exist_ok=True)
         packed.write_bytes(lzma.compress(data, preset=9))
     return dict(result=c.grade if match else 'FAIL', words={str(i): w for i, (_, w) in sorted(c.lanes.items())},

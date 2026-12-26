@@ -22,8 +22,8 @@ NOTES = {
              'BCD fields. Marker bits, three parities and the missing 59th pulse come from the tables.',
     'cec': 'Four-block frames. The table releases the line for ACK but does not act on the answer. No arbitration. '
            'Bench models the follower.',
-    'ook': 'Sixteen-bit preamble and trailing stop one are table-made. Without the stop bit the decoder appends a false 1 '
-           'to frames ending in 0.',
+    'ook': 'Eight preamble ones and a trailing stop one are table-made. Without the stop bit the decoder appends a '
+           'false 1 to frames ending in 0.',
     'ir_rc6': 'Mode 0, envelope only, no 36 kHz carrier. Forty idle units between frames. With seven the decoder took '
               'part of the gap for a leader and lost a frame.',
     'sdcard_sd': 'CMD and CLK lines only. V2 sends both the host command and the R1 reply. CRC7 is computed on chip by one '
