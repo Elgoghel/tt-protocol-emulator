@@ -31,71 +31,123 @@ code,.mono,td{font-family:var(--mono);font-size:12px}
 .links a{color:var(--ink);text-decoration:none;white-space:nowrap}
 .links a:hover{color:var(--go);text-decoration:underline}
 main{padding:12px 24px 40px;max-width:1720px;margin:auto}
-.hero{display:grid;gap:3px;margin-bottom:12px}
-.hero h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;font-weight:680;text-wrap:balance}
-.keep{white-space:nowrap}
-.hero p{color:var(--muted);font-size:14.5px}
-.engine{display:flex;align-items:center;gap:8px;font:12px/1.5 var(--mono);color:#b9c5d4;margin-top:3px}
-.engine:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#6d7988}
+
+.hero{display:grid;gap:2px;margin-bottom:10px}
+.hero h1{font-size:25px;line-height:1.2;letter-spacing:-.02em;font-weight:680;text-wrap:balance}
+.hero p{color:var(--muted);font-size:14px}
+#live .hero{grid-template-columns:minmax(0,1fr) auto;gap:2px 24px}
+.engine{grid-column:2;grid-row:1/3;align-self:center;font:12px/1.5 var(--mono);color:#b9c5d4;padding-left:18px;position:relative;max-width:520px}
+.engine:before{content:"";position:absolute;left:2px;top:5px;width:8px;height:8px;border-radius:50%;background:#6d7988}
 .engine.on:before{background:var(--go)}.engine.off{color:var(--bad)}.engine.off:before{background:var(--bad)}
-.lab{display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;align-items:start}
-.control{display:grid;gap:10px}
-.right{display:grid;gap:10px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:9px;min-width:0}
-.actions{display:grid;grid-template-columns:1fr 1.12fr;gap:8px}
-.actions button{min-height:46px;font-weight:650;font-size:14px;padding:4px 8px}
-#run{background:var(--go);border-color:var(--go);color:#04231a}
-#run:hover:not(:disabled){background:#8af5d4}
-#run:disabled{background:#1c4a40;border-color:#1c4a40;color:#a6d8c9}
-#run.call{animation:call 1.7s ease-out infinite}
-@keyframes call{0%{box-shadow:0 0 0 0 #61efc38c}70%,100%{box-shadow:0 0 0 13px #61efc300}}
-#inject:not(:disabled){border-color:var(--bad);color:#ffb3b7;background:#2a1519}
-#inject:hover:not(:disabled){background:#40191f}
-.status{grid-column:1/-1;min-height:21px;font-size:13px}
-.status b{font-weight:600}
-.status.modified{color:var(--stim)}.status.error,.status.fault{color:#ff8e95}.status.done{color:var(--go)}
-.presets{display:grid;gap:6px}
-.presets button{text-align:left;padding:7px 11px;display:grid}
-.presets button b{font-weight:620}
-.presets button span{color:var(--muted);font-size:12px;line-height:1.35}
-.presets button[aria-pressed=true]{border-color:var(--go);background:#13251f}
-.dut{padding:10px 12px 11px}
+.card h2{font-size:13.5px;font-weight:640;white-space:nowrap}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .between{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.card h2{font-size:13.5px;font-weight:640}
-.small,.small select{font-size:12.5px}
-.dut p{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:4px}
-.grid{margin-top:7px;overflow:auto;max-height:312px}
+.small{font-size:12.5px}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.scenes button{display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 12px;align-items:center;text-align:left;padding:10px 14px 10px 12px;border-radius:9px;background:#16201f;border-color:#2f6d5c}
+.scenes button:hover:not(:disabled){background:#1a2c29;border-color:var(--go)}
+.scenes button[aria-pressed=true]{background:#133029;border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.scenes i{grid-row:1/3;width:38px;height:38px;border-radius:50%;background:var(--go);display:grid;place-items:center}
+.scenes button:disabled i{background:#3a6d60}
+.scenes b{font-size:15.5px;font-weight:660;line-height:1.3;color:var(--ink)}
+.scenes span{color:#a9b6c6;font-size:12.5px;line-height:1.35}
+.strip{display:flex;align-items:center;gap:8px 16px;min-height:46px;padding:6px 0;flex-wrap:wrap}
+.steps{display:flex;list-style:none;margin:0;padding:0;gap:4px;font-size:12.5px}
+.steps li{display:flex;align-items:center;gap:6px;color:var(--muted);padding:3px 10px 3px 5px;border-radius:99px;border:1px solid var(--line)}
+.steps li:before{content:attr(data-n);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#232c38;font:600 11px var(--mono);color:#c4cfdc}
+.steps .now{color:var(--ink);border-color:var(--stim)}.steps .now:before{background:var(--stim);color:#241b00}
+.steps .done{color:var(--ink);border-color:#2f6d5c}.steps .done:before{content:"✓";background:var(--go);color:#04231a}
+.steps .hit{color:var(--ink);border-color:var(--bad)}.steps .hit:before{content:"!";background:var(--bad);color:#190406}
+.status{font-size:14px;flex:1;min-width:240px}
+.status.modified{color:var(--stim)}.status.error,.status.fault{color:#ff9aa0;font-weight:600}.status.done{color:var(--go);font-weight:600}
+.strip .row:empty{display:none}
+.danger:not(:disabled){border-color:var(--bad);color:#ffb3b7;background:#2a1519}
+.danger:hover:not(:disabled){background:#40191f;border-color:var(--bad)}
+.go:not(:disabled){background:var(--go);border-color:var(--go);color:#04231a;font-weight:650}
+.go:hover:not(:disabled){background:#8af5d4}
+.wave{padding:8px 12px 8px}
+.wave .head{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none;min-height:28px}
+.chips button,.zoom button{min-height:28px;padding:1px 9px;font-size:12px;white-space:nowrap;flex:none}
+.chips button[aria-pressed=true]{background:#26303d;border-color:#6d7f97}
+.chips button.hit{color:#ff9ba1}
+.zoom{display:flex;gap:5px}.zoom button{min-width:30px}
+#scope{height:186px;margin:7px 0 5px}
+#map{height:22px;cursor:pointer;touch-action:none}
+.under{display:flex;justify-content:space-between;align-items:center;gap:4px 18px;min-height:26px;margin-top:4px}
+.readout{font:12px/20px var(--mono);color:var(--muted);height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.witness{display:flex;gap:16px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.witness b{font:600 13.5px var(--mono);color:#ff9aa0;margin-left:5px}
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) 274px minmax(0,1.12fr);gap:10px;margin-top:10px}
+.lower>.card{height:330px;display:flex;flex-direction:column;padding:9px 12px 10px}
+.graph .plot{flex:1;min-height:0;overflow:auto}
+.graph svg{display:block;width:100%;height:100%}
+#caption{font-size:12.5px;color:var(--muted);line-height:1.4}
+.empty{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--muted);text-align:center;font-size:13px}
+.empty svg{width:210px;height:74px}
+.budget{gap:0}
+.budget .big{display:flex;align-items:baseline;gap:7px;margin-top:7px;white-space:nowrap}
+.budget .big b{font:650 25px/1.1 var(--mono);letter-spacing:-.03em}
+.budget .big span{color:var(--muted);font-size:13px}
+.bar{height:9px;border-radius:5px;background:#232c38;margin:7px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;min-width:3px;background:var(--clone);border-radius:5px}
+.budget p{font-size:12px;line-height:1.4;color:var(--muted)}
+.banks{display:grid;gap:5px;margin:8px 0 7px}
+.banks div{display:grid;grid-template-columns:1fr auto;font-size:11.5px;line-height:1.35;color:#b9c5d4}
+.banks div span:nth-child(2){font-family:var(--mono)}
+.banks canvas{grid-column:1/-1;height:16px;border-radius:3px;cursor:default}
+.export{padding:0!important}
+.export .head{display:flex;gap:6px;align-items:center;padding:7px 10px 7px 12px}
+.export .head h2{margin-right:auto;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12.5px}
+.export pre{margin:0;border-top:1px solid var(--line);padding:9px 12px;flex:1;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);color:#cfd8e4;tab-size:4;background:var(--well)}
+.export .foot{border-top:1px solid var(--line);padding:6px 12px;font-size:12px;color:var(--muted);min-height:31px}
+.suite{display:grid;gap:9px;padding-top:7px}
+.suite h3{font-size:12.5px;font-weight:620;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
+.suite h3 span{font-weight:400;color:var(--muted)}
+.cells{display:grid;gap:2px}
+.cells button{min-height:0;padding:0;border:0;border-radius:2px;background:#26303d;height:12px}
+.cells .pass{background:#2f9d7d}.cells .fail{background:var(--bad)}
+.cells button:hover{background:#8af5d4}
+.cells [aria-pressed=true]{outline:2px solid #fff;outline-offset:0;position:relative;z-index:1}
+.modes{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 8px;align-items:center;font-size:11.5px;color:var(--muted)}
+.rates{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rates h3{margin:0 6px 0 0}
+.rates button{min-height:26px;padding:1px 10px;font-size:12.5px}
+.rates .pass{border-color:#2f9d7d}.rates .pass:before{content:"✓ ";color:var(--go)}.rates .fail{border-color:var(--bad)}
+.rates [aria-pressed=true]{outline:2px solid #fff}
+.inspector{border:1px solid var(--line);border-radius:9px;margin-top:12px;background:var(--panel)}
+.inspector>summary{padding:11px 14px;font:640 13.5px system-ui,"Segoe UI",sans-serif}
+.inspector>summary span{font-weight:400;color:var(--muted);margin-left:8px}
+.inspect{display:grid;grid-template-columns:350px minmax(0,1fr) minmax(0,1.15fr);gap:0 22px;padding:4px 14px 16px;border-top:1px solid var(--line)}
+.inspect>*{min-width:0;padding-top:10px}
+.inspect h2{font-size:13.5px;margin-bottom:6px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.presets button{padding:4px 6px;font-size:12.5px}
+.presets button[aria-pressed=true]{border-color:var(--go);background:#13251f}
+.dut p{font-size:12.5px;color:var(--muted);line-height:1.45;margin:8px 0 6px}
+.grid{overflow:auto;max-height:320px}
+.site{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-top:10px}
+.site select{flex:1;min-width:0;font:12px var(--mono)}
+.dut .go{width:100%;margin-top:10px;min-height:36px}
+#deviceStatus{min-height:20px;font-size:12.5px;margin-top:6px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:2px 0 8px;border-bottom:1px solid var(--line)}
+.metrics small{display:block;color:var(--muted);font-size:11.5px;line-height:1.25}
+.metrics b{font:600 14px/1.35 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+#log{list-style:none;margin:0;padding:6px 0 0;overflow:auto;max-height:400px;font-size:12.5px;line-height:1.45}
+#log li{padding:4px 0 5px;border-bottom:1px solid #1b222c;color:#c4cfdc}
+#log li b{font-weight:620;color:var(--ink)}
+#log li time{float:right;font:11px/18px var(--mono);color:var(--muted);margin-left:8px}
+#log li.hit b{color:#ff9ba1}#log li.ok b{color:var(--go)}
+#log code{color:#e6c1ff;overflow-wrap:anywhere}
+.raw{font:12px/1.55 var(--mono);color:#bfcad8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}
+#words{max-height:270px;overflow:auto;margin-top:6px}
 table{border-collapse:collapse;width:100%;text-align:left}
 th{color:var(--muted);font-weight:500;font-size:12px;padding:3px 6px;position:sticky;top:0;background:var(--panel)}
 td{padding:2px 6px;border-top:1px solid #1d242e;white-space:nowrap;font-variant-numeric:tabular-nums}
 td input{width:62px;min-height:26px;padding:1px 6px;font:12px var(--mono)}
 td input.wrong{border-color:var(--bad);background:#2a1519}
-.site{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
-.site label{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
-.site select{flex:1;min-width:0;font:12px var(--mono)}
-.wave{padding:9px 12px 10px}
-.wave .head{display:flex;gap:8px;align-items:center}
-.chips{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none;min-height:28px}
-.chips button,.zoom button{min-height:26px;padding:1px 9px;font-size:12px;white-space:nowrap;flex:none}
-.chips button[aria-pressed=true]{background:#26303d;border-color:#6d7f97}
-.chips button.hit{color:#ff9ba1}
-.zoom{display:flex;gap:5px}.zoom button{min-width:30px}
 canvas{display:block;width:100%;background:var(--well);border-radius:6px;touch-action:pan-y;cursor:grab}
 canvas:active{cursor:grabbing}
-.wave canvas{height:190px;margin:7px 0 6px}
-.readout{font:12px/20px var(--mono);color:var(--muted);height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.witness{display:grid;grid-template-columns:1.25fr .8fr .7fr .8fr .8fr 1.65fr;margin-top:6px;border-top:1px solid var(--line);padding-top:7px;min-height:45px}
-.witness div{border-left:1px solid var(--line);padding-left:12px}
-.witness div:first-child{border:0;padding:0}
-.witness small,.metrics small{display:block;color:var(--muted);font-size:11.5px;line-height:1.25}
-.witness b,.metrics b{font:600 15px/1.35 var(--mono);font-variant-numeric:tabular-nums}
-.witness.hit b{color:#ff8e95}
-.witness p{grid-column:1/-1;color:var(--muted);font-size:13px;align-self:center}
-.lower{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(300px,1fr);gap:10px}
-.graph,.log{padding:9px 12px 10px;height:342px;display:flex;flex-direction:column}
-.graph .plot{flex:1;min-height:0}
-.graph svg{display:block;width:100%;height:100%}
 .graph text{font:600 12px var(--mono);fill:var(--ink);text-anchor:middle}
 .graph .edge{fill:none;stroke:#6f8199;stroke-width:1.5}
 .graph .trap{stroke:#3d4858}
@@ -106,19 +158,8 @@ canvas:active{cursor:grabbing}
 .graph .fault{stroke:var(--bad);stroke-width:2.6}
 .graph text.fault{fill:#ff9ba1;stroke:var(--panel);stroke-width:4px}
 .graph g.faded{opacity:.16}
-.empty{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--muted);text-align:center;font-size:13px}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:7px 0 8px;border-bottom:1px solid var(--line)}
-.log ol{list-style:none;margin:0;padding:6px 0 0;overflow:auto;flex:1;font-size:12.5px;line-height:1.45}
-.log li{padding:4px 0 5px;border-bottom:1px solid #1b222c;color:#c4cfdc}
-.log li b{font-weight:620;color:var(--ink)}
-.log li time{float:right;font:11px/18px var(--mono);color:var(--muted);margin-left:8px}
-.log li.hit b{color:#ff9ba1}.log li.ok b{color:var(--go)}
-.log code{color:#e6c1ff;overflow-wrap:anywhere}
-.export .bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:7px 10px 7px 12px}
-.export .bar h2{margin-right:auto}
-.export pre{margin:0;border-top:1px solid var(--line);padding:11px 14px;max-height:430px;overflow:auto;font:12.5px/1.55 var(--mono);color:#cfd8e4;tab-size:4}
 .kw{color:#c99bff}.num{color:#8fd6ff}.com{color:#8190a3}
-.note{color:var(--muted);font-size:12.5px;padding:10px 2px 0;max-width:110ch}
+.note{color:var(--muted);font-size:12.5px;padding:10px 2px 0;max-width:120ch}
 .tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0 14px}
 .tiles div{background:var(--panel);padding:11px 13px}
 .tiles b{display:block;font-size:19px;font-weight:660;letter-spacing:-.01em;line-height:1.3}
@@ -143,56 +184,55 @@ details pre,.digest{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;
 .files{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
 .files article{border:1px solid var(--line);border-radius:7px;padding:11px 13px}
 .files article p{margin:3px 0 9px;font-size:13px}
-@media(max-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.lower{grid-template-columns:1fr}.log{height:auto;max-height:420px}}
-@media(max-width:900px){
+@media(max-height:840px) and (min-width:1001px){#scope{height:152px}.lower>.card{height:300px}.suite{gap:6px;padding-top:4px}.cells button{height:11px}.hero{margin-bottom:7px}.scenes button{padding:7px 12px}.strip{min-height:42px;padding:4px 0}main{padding-top:9px}}
+@media(max-width:1240px){.lower{grid-template-columns:minmax(0,1fr) 274px}.export{grid-column:1/-1}.inspect{grid-template-columns:350px minmax(0,1fr)}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1000px){
  .top{flex-wrap:wrap;height:auto;padding:9px 14px 0;gap:4px 14px}.tabs{order:3;width:100%;height:38px}.tabs button{flex:1;padding:0 6px}.links{gap:14px;font-size:13px}
- main{padding:11px 14px 32px}.hero h1{font-size:24px}.keep{white-space:nowrap}
-.hero p{font-size:14px}.engine{align-items:start;font-size:11.5px}.engine:before{margin-top:5px}
- .lab{display:flex;flex-direction:column;align-items:stretch}.control,.right{display:contents}
- .actions{order:1}.presets{order:2;grid-template-columns:repeat(3,minmax(0,1fr))}.presets button{text-align:center;padding:7px 4px;align-content:center;min-height:44px;font-size:13px}.presets button span{display:none}
- .wave{order:3}.lower{order:4;display:contents}.graph{order:4;height:470px}.export{order:5}.log{order:6}.dut{order:7}
- .actions button{min-height:48px}.chips button,.zoom button{min-height:34px}
- .wave .head{flex-wrap:wrap}.chips{order:2;flex:1 0 100%}.chips:empty{display:none}.zoom{margin-left:auto}
- .metrics b{font-size:13px;white-space:nowrap}
- .witness{grid-template-columns:repeat(3,1fr);gap:7px 0}.witness div:nth-child(4){border:0;padding:0}
- .export .bar h2{flex:1 0 100%}.export .bar button{flex:1 1 44%;min-height:40px}
- .grid{max-height:none}.split{grid-template-columns:minmax(0,1fr)}.look{order:-1;top:0;background:var(--panel);z-index:1;padding-bottom:6px}.scroll{max-height:none}
+ main{padding:11px 14px 32px}.hero h1{font-size:23px}#live .hero{grid-template-columns:minmax(0,1fr)}.engine{grid-column:1;grid-row:auto}
+ .scenes,.lower,.inspect{grid-template-columns:minmax(0,1fr)}
+ .chips button,.zoom button,.export .head button{min-height:36px}
+ .wave .head,.under{flex-wrap:wrap}.chips{order:2;flex:1 0 100%}.chips:empty{display:none}.zoom{margin-left:auto}
+ .witness{flex-wrap:wrap;gap:2px 14px;white-space:normal}.steps{flex-wrap:wrap}
+ .lower>.card{height:auto}.graph .plot{height:360px;flex:none}.export pre{height:320px;flex:none}.export .head{flex-wrap:wrap}.export .head h2{flex:1 0 100%}
+ .cells button{height:18px}.grid,#log{max-height:none}.split{grid-template-columns:minmax(0,1fr)}.look{order:-1;top:0;background:var(--panel);z-index:1;padding-bottom:6px}.scroll{max-height:none}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}
 }
-@media(prefers-reduced-motion:reduce){#run.call{animation:none;box-shadow:0 0 0 4px #61efc34d}}
 </style></head>
 <body>
 <header class="top">
 <div class="brand"><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M1 18H8V4H16V18H24V4H33" fill="none" stroke="#61efc3" stroke-width="2.6"/></svg>SIGNAL LAB</div>
-<nav class="tabs" role="tablist" aria-label="Pages"><button id="liveTab" role="tab" aria-selected="true" aria-controls="live">Live Decompiler</button><button id="proofTab" role="tab" aria-selected="false" aria-controls="evidence">V2 Silicon &amp; Evidence</button></nav>
+<nav class="tabs" role="tablist" aria-label="Pages"><button id="liveTab" role="tab" aria-selected="true" aria-controls="live">Live Lab</button><button id="proofTab" role="tab" aria-selected="false" aria-controls="evidence">V2 Silicon &amp; Evidence</button></nav>
 <div class="links"><a href="https://github.com/Elgoghel/tt-protocol-emulator">GitHub Repo</a><a id="layout" href="https://elgoghel.github.io/tt-protocol-emulator/">3D Layout Viewer</a></div>
 </header>
 <main id="live" role="tabpanel" aria-labelledby="liveTab">
-<section class="hero"><h1>Reverse-engineer a <span class="keep">black-box</span> chip in your browser</h1>
-<p>Compiled V2 Verilog probes an unknown device, clones it into SRAM, catches injected hardware faults on the exact clock, and emits synthesizable Verilog.</p>
+<section class="hero"><h1>Reverse-engineer a black-box chip in your browser</h1>
+<p>Our chip's real Verilog runs in this page. It learns an unknown device through its pins, clones it and exports it as Verilog.</p>
 <div class="engine" id="engine">Loading the compiled chip</div></section>
-<div class="lab">
-<div class="control">
-<div class="actions"><button id="run" disabled>Run Discovery</button><button id="inject" disabled>Inject Hardware Fault</button><div class="status" id="status" role="status" aria-live="polite"></div></div>
-<div class="presets" role="group" aria-label="Device to discover">
-<button data-preset="switch" aria-pressed="true"><b>Threshold Switch</b><span>14 states. Unlock code, gain register, conversion.</span></button>
-<button data-preset="mystery" aria-pressed="false"><b>Hidden Mystery Chip</b><span>4 to 8 random states. Masked until the chip finishes.</span></button>
-<button data-preset="custom" aria-pressed="false"><b>Custom Editor</b><span>Type your own state machine.</span></button></div>
-<section class="card dut" aria-label="Device under test"><div class="between"><h2 id="dutName"></h2><div class="row small" id="dutTools"></div></div><p id="dutNote"></p><div class="grid" id="dutTable"></div>
-<div class="site"><label for="site">Fault<select id="site" disabled></select></label></div></section>
+<div class="scenes" role="group" aria-label="Demos">
+<button data-scene="mystery" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Probe &amp; Clone Mystery Chip</b><span>Learn a random hidden chip, then replace it.</span></button>
+<button data-scene="glitch" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Catch a 1-Clock Glitch</b><span>Flip one reply bit. Halt on that exact clock.</span></button>
+<button data-scene="protocols" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Verified Protocols</b><span>128 I2C addresses, 10 MHz SPI, UART.</span></button>
 </div>
-<div class="right">
-<section class="card wave" aria-label="Logic analyzer"><div class="head"><h2>Logic analyzer</h2><div class="chips" id="chips" role="group" aria-label="Captured runs"></div><div class="zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomFit">Fit run</button></div></div>
+<div class="strip"><ol class="steps" id="steps" aria-label="Progress"></ol><div class="status" id="status" role="status" aria-live="polite"></div><div class="row"><button id="reveal" hidden>Reveal hidden chip</button><button id="inject" class="danger" hidden>Inject 1-clock glitch</button></div></div>
+<section class="card wave" aria-label="Logic analyzer"><div class="head"><h2>Logic analyzer</h2><div class="chips" id="chips" role="group" aria-label="Captured runs"></div><div class="zoom"><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button><button id="zoomFit" disabled>Fit run</button><button id="getVcd" disabled>Save .vcd</button></div></div>
 <canvas id="scope" tabindex="0" role="img" aria-label="Pin waveform. Arrow keys pan, plus and minus zoom."></canvas>
-<div class="readout" id="readout"></div>
-<div class="witness" id="witness"></div></section>
+<canvas id="map" aria-hidden="true"></canvas>
+<div class="under"><div class="readout" id="readout"></div><div class="witness" id="witness"></div></div></section>
 <div class="lower">
-<section class="card graph" aria-label="Learned state graph"><div class="between"><h2 id="graphTitle">Learned state graph</h2><span class="muted small">edge label: input / reply</span></div><div class="plot" id="graph"></div></section>
-<section class="card log" aria-label="Transcript"><h2>Transcript</h2><div class="metrics" id="metrics"></div><ol id="log"></ol></section>
+<section class="card graph" aria-label="Result"><div class="between"><h2 id="graphTitle">Learned state graph</h2><span id="caption"></span></div><div class="plot" id="graph"></div></section>
+<section class="card budget" aria-label="SRAM budget"><h2>SRAM budget</h2><div id="budget"></div></section>
+<section class="card export" aria-label="Verilog export"><div class="head"><h2 id="fileTitle">Verilog export</h2><button id="copy" disabled>Copy</button><button id="getV" class="go" disabled>Download .v</button></div><pre id="code" tabindex="0"></pre><div class="foot" id="proof"></div></section>
 </div>
-<section class="card export" aria-label="Decompiled Verilog"><div class="bar"><h2 id="fileTitle">Decompiled Verilog</h2><button id="toggle" aria-expanded="true" aria-controls="code" disabled>Hide code</button><button id="copy" disabled>Copy Verilog</button><button id="getV" disabled>Download .v</button><button id="getVcd" disabled>Download .vcd</button><button id="getJson" disabled>Certificate .json</button></div><pre id="code" tabindex="0" hidden></pre></section>
-</div></div>
-<p class="note">The chip is the V2 source at 60198ea, compiled to WebAssembly and stepped one clock at a time. The unknown device is a small model in this page, wired to the chip's pins. The learner sees only pin replies. No fabricated silicon was measured.</p>
+<details class="inspector" id="inspector"><summary>Advanced / Hardware Inspector<span>Edit the device, choose the fault, read registers and SRAM words</span></summary>
+<div class="inspect">
+<section class="dut" aria-label="Device under test"><h2>Device under test</h2><div class="presets" role="group" aria-label="Device to discover"><button data-preset="switch" aria-pressed="true">Switch</button><button data-preset="mystery" aria-pressed="false">Mystery chip</button><button data-preset="custom" aria-pressed="false">Your own</button></div>
+<p id="dutNote"></p><div class="row small" id="dutTools"></div><div class="grid" id="dutTable"></div>
+<label class="site">Glitch at<select id="site" disabled></select></label>
+<button id="run" class="go" disabled>Run Discovery</button><div class="status" id="deviceStatus"></div></section>
+<section aria-label="Transcript"><div class="between"><h2>Transcript</h2><button id="getJson" disabled>Certificate .json</button></div><div class="metrics" id="metrics"></div><ol id="log"></ol></section>
+<section aria-label="Raw pins and memory"><h2>Pins at the cursor</h2><pre class="raw" id="pins"></pre><h2>Flight recorder</h2><pre class="raw" id="tapeRaw"></pre><div class="between"><h2 style="margin:0">SRAM words</h2><label class="small">Lane <select id="bank"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div><div id="words"></div></section>
+</div></details>
+<p class="note">The chip is the V2 source at 60198ea, compiled to WebAssembly and stepped one clock at a time. The devices and bus partners are small models in this page, wired to the chip's pins. No fabricated silicon was measured.</p>
 </main>
 <main id="evidence" role="tabpanel" aria-labelledby="proofTab" hidden>
 <section class="hero"><h1>V2 silicon and evidence</h1><p id="origin"></p></section>

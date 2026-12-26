@@ -14,7 +14,7 @@ function save(name,text,type="text/plain"){
 
 /* Logic analyzer. One renderer serves the live trace and recorded captures. */
 function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
- let data=null,view=[0,1],origin=0,mark=null,hover=-1,symbols=null,message="";
+ let data=null,view=[0,1],origin=0,mark=null,hover=-1,symbols=null,notes=null,message="";
  const left=()=>canvas.clientWidth<560?74:92;
  const clamp=(a,b)=>{
   const n=data.n,span=Math.min(Math.max(b-a,12),n);
@@ -26,10 +26,10 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
   const w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio||1;
   if(!w)return;
   if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
-  const c=canvas.getContext("2d"),x0=left(),wide=w-x0-8,ruler=20,lanes=rows.length+Number(clk),step=(h-ruler-4)/lanes;
+  const c=canvas.getContext("2d"),x0=left(),wide=w-x0-8,ruler=20,off=Number(clk)+Number(Boolean(notes)),lanes=rows.length+off,step=(h-ruler-4)/lanes;
   c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
   c.font="600 12px ui-monospace,Consolas,monospace";c.textBaseline="middle";
-  const names=[...(clk?[["CLK",0,COLOR.muted]]:[]),...rows];
+  const names=[...(clk?[["CLK",0,COLOR.muted]]:[]),...(notes?[["DECODED",0,COLOR.muted]]:[]),...rows];
   names.forEach(([name,,color],i)=>{
    const y=ruler+step*(i+.5);
    c.fillStyle=color;c.textAlign="left";c.fillText(name,8,y);
@@ -58,7 +58,7 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
   }
   if(symbols&&px*symbols.period>=11){
    c.font="600 11px ui-monospace,Consolas,monospace";
-   const y=ruler+step*(Number(clk)+.5);
+   const y=ruler+step*(off+.5);
    [...symbols.word].forEach((bit,i)=>{
     const x=X(symbols.start+(i+.5)*symbols.period);
     if(x<x0-20||x>w)return;
@@ -66,7 +66,7 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
    });
   }
   if(mark!==null){
-   const row=i=>ruler+step*(Number(clk)+i),end=Math.min(X(mark.end),w);
+   const row=i=>ruler+step*(off+i),end=Math.min(X(mark.end),w);
    c.fillStyle="#ff596326";c.fillRect(X(mark.at),row(1),Math.max(2,end-X(mark.at)),step*3);
   }
   const {sig,any,all,n}=data,s0=Math.max(0,Math.floor(a)),s1=Math.min(n,Math.ceil(b)+1);
@@ -79,8 +79,22 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
     c.stroke();
    }else{c.fillRect(X(s0),hi,X(s1)-X(s0),lo-hi);c.strokeRect(X(s0),hi,X(s1)-X(s0),lo-hi)}
   }
+  if(notes){
+   // Decoded bytes, drawn over the clocks they came from. Two UART lines share the row.
+   const split=notes.some(n=>n.line),high=split?(step-6)/2:step-10;
+   c.font="600 11.5px ui-monospace,Consolas,monospace";c.textAlign="center";
+   for(const n of notes){
+    const x=X(n.from),e=X(n.to),y=ruler+4+(n.line?high+2:0);
+    if(e<x0||x>w)continue;
+    c.fillStyle={ok:"#1d4a3f",nack:"#5a2a30",mark:"#46505e"}[n.kind];
+    c.fillRect(x+.5,y,Math.max(2,e-x-1),high);
+    c.fillStyle="#f2f6fb";
+    const l=Math.max(x,x0),m=Math.min(e,w-8),text=[n.text,n.text.replace(/ (ACK|NACK|R|W)\b/g,""),n.text.replace(/^(TX|RX) /,"")].find(t=>c.measureText(t).width<m-l-3);
+    if(text)c.fillText(text,(l+m)/2,y+high/2+.5);
+   }
+  }
   rows.forEach(([,bit,color,gate],i)=>{
-   const top=ruler+step*(i+Number(clk)),hi=top+step*.2,lo=top+step*.8,y=v=>v?hi:lo;
+   const top=ruler+step*(i+off),hi=top+step*.2,lo=top+step*.8,y=v=>v?hi:lo;
    c.strokeStyle=color;c.lineWidth=1.8;c.lineJoin="round";
    if(px>=1){
     let on=false;c.beginPath();
@@ -116,7 +130,7 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
   }
   if(hover>=a&&hover<b){c.strokeStyle="#ffffff70";c.lineWidth=1;const x=Math.round(X(Math.floor(hover)+.5))+.5;c.beginPath();c.moveTo(x,ruler);c.lineTo(x,h);c.stroke()}
   c.restore();
-  onview({a,b,origin,hover:hover>=0?Math.floor(hover):-1,data});
+  onview({a,b,origin,hover:hover>=0?Math.floor(hover):-1,data,rows});
  }
  const at=x=>view[0]+(x-left())/(canvas.clientWidth-left()-8)*(view[1]-view[0]);
  function zoom(k,center=(view[0]+view[1])/2){if(data)look(center-(center-view[0])*k,center+(view[1]-center)*k)}
@@ -146,8 +160,8 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
   if(act&&data){e.preventDefault();act()}
  });
  new ResizeObserver(draw).observe(canvas);
- return {draw,look,zoom,clear(text){data=null;mark=null;symbols=null;message=text;draw()},
-  show(next,a,b,options={}){data=next;origin=options.origin??0;mark=options.mark??null;symbols=options.symbols??null;look(a,b)},
+ return {draw,look,zoom,rows(next,clock=true){rows=next;clk=clock;data=null;notes=null},clear(text){data=null;mark=null;symbols=null;notes=null;message=text;draw()},
+  show(next,a,b,options={}){data=next;origin=options.origin??0;mark=options.mark??null;symbols=options.symbols??null;notes=options.notes??null;look(a,b)},
   get view(){return view}};
 }
 function packed(sig){
@@ -250,18 +264,60 @@ function drawGraph(m,fault){
  }
 }
 
+/* Overview strip under the waveform: the whole run, or the 512-clock recorder window. */
+function overview(canvas,scope){
+ let range=null;
+ const x0=()=>canvas.clientWidth<560?74:92,wide=()=>canvas.clientWidth-x0()-8;
+ function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio||1;
+  if(!w)return;
+  canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
+  const c=canvas.getContext("2d");c.setTransform(r,0,0,r,0,0);
+  if(!range)return;
+  const {a,b,data,rows,mark,label}=range,px=wide()/(b-a),X=t=>x0()+(t-a)*px,[u,v]=scope.view;
+  c.font="600 11px ui-monospace,Consolas,monospace";c.textBaseline="middle";c.fillStyle=COLOR.muted;c.fillText(label,8,h/2);
+  rows.forEach(([,bit,color],i)=>{
+   const y=2+(h-4)*(i+.5)/rows.length;
+   c.fillStyle=color;c.globalAlpha=.75;
+   let last=-1;
+   for(let t=Math.max(0,Math.floor(a));t<b&&t<data.n;t++)if(data.sig[t]&bit){const p=Math.floor(X(t));if(p!==last){c.fillRect(p,y-1,Math.max(1,px),2);last=p}}
+  });
+  c.globalAlpha=1;
+  const l=Math.max(x0(),X(u)),e=Math.min(x0()+wide(),X(v));
+  if(e>l){c.fillStyle="#ffffff1f";c.fillRect(l,0,e-l,h);c.strokeStyle="#9aa7b8";c.lineWidth=1;c.strokeRect(l+.5,.5,Math.max(2,e-l-1),h-1)}
+  if(mark!==null){c.fillStyle=COLOR.bad;c.fillRect(X(mark)-1,0,3,h)}
+ }
+ const go=e=>{if(!range)return;const t=range.a+(e.offsetX-x0())/wide()*(range.b-range.a),[u,v]=scope.view;scope.look(t-(v-u)/2,t+(v-u)/2)};
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);go(e)};
+ canvas.onpointermove=e=>{if(e.buttons)go(e)};
+ new ResizeObserver(draw).observe(canvas);
+ return {draw,set(next){range=next;draw()},get range(){return range}};
+}
+
 /* Live tab state. */
 const STORY="0".repeat(31)+"1011"+"011"+"10"+"1";
-let rtl=null,preset="switch",target=null,result=null,busy=false,selected=null,revealed=false,verilogText="",custom=null;
+let rtl=null,preset="switch",target=null,result=null,ran=null,busy=false,selected=null,revealed=false,verilogText="",custom=null,scene=null,memory=null,cursor=-1;
 const live={questions:0,shadow:0,round:0,states:0};
-const scope=analyzer($("scope"),{rows:[["STIM",SIG.STIM,COLOR.stim],["TARGET",SIG.TARGET,COLOR.target],["CLONE",SIG.CLONE,COLOR.clone,SIG.CLONED],["MISMATCH",SIG.IRQ,COLOR.bad]],
- onview({a,b,origin,hover,data}){
-  const t=hover>=0?hover:-1,s=t>=0&&t<data.n?data.sig[t]:0,bit=k=>s&k?1:0;
-  $("readout").textContent=t>=0?"clock "+fmt(t-origin)+"   STIM "+bit(1)+"  TARGET "+bit(2)+"  CLONE "+(s&16?bit(4):"–")+"  MISMATCH "+bit(8):
-   "clocks "+fmt(Math.round(a-origin))+" to "+fmt(Math.round(b-origin))+" since GO"+(innerWidth<700?"":", "+fmt(data.n)+" captured. Drag to pan, click then wheel to zoom.");
- }});
+const LEARN=[["STIM",SIG.STIM,COLOR.stim],["TARGET",SIG.TARGET,COLOR.target],["CLONE",SIG.CLONE,COLOR.clone,SIG.CLONED],["MISMATCH",SIG.IRQ,COLOR.bad]];
+const BUS={i2c:[["SCL",1,COLOR.stim],["SDA",2,COLOR.target],["PULL LOW",4,COLOR.clone]],
+ spi:[["SCLK",1,COLOR.stim],["MOSI",2,COLOR.target],["MISO",4,COLOR.clone,16],["CS_N",8,"#7ee2a8"]],
+ uart:[["TX",1,COLOR.clone],["RX",2,COLOR.target]]};
+let map=null;
+const scope=analyzer($("scope"),{rows:LEARN,onview({a,b,origin,hover,data,rows}){
+ const s=hover>=0&&hover<data.n?data.sig[hover]:0;
+ $("readout").textContent=hover>=0?"clock "+fmt(hover-origin)+"   "+rows.map(([k,bit,,gate])=>k+" "+(gate&&!(s&gate)?"–":s&bit?1:0)).join("  "):
+  "clocks "+fmt(Math.round(a-origin))+" to "+fmt(Math.round(b-origin))+" since GO"+(innerWidth<1000?"":". Drag to pan, click then wheel to zoom.");
+ map?.draw();
+ if(hover>=0)pinsAt(ran?selected.start+hover:hover);
+}});
+map=overview($("map"),scope);
 const PRESET={switch:"Threshold switch",mystery:"Hidden mystery chip",custom:"Custom machine"};
-const say=(text,kind="")=>{$("status").textContent=text;$("status").className="status "+kind};
+const TITLE={i2c:s=>"I2C target 0x"+s.address.toString(16).padStart(2,"0"),spi:s=>"SPI target, mode "+s.mode,uart:s=>"UART, "+fmt(s.rate)+" baud"};
+const FLOW={mystery:["Probe","Clone","Verify","Export"],glitch:["Probe","Clone","Compare","Catch"],protocols:["I2C","SPI","UART","Export"]};
+const say=(text,kind="")=>{for(const id of ["status","deviceStatus"]){$(id).textContent=text;$(id).className="status "+kind}};
+function steps(at,kind="now"){
+ $("steps").innerHTML=FLOW[scene??"mystery"].map((s,i)=>'<li data-n="'+(i+1)+'" class="'+(i<at?"done":i===at?kind:"")+'">'+s+"</li>").join("");
+}
 const randomMachine=n=>Array.from({length:n},()=>[0,1].map(()=>[Math.floor(Math.random()*n),Math.floor(Math.random()*2)]));
 function mystery(){
  // Keep drawing until every state is reachable and no two behave alike, so the
@@ -287,31 +343,28 @@ function readCustom(){
 }
 function renderTarget(){
  const T=target,cell=([next,y])=>"S"+next+" / "+y;
- $("dutName").textContent={switch:"Threshold switch",mystery:"Mystery chip",custom:"Your machine"}[preset];
  const masked=preset==="mystery"&&!revealed;
  $("dutNote").textContent={
-  switch:"The learner gets no part of this table. It has to find the unlock code 1 0 1 1 through the pins.",
-  mystery:revealed?"Truth: "+T.table.length+" states. The chip found "+(result?result.machine.length:0)+". "+(result?.score.equal?"Same machine, checked on every reachable pair.":"The machines differ after input "+result?.score.word+"."):
-   result?"Discovery is finished. Reveal the hidden table to check the result.":"4 to 8 states, drawn at random. Even the state count is hidden until discovery finishes.",
+  switch:"14 states. The learner gets no part of this table. It has to find the unlock code 1 0 1 1 through the pins.",
+  mystery:masked?"4 to 8 states, drawn at random. Even the state count stays hidden until you reveal it.":"The hidden table, with "+T.table.length+" states.",
   custom:"Each cell is next state / reply. Start is S0."}[preset];
  const rows=masked?Array.from({length:8},(_,i)=>["S"+i,"???","???"]):
   preset==="custom"?custom.map((row,q)=>["S"+q,...row.map(([next,y],b)=>'<input value="'+next+"/"+y+'" aria-label="S'+q+" input "+b+'" spellcheck="false" autocomplete="off">')]):
   T.table.map((row,q)=>[preset==="switch"?T.names[q]:"S"+q,...row.map(([next,y])=>preset==="switch"?T.names[next]+" / "+y:cell([next,y]))]);
  $("dutTable").innerHTML=table(["State","Input 0","Input 1"],rows);
- $("dutTools").innerHTML=preset==="mystery"?'<button id="reveal" aria-pressed="'+revealed+'"'+(result?"":" disabled")+">"+(revealed?"Hide Truth":"Reveal Truth")+'</button><button id="redraw">New chip</button>':
+ $("dutTools").innerHTML=preset==="mystery"?'<button id="redraw">New chip</button>':
   preset==="custom"?'<label>States <select id="count">'+[1,2,3,4,5,6,7,8].map(k=>"<option"+(k===custom.length?" selected":"")+">"+k+"</option>").join("")+'</select></label><button id="shuffle">Shuffle</button>':"";
- if($("reveal"))$("reveal").onclick=()=>{revealed=!revealed;renderTarget()};
- if($("redraw"))$("redraw").onclick=()=>{choose("mystery");invalidate("New hidden chip. Click Run Discovery.")};
+ if($("redraw"))$("redraw").onclick=()=>pickDevice("mystery");
  if($("shuffle"))$("shuffle").onclick=()=>{custom=randomMachine(custom.length);setCustom()};
  if($("count"))$("count").onchange=e=>{const n=+e.target.value;custom=Array.from({length:n},(_,q)=>[0,1].map(b=>{const [next,y]=custom[q]?.[b]??[b?(q+1)%n:q,0];return [Math.min(next,n-1),y]}));setCustom()};
  for(const el of document.querySelectorAll("#dutTable input"))el.oninput=()=>{
   const r=readCustom();
   if(r.m){custom=r.m;target={table:custom}}
-  invalidate(r.error||"Modified — Click Run",r.error?"error":"modified");
+  invalidate(r.error||"Modified. Click Run Discovery.",r.error?"error":"modified");
   if(r.error)$("run").disabled=true;
  };
 }
-function setCustom(){target={table:custom};renderTarget();invalidate("Modified — Click Run","modified")}
+function setCustom(){target={table:custom};renderTarget();invalidate("Modified. Click Run Discovery.","modified")}
 function choose(name){
  preset=name;revealed=false;result=null;
  for(const b of document.querySelectorAll("[data-preset]"))b.setAttribute("aria-pressed",String(b.dataset.preset===name));
@@ -320,81 +373,142 @@ function choose(name){
  else{custom??=[[[0,0],[1,0]],[[2,1],[0,0]],[[2,0],[3,1]],[[4,1],[1,0]],[[0,1],[3,0]]];target={table:custom}}
  renderTarget();
 }
-const EXPORTS=["getV","getVcd","getJson","copy","toggle"];
+function pickDevice(name){setScene(null);choose(name);invalidate(name==="mystery"?"New hidden chip. Click Run Discovery.":"Ready. Click Run Discovery.")}
+function setScene(name){
+ scene=name;
+ for(const b of document.querySelectorAll("[data-scene]"))b.setAttribute("aria-pressed",String(b.dataset.scene===name));
+}
+const EXPORTS=["getV","getVcd","getJson","copy"],ZOOM=["zoomIn","zoomOut","zoomFit"];
+const MYSTERY_ART='<svg viewBox="0 0 210 74" aria-hidden="true"><g fill="none" stroke="#4c5a6d" stroke-width="1.5" stroke-dasharray="4 4"><circle cx="35" cy="37" r="20"/><circle cx="105" cy="37" r="20"/><circle cx="175" cy="37" r="20"/><path d="M56 37H84M126 37H154"/></g><g fill="#9aa7b8"><text x="35" y="42">?</text><text x="105" y="42">?</text><text x="175" y="42">?</text></g></svg>';
 function invalidate(text,kind=""){
- result=null;selected=null;verilogText="";
- for(const id of [...EXPORTS,"inject","site"])$(id).disabled=true;
+ result=null;ran=null;selected=null;verilogText="";memory=null;cursor=-1;
+ for(const id of [...EXPORTS,...ZOOM,"site"])$(id).disabled=true;
+ for(const id of ["inject","reveal"])$(id).hidden=true;
  $("site").innerHTML="<option>Run discovery first</option>";
- $("code").hidden=true;$("fileTitle").textContent="Decompiled Verilog";
- $("chips").innerHTML="";$("readout").textContent="Pins are sampled on every chip clock.";
- scope.clear(rtl?"No run yet":"Loading the compiled chip");
- for(const id of ["zoomIn","zoomOut","zoomFit"])$(id).disabled=true;
- $("graphTitle").textContent="Learned state graph";
- $("graph").innerHTML='<div class="empty"><svg width="210" height="74" viewBox="0 0 210 74" aria-hidden="true" style="width:210px;height:74px"><g fill="none" stroke="#4c5a6d" stroke-width="1.5" stroke-dasharray="4 4"><circle cx="35" cy="37" r="20"/><circle cx="105" cy="37" r="20"/><circle cx="175" cy="37" r="20"/><path d="M56 37H84M126 37H154"/></g><g fill="#9aa7b8"><text x="35" y="42">?</text><text x="105" y="42">?</text><text x="175" y="42">?</text></g></svg><span>Nothing known about this device yet.</span></div>';
- $("witness").className="witness";$("witness").innerHTML="<p>No fault caught. The chip latches the first wrong clock here.</p>";
- Object.assign(live,{questions:0,shadow:0,round:0,states:0});paintMetrics(0);
- $("log").innerHTML=[["Probe","The chip launches bit sequences and reads the replies."],["Clone","The best guess so far is loaded into its SRAM."],["Compare","Clone and device run side by side until a clock disagrees."],["Refine","That exact input goes back to the learner. Repeat until they agree."]]
-  .map(([a,b])=>"<li><b>"+a+".</b> "+b+"</li>").join("");
- say(text,kind);
- $("run").disabled=!rtl;$("run").textContent="Run Discovery";$("run").classList.toggle("call",Boolean(rtl)&&kind!=="error");
+ $("fileTitle").textContent="Verilog export";$("code").innerHTML='<span class="com">// Synthesizable Verilog appears here after a run.\n// It is written from what the chip learned or executed.</span>';$("proof").textContent="";
+ $("chips").innerHTML="";$("readout").textContent=rtl?"Every chip pin is sampled on every clock.":"";$("witness").innerHTML="";
+ scope.rows(LEARN);scope.clear(rtl?innerWidth<700?"Pick a demo above.":"Pick a demo above. The chip's pins appear here, clock by clock.":"Loading the compiled chip");map.set(null);
+ $("graphTitle").textContent="Learned state graph";$("caption").textContent="";
+ $("graph").innerHTML='<div class="empty">'+MYSTERY_ART+"<span>Nothing learned yet.</span></div>";
+ $("pins").textContent="Run something, then point at the waveform.";$("tapeRaw").textContent="Empty. It fills when a glitch is caught.";
+ Object.assign(live,{questions:0,shadow:0,round:0,states:0});paintMetrics(0);paintBudget();
+ $("log").innerHTML="<li>Each step of a run is listed here with its chip clock.</li>";
+ steps(-1);say(text,kind);
+ $("run").disabled=!rtl;
 }
 function paintMetrics(clocks){
- $("metrics").innerHTML=[["Questions",live.questions],["Shadow runs",live.shadow],["States found",live.states],["Rounds",live.round],["Chip clocks",clocks],["Clone replies",result?.swap?fmt(result.swap.symbols-result.swap.mismatches)+" / "+fmt(result.swap.symbols):"–"]]
+ $("metrics").innerHTML=[["Questions",live.questions],["Shadow runs",live.shadow],["States found",live.states],["Rounds",live.round],["Chip clocks",clocks],["Clone replies",result?.swap?fmt(result.swap.symbols-result.swap.mismatches)+"/"+fmt(result.swap.symbols):"–"]]
   .map(([k,v])=>"<div><small>"+k+"</small><b>"+(typeof v==="number"?fmt(v):v)+"</b></div>").join("");
 }
 function note(html,kind=""){
  $("log").insertAdjacentHTML("beforeend",'<li class="'+kind+'"><time>'+fmt(rtl.cycles)+"</time>"+html+"</li>");
  $("log").scrollTop=1e6;
 }
+
+/* SRAM budget. `memory` is {lanes:[{role,words:Map,states}],main,text}. */
+const snapshot=roles=>rtl.banks.map((bank,i)=>({role:roles[i]??"free",words:new Map(bank),states:0}));
+function paintBudget(){
+ const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane owns one stock 512-word SRAM bank. That is 256 two-way states, or 512 one-way states."};
+ const lane=m.lanes[m.main],used=lane.words.size,share=used/5.12;
+ $("budget").innerHTML='<div class="big"><b>'+lane.states+"</b><span>"+(lane.states===1?"state":"states")+"</span><b>"+used+"</b><span>/ 512 words</span></div>"+
+  '<div class="bar" role="meter" aria-label="Lane '+m.main+' SRAM words used" aria-valuemin="0" aria-valuemax="512" aria-valuenow="'+used+'"><i style="width:'+share+"%"+(used?"":";min-width:0")+'"></i></div><p>'+(used?share.toFixed(1)+"% of lane "+m.main+". ":"")+m.text+'</p><div class="banks">'+
+  m.lanes.map((l,i)=>"<div><span>Lane "+i+", "+l.role+"</span><span>"+l.words.size+'</span><canvas data-bank="'+i+'" title="512 words, one cell each"></canvas></div>').join("")+"</div>";
+ for(const el of $("budget").querySelectorAll("canvas")){
+  const i=+el.dataset.bank,w=el.clientWidth||248,h=16,r=devicePixelRatio||1,c=el.getContext("2d");
+  el.width=w*r;el.height=h*r;c.scale(r,r);
+  for(let a=0;a<512;a++){c.fillStyle=m.lanes[i].words.has(a)?(i===m.main?COLOR.clone:COLOR.target):"#1d2530";c.fillRect((a>>2)*w/128,(a&3)*4,w/128-.4,3.4)}
+ }
+ paintWords();
+}
+function paintWords(){
+ const words=memory?.lanes[+$("bank").value].words,PIN=["hold","low","high","tx bit","release","toggle","crc","open drain"];
+ $("words").innerHTML=words?.size?table(["Address","Word","Next","Pin"],[...words].sort((a,b)=>a[0]-b[0]).map(([a,w])=>[a,"0x"+(w>>>0).toString(16).padStart(8,"0"),...(memory.recorder&&$("bank").value==="3"?["–","trace"]:memory.wide||(memory.fixed??[]).includes(+$("bank").value)?["S"+(w>>>27),PIN[w>>>23&7]]:[w>>>23,PIN[w>>>17&7]])])):'<p class="muted small">No words loaded in this lane.</p>';
+}
+$("bank").onchange=paintWords;
+const bin=(x,n=8)=>x.toString(2).padStart(n,"0");
+function pinsAt(i){
+ if(i===cursor||!rtl||i<0||i>=rtl.cycles)return;
+ cursor=i;
+ if(!$("inspector").open)return;
+ const {pins,host}=rtl.trace,p=pins[i],h=host[i];
+ $("pins").textContent="clock    "+fmt(i-(selected?.start??0))+" since GO, "+fmt(i)+" since reset\nui_in    "+bin(h&255)+"  0x"+(h&255).toString(16).padStart(2,"0")+"\nuio_in   "+bin(p&255)+"\nuo_out   "+bin(p>>>24)+"\nuio_out  "+bin(p>>>16&255)+"\nuio_oe   "+bin(p>>>8&255);
+}
+$("inspector").ontoggle=()=>{if(selected){const i=cursor<0?selected.start+Math.max(0,selected.trigger):cursor;cursor=-1;pinsAt(i)}};
+
 let lastPaint=0;
 async function breathe(){
  // Hand the page a frame at most every 12 ms of work. There are no timers.
  if(performance.now()-lastPaint<12)return;
  paintMetrics(rtl.cycles);
- say("Running. Round "+live.round+", "+fmt(rtl.cycles)+" chip clocks.","");
- const {n}=rtl.trace,seg=rtl.segments.at(-1);
- scope.show(rtl.trace,n-Math.min(n,420),n,{origin:seg?seg.start:0});
+ if(!ran){
+  say("Running on the chip. Round "+live.round+", "+live.states+" states, "+fmt(rtl.cycles)+" clocks.");
+  const {n}=rtl.trace,seg=rtl.segments.at(-1);
+  scope.show(rtl.trace,n-Math.min(n,420),n,{origin:seg?seg.start:0});
+ }
  await frame();lastPaint=performance.now();
 }
 function lock(on){
  busy=on;
- for(const el of document.querySelectorAll(".control button,.control select,.control input,.export button"))el.disabled=on;
- if(on)$("run").classList.remove("call");
+ for(const el of document.querySelectorAll(".scenes button,.strip button,.dut button,.dut select,.dut input,.export button,#getVcd,#getJson"))el.disabled=on;
 }
+
+/* Captured runs. */
+const guess=r=>r.failure?"Guess "+r.round+" wrong":"Guess "+r.round+" right";
 function captures(){
- const list=result.rounds.map(r=>({name:"Round "+r.round,seg:r.seg,hit:Boolean(r.failure),title:r.failure?"Shadow run that exposed guess "+r.round:"Last shadow run of the final guess"}));
- list.push({name:"Swap",seg:result.swapSeg,title:"The clone drives the pin. The device is disconnected."});
- list.push({name:"Healthy",seg:result.control,title:"The fault sequence before the fault"});
- if(result.fault)list.push({name:"Fault",seg:result.fault.seg,hit:true,title:"The same sequence with one device output bit flipped"});
+ if(ran){
+  const pick=f=>ran.find(f);
+  return [["I2C 0x52",pick(s=>s.address===0x52)],...[0,1,2,3].map(m=>["SPI mode "+m,pick(s=>s.mode===m&&s.cut===null)]),["SPI abort",pick(s=>s.mode===0&&s.cut===11)],...[1000000,115200,9600].map(r=>["UART "+(r===1000000?"1M":fmt(r)),pick(s=>s.rate===r)])]
+   .filter(([,seg])=>seg).map(([name,seg])=>({name,seg,title:TITLE[seg.kind](seg)}));
+ }
+ const list=result.rounds.map(r=>({name:result.rounds.length>4?"#"+r.round+(r.failure?" wrong":" right"):guess(r),file:"round_"+r.round,seg:r.seg,hit:Boolean(r.failure),title:r.failure?"Shadow run that exposed guess "+r.round:"Last shadow run of the final guess"}));
+ list.push({name:"Clone alone",file:"swap",seg:result.swapSeg,title:"The clone drives the pin. The device is disconnected."});
+ list.push({name:"Healthy",seg:result.control,title:"The glitch sequence before the glitch"});
+ if(result.fault)list.push({name:"Glitch",file:"fault",seg:result.fault.seg,hit:true,title:"The same sequence with one device output bit flipped"});
  return list;
 }
 function select(seg){
- selected=seg;
+ selected=seg;cursor=-1;
  const list=captures();
- $("chips").innerHTML=list.map((c,i)=>'<button data-c="'+i+'" title="'+c.title+'" aria-pressed="'+(c.seg===seg)+'"'+(c.hit?' class="hit"':"")+">"+c.name+(c.hit?" ✕ "+fmt(c.seg.trigger):"")+"</button>").join("");
+ $("chips").innerHTML=list.map((c,i)=>'<button data-c="'+i+'" title="'+c.title+'" aria-pressed="'+(c.seg===seg)+'"'+(c.hit?' class="hit"':"")+">"+c.name+(c.hit?" @ "+fmt(c.seg.trigger):"")+"</button>").join("");
+ $("chips").querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"});
  for(const b of $("chips").children)b.onclick=()=>select(list[b.dataset.c].seg);
+ for(const id of [...ZOOM,"getVcd"])$(id).disabled=false;
+ if(ran)return selectProtocol(seg);
  const T=rtl.period,ends=seg.start+(seg.trigger>=0?seg.trigger:seg===result.control?(seg.word.length-1)*T+3:seg.word.length*T),shown=Math.min(13,Math.ceil(seg.word.length))*T;
- const narrow=innerWidth<700?.5:1,b=ends+(seg.trigger>=0||seg===result.control?26*narrow:6),a=Math.max(seg.start-8,b-shown*narrow);
+ const narrow=innerWidth<700?.5:1,b=ends+(seg.trigger>=0||seg===result.control?26*narrow:6),a=Math.max(seg.start-8,b-shown*narrow),glitch=result.fault?.seg===seg;
+ // For a caught glitch the strip shows exactly what the on-chip recorder kept.
+ const from=glitch?seg.start+result.fault.recorder[0][0]:seg.start,to=glitch?seg.start+result.fault.recorder.at(-1)[0]+1:seg.end;
+ map.set({a:from,b:to,data:rtl.trace,rows:LEARN.slice(0,3),mark:seg.trigger>=0?seg.start+seg.trigger:null,label:glitch?"RECORDER":"WHOLE RUN"});
  scope.show(rtl.trace,a,Math.max(b,a+96),{origin:seg.start,symbols:{start:seg.start,period:T,word:seg.trigger>=0?seg.word.slice(0,Math.floor(seg.trigger/T)+1):seg.word},
   mark:seg.trigger>=0?{at:seg.start+seg.trigger,end:seg.end}:null});
- for(const id of ["zoomIn","zoomOut","zoomFit"])$(id).disabled=false;
+ const f=glitch&&result.fault,at=result.rounds.find(r=>r.seg===seg)?.failure;
+ $("witness").innerHTML=(f||at?[["Expected",(f||at).expected],["Got",(f||at).observed],["State","S"+(f||at).state],["Witness","0x"+(f||at).hex],...(f?[["Recorder",f.recorder.length+" clocks"]]:[])]:[]).map(([k,v])=>"<span>"+k+"<b>"+v+"</b></span>").join("")||(seg===result.swapSeg?"<span>The device is unplugged from the chip. TARGET shows what it would have said.</span>":"");
+ pinsAt(seg.start+Math.max(0,seg.trigger));
 }
 $("zoomIn").onclick=()=>scope.zoom(.6);$("zoomOut").onclick=()=>scope.zoom(1.7);
-$("zoomFit").onclick=()=>selected&&scope.look(selected.start-4,selected.end);
+$("zoomFit").onclick=()=>{const r=map.range;if(r)scope.look(r.a-(ran?0:4),r.b)};
 
+function showVerilog(base,text,proof){
+ verilogText=text;
+ $("code").innerHTML=esc(text).split("\n").map(line=>{
+  const at=line.indexOf("//"),code=at<0?line:line.slice(0,at),rest=at<0?"":'<span class="com">'+line.slice(at)+"</span>";
+  return code.replace(/\b(\d+'[bd]\d+)\b|\b(module|endmodule|input|output|wire|reg|always|assign|localparam|posedge|begin|end|if|else|case|endcase|default)\b/g,(x,num)=>'<span class="'+(num?"num":"kw")+'">'+x+"</span>")+rest;
+ }).join("\n");
+ $("code").scrollTop=0;$("fileTitle").textContent=base+".v";$("proof").textContent=proof;
+ for(const id of EXPORTS)$(id).disabled=false;
+}
 function finishFiles(){
- const base="recovered_"+preset,m=result.machine;
- verilogText=verilog(base,m,["Recovered by Signal Lab from a live run of the compiled V2 RTL at "+D.v2.commit.slice(0,7)+".",
-  "Target: "+PRESET[preset]+". "+m.length+" states, "+2*m.length+" rules, "+result.queries+" questions, "+result.trials+" shadow runs."]);
- $("code").innerHTML=esc(verilogText).split("\n").map(s=>/^\s*\/\//.test(s)?'<span class="com">'+s+"</span>":
-  s.replace(/\b(\d+'[bd]\d+)\b|\b(module|endmodule|input|output|wire|reg|always|posedge|begin|end|if|else|case|endcase|default)\b/g,(x,num)=>'<span class="'+(num?"num":"kw")+'">'+x+"</span>")).join("\n");
- $("fileTitle").textContent=base+".v";
- $("code").hidden=$("toggle").getAttribute("aria-expanded")!=="true";
+ const m=result.machine;
+ showVerilog("recovered_"+preset,verilog("recovered_"+preset,m,["Recovered by Signal Lab from a live run of the compiled V2 RTL at "+D.v2.commit.slice(0,7)+".",
+  "Target: "+PRESET[preset]+". "+m.length+" states, "+2*m.length+" rules, "+result.queries+" questions, "+result.trials+" shadow runs."]),
+  m.length+(m.length===1?" state, ":" states, ")+2*m.length+" rules. The clone gave "+fmt(result.swap.symbols-result.swap.mismatches)+" of "+fmt(result.swap.symbols)+" right replies.");
 }
 function certify(){
+ const chip={commit:D.v2.commit,wasm_sha256:D.wasm.sha256,simulation:"Verilator RTL in WebAssembly, cycle accurate, no gate delays"};
+ if(ran)return {format:"signal-lab-protocols/1",created:new Date().toISOString(),chip,passed:ran.filter(s=>s.pass).length,sessions:ran.map(s=>({
+  protocol:s.kind,...(s.kind==="i2c"?{address:s.address,refuses:s.address^1}:s.kind==="spi"?{mode:s.mode,abort_after_edges:s.cut}:{baud:s.rate}),chip_sent:s.sent,chip_received:s.received,clocks:s.end-s.start,pass:s.pass})),chip_clocks:rtl.cycles};
  const r=result,f=r.fault;
- return {format:"signal-lab-certificate/2",target:PRESET[preset],created:new Date().toISOString(),
-  chip:{commit:D.v2.commit,wasm_sha256:D.wasm.sha256,simulation:"Verilator RTL in WebAssembly, cycle accurate, no gate delays"},
+ return {format:"signal-lab-certificate/2",target:PRESET[preset],created:new Date().toISOString(),chip,
   period:r.period,machine:r.machine,...certificate(r.machine),questions:r.queries,shadow_runs:r.trials,
   exhaustive_for_states:r.bound||null,
   rounds:r.rounds.map(x=>({round:x.round,states:x.states,questions:x.queries,shadow_runs:x.trials,
@@ -404,17 +518,21 @@ function certify(){
   fault:f?{state:f.state,input:f.bit,expected:f.expected,observed:f.observed,sequence:f.seg.word,clock:f.clock,witness:f.hex,
    recorder_words:f.recorder.length,recorder_clocks:[f.recorder[0][0],f.recorder.at(-1)[0]]}:null,chip_clocks:rtl.cycles};
 }
-$("getV").onclick=()=>save("recovered_"+preset+".v",verilogText);
-$("getJson").onclick=()=>save("signal_lab_"+preset+"_certificate.json",JSON.stringify(certify(),null,1)+"\n","application/json");
-$("getVcd").onclick=()=>{const c=captures().find(x=>x.seg===selected),name=c.name.toLowerCase().replace(" ","_");save("signal_lab_"+preset+"_"+name+".vcd",vcd(rtl.trace,selected,PRESET[preset]+", "+c.name+" run. Input "+selected.word))};
+$("getV").onclick=()=>save($("fileTitle").textContent,verilogText);
+$("getJson").onclick=()=>save("signal_lab_"+(ran?"protocols":preset)+"_certificate.json",JSON.stringify(certify(),null,1)+"\n","application/json");
+$("getVcd").onclick=()=>{
+ if(ran){const t=TITLE[selected.kind](selected);return save(t.toLowerCase().replace(/[^a-z0-9]+/g,"_")+(selected.cut!=null?"_abort":"")+".vcd",vcd(rtl.trace,selected,t))}
+ const c=captures().find(x=>x.seg===selected),name=c.file??c.name.toLowerCase();
+ save("signal_lab_"+preset+"_"+name+".vcd",vcd(rtl.trace,selected,PRESET[preset]+", "+c.name+" run. Input "+selected.word));
+};
 $("copy").onclick=async()=>{
  let ok=true;
  try{await navigator.clipboard.writeText(verilogText)}
  catch{const t=document.createElement("textarea");t.value=verilogText;document.body.append(t);t.select();ok=document.execCommand("copy");t.remove()}
- $("copy").textContent=ok?"Copied":"Copy failed";setTimeout(()=>$("copy").textContent="Copy Verilog",1400);
+ $("copy").textContent=ok?"Copied":"Copy failed";setTimeout(()=>$("copy").textContent="Copy",1400);
 };
-$("toggle").onclick=()=>{const open=$("toggle").getAttribute("aria-expanded")!=="true";$("toggle").setAttribute("aria-expanded",String(open));$("toggle").textContent=open?"Hide code":"Show code";$("code").hidden=!open};
 
+/* Discovery and the glitch. */
 const siteName=s=>"S"+s.state+", input "+s.bit+": reply "+s.reply+" → "+(1-s.reply);
 function fillSites(){
  const sites=faultSites(result.machine);
@@ -428,19 +546,34 @@ function fillSites(){
 }
 const currentSite=()=>result.sites[+$("site").value];
 const wordFor=site=>preset==="switch"&&site===result.story?STORY:faultWord(result.machine,site);
-
+function showGraph(){
+ const m=result.machine,f=result.fault;
+ $("graphTitle").textContent="Learned state graph, "+m.length+(m.length===1?" state":" states");
+ if(revealed){
+  // Pair each hidden state with the learned state that the same inputs reach.
+  const T=target.table,pair=new Map([[0,0]]);
+  for(const [a,b] of pair)for(const x of [0,1])if(!pair.has(T[a][x][0]))pair.set(T[a][x][0],m[b][x][0]);
+  $("graphTitle").textContent="Hidden chip against the clone";
+  $("caption").textContent=result.score.equal?"Same machine":"Different after input "+result.score.word;
+  $("graph").innerHTML=table(["Hidden state","Learned as","Input 0","Input 1","Same"],[...pair].sort((a,b)=>a[0]-b[0]).map(([a,b])=>["H"+a,"S"+b,...[0,1].map(x=>"H"+T[a][x][0]+" / "+T[a][x][1]),[0,1].every(x=>T[a][x][1]===m[b][x][1]&&pair.get(T[a][x][0])===m[b][x][0])?"yes":"NO"]));
+  return;
+ }
+ $("caption").textContent="arrow label: input / reply";
+ drawGraph(m,f&&{state:f.state,bit:f.bit,event:f.event});
+}
 async function run(){
  if(busy||!rtl)return;
  if(preset==="custom"){const r=readCustom();if(r.error){say(r.error,"error");return}target={table:r.m}}
- const table=target.table;
- invalidate("Running");lock(true);$("run").textContent="Running";$("log").innerHTML="";
+ const truth=target.table;
+ invalidate("Running on the chip");lock(true);$("log").innerHTML="";steps(0);
+ revealed=false;renderTarget();lock(true);
  const began=performance.now();lastPaint=began;
  try{
-  const dev=device(table);
+  const dev=device(truth);
   const found=await discover(rtl,dev,{random:D.random,bound:preset==="switch"?0:8,breathe,report(e){
    if(e.type==="period")note("<b>Period.</b> The chip measured "+e.period+" clocks per symbol from the device's beacon.");
    if(e.type==="progress"){live.questions=e.queries;live.shadow=e.trials}
-   if(e.type==="guess"){live.round=e.round;live.states=e.states;drawGraph(e.machine)}
+   if(e.type==="guess"){live.round=e.round;live.states=e.states;$("graphTitle").textContent="Guess "+e.round+", "+e.states+(e.states===1?" state":" states");drawGraph(e.machine)}
    if(e.type==="round")note("<b>Round "+e.round+": "+e.states+(e.states===1?" state":" states")+".</b> "+(e.failure?
     "Shadow run "+e.trials+" disagreed at clock "+fmt(e.failure.clock)+". Clone said "+e.failure.expected+", device said "+e.failure.observed+". Witness <code>0x"+e.failure.hex+"</code>":
     fmt(e.trials)+" shadow runs, no mismatch. The chip's coverage bits show every state visited."),e.failure?"hit":"ok");
@@ -450,45 +583,112 @@ async function run(){
   let at=0;const shadows=rtl.segments.filter(s=>s.kind==="shadow");
   for(const r of found.rounds){at+=r.trials;r.seg=shadows[at-1]}
   const m=found.machine;
+  steps(1);await frame();
   result.swap=await swap(rtl,dev,m,{seed:1+Math.floor(Math.random()*4e9),breathe});
   result.swapSeg=rtl.segments.at(-1);
-  note("<b>Swap.</b> Device unplugged. The clone answers from "+result.swap.words+" variable-stride SRAM words. "+fmt(result.swap.symbols-result.swap.mismatches)+" of "+fmt(result.swap.symbols)+" replies match across "+result.swap.transactions+" new sequences.",result.swap.mismatches?"hit":"ok");
-  result.score=compareMachines(table,m);
+  memory={lanes:snapshot(["stimulus","clone","free","reply echo"]),main:1,fixed:[0],text:"This clone takes 3 words per state, so one lane holds 170 states."};
+  memory.lanes[1].states=m.length;result.memory=memory;
+  if(memory.lanes[1].words.size!==result.swap.words)throw Error("The SRAM map does not match the loaded clone.");
+  note("<b>Clone.</b> Device unplugged. The clone answers from "+result.swap.words+" SRAM words. "+fmt(result.swap.symbols-result.swap.mismatches)+" of "+fmt(result.swap.symbols)+" replies match across "+result.swap.transactions+" new sequences.",result.swap.mismatches?"hit":"ok");
+  steps(2);await frame();
+  result.score=compareMachines(truth,m);
   note("<b>Check.</b> "+(result.score.equal?"Scored against the device table after learning. Same machine on all "+result.score.pairs+" reachable pairs.":"The learned machine differs after input "+result.score.word+"."),result.score.equal?"ok":"hit");
-  const lost=table.length-access(table).size;
+  const lost=truth.length-access(truth).size;
   if(lost)note("<b>Unreachable.</b> "+lost+(lost===1?" state":" states")+" in your table cannot be reached from S0, so no input can reveal "+(lost===1?"it":"them")+".");
   fillSites();
   result.control=inject(rtl,dev,m,wordFor(currentSite())).control;
-  const ms=performance.now()-began;
   live.states=m.length;
-  $("graphTitle").textContent="Learned state graph, "+m.length+(m.length===1?" state":" states");
-  finishFiles();lock(false);renderTarget();drawGraph(m);select(result.control);paintMetrics(rtl.cycles);
-  say("Complete. "+m.length+(m.length===1?" state":" states")+" found in "+fmt(rtl.cycles)+" chip clocks, "+(ms/1000).toFixed(1)+" s.","done");
+  finishFiles();lock(false);renderTarget();showGraph();select(scene==="mystery"?result.swapSeg:result.control);paintMetrics(rtl.cycles);paintBudget();
+  $("site").disabled=false;$("inject").hidden=false;$("reveal").hidden=preset!=="mystery";$("reveal").textContent="Reveal hidden chip";
+  steps(scene==="glitch"?3:4);
+  if(!result.score.equal||result.swap.mismatches)say("The clone differs from the device. See the transcript.","error");
+  else say((scene==="mystery"?"Cloned. ":"Learned. ")+m.length+(m.length===1?" state":" states")+", exact match, "+fmt(rtl.cycles)+" chip clocks in "+((performance.now()-began)/1000).toFixed(1)+" s.","done");
  }catch(e){
-  lock(false);invalidate("Run stopped: "+e.message,"error");console.error(e);
+  lock(false);invalidate("Run stopped: "+e.message,"error");renderTarget();console.error(e);
  }
- $("run").textContent=result?"Run Again":"Run Discovery";
 }
 async function strike(){
  if(busy||!result)return;
- lock(true);say("Injecting one flipped reply bit.");await frame();
+ lock(true);say("Running again with one reply bit flipped.");await frame();
  try{
   const dev=device(target.table),site=currentSite(),word=wordFor(site),pair=inject(rtl,dev,result.machine,word);
   const f=pair.strike();
   result.control=pair.control;result.fault={...f,bit:site.bit};
   if(f.state!==site.state)throw Error("The witness names a different state.");
-  const cell=(k,v)=>"<div><small>"+k+"</small><b>"+v+"</b></div>";
-  $("witness").className="witness hit";
-  $("witness").innerHTML=cell("Hardware witness","0x"+f.hex)+cell("Cycle",fmt(f.clock))+cell("State","S"+f.state)+cell("Expected",f.expected)+cell("Observed",f.observed)+cell("On-chip recorder",f.recorder.length+" words, "+f.recorder[0][0]+" to "+f.recorder.at(-1)[0]);
-  note("<b>Fault.</b> Flipped the device's reply at "+siteName(site).replace(": "," (")+"). The shadow lane caught it at clock "+fmt(f.clock)+". Witness <code>0x"+f.hex+"</code>. All "+f.recorder.length+" recorder words match the pins.","hit");
-  lock(false);drawGraph(result.machine,{state:f.state,bit:site.bit,event:f.event});select(f.seg);paintMetrics(rtl.cycles);
+  note("<b>Glitch.</b> Flipped the device's reply at "+siteName(site).replace(": "," (")+"). The shadow lane caught it at clock "+fmt(f.clock)+". Witness <code>0x"+f.hex+"</code>. All "+f.recorder.length+" recorder words match the pins.","hit");
+  memory={lanes:snapshot(["stimulus","shadow clone","free","flight recorder"]),main:1,wide:true,recorder:true,text:"The witness names the state in 5 bits, so a shadow run holds up to 32 states."};
+  memory.lanes[1].words=new Map(rtl.shadowImage(result.machine));memory.lanes[1].states=result.machine.length;
+  memory.lanes[3].words=new Map(f.recorder.map(([t,w])=>[t&511,w]));
+  $("tapeRaw").textContent=f.recorder.filter(([t])=>Math.abs(t-f.clock)<5).map(([t,w])=>"clock "+String(t).padStart(5)+"  0x"+w.toString(16).padStart(8,"0")+(t===f.clock?"  <- first mismatch":"")).join("\n");
+  lock(false);revealed=false;$("reveal").textContent="Reveal hidden chip";showGraph();select(f.seg);paintMetrics(rtl.cycles);paintBudget();
+  if(scene==="glitch")steps(3,"hit");
   say("Caught at clock "+fmt(f.clock)+" in S"+f.state+": expected "+f.expected+", got "+f.observed+".","fault");
- }catch(e){lock(false);say("Fault run stopped: "+e.message,"error");console.error(e)}
+ }catch(e){lock(false);say("Glitch run stopped: "+e.message,"error");console.error(e)}
 }
-$("run").onclick=run;$("inject").onclick=strike;
-for(const b of document.querySelectorAll("[data-preset]"))b.onclick=()=>{if(b.dataset.preset===preset&&preset!=="mystery")return;choose(b.dataset.preset);invalidate(b.dataset.preset==="mystery"?"New hidden chip. Click Run Discovery.":"Ready. Click Run Discovery.")};
+$("reveal").onclick=()=>{revealed=!revealed;$("reveal").textContent=revealed?"Show state graph":"Reveal hidden chip";renderTarget();showGraph()};
+
+/* Protocols. */
+function drawSuite(total=195){
+ const cell=(s,label)=>'<button tabindex="-1" title="'+label+'" aria-label="'+label+(s?s.pass?", pass":", fail":", not run")+'"'+(s?' data-s="'+ran.indexOf(s)+'" class="'+(s.pass?"pass":"fail")+'" aria-pressed="'+(s===selected)+'"':" disabled")+"></button>";
+ const i2c=ran.filter(s=>s.kind==="i2c"),spi=ran.filter(s=>s.kind==="spi"),uart=ran.filter(s=>s.kind==="uart"),ok=l=>l.filter(s=>s.pass).length;
+ $("graphTitle").textContent="Live protocol sessions";$("caption").textContent=ok(ran)+" of "+total+" pass. Click any cell.";
+ $("graph").innerHTML='<div class="suite"><div><h3>I2C target<span>'+ok(i2c)+' of 128 addresses</span></h3><div class="cells" style="grid-template-columns:repeat(32,1fr)">'+Array.from({length:128},(_,a)=>cell(i2c[a],"I2C address 0x"+a.toString(16).padStart(2,"0"))).join("")+"</div></div>"+
+  '<div><h3>SPI target, 10 MHz<span>'+ok(spi)+' of 64, clean and CS aborts</span></h3><div class="modes">'+[0,1,2,3].map(m=>"<span>mode "+m+'</span><div class="cells" style="grid-template-columns:repeat(16,1fr)">'+Array.from({length:16},(_,k)=>cell(spi[16*m+k],"SPI mode "+m+(k?", abort after "+(k-1)+" edges":", clean frame"))).join("")+"</div>").join("")+"</div></div>"+
+  '<div class="rates"><h3>UART</h3>'+[1000000,115200,9600].map((r,i)=>uart[i]?'<button data-s="'+ran.indexOf(uart[i])+'" class="'+(uart[i].pass?"pass":"fail")+'" aria-pressed="'+(uart[i]===selected)+'">'+fmt(r)+" baud</button>":"<button disabled>"+fmt(r)+" baud</button>").join("")+"</div></div>";
+ const all=[...$("graph").querySelectorAll("[data-s]")];
+ (all.find(b=>b.getAttribute("aria-pressed")==="true")??all[0])?.setAttribute("tabindex","0");
+ for(const [i,b] of all.entries()){
+  if(busy)b.disabled=true;
+  b.onclick=()=>{select(ran[+b.dataset.s]);$("graph").querySelector('[aria-pressed="true"]')?.focus()};
+  b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d&&all[i+d]){e.preventDefault();all[i+d].click()}};
+ }
+}
+function selectProtocol(seg){
+ const data=seg.packed??=packed(seg.levels),v=protocolVerilog(seg,D.programs);
+ scope.rows(BUS[seg.kind],false);
+ map.set({a:0,b:data.n,data,rows:BUS[seg.kind],mark:null,label:"WHOLE RUN"});
+ scope.show(data,0,data.n,{origin:0,notes:seg.notes});
+ $("witness").innerHTML="<span>Decoded from the wires alone<b style=\"color:var(--go)\">"+(seg.pass?"matches what was sent":"DOES NOT MATCH")+"</b></span>";
+ memory={lanes:[0,1,2,3].map(()=>({role:"free",words:new Map(),states:0})),main:0,text:seg.kind==="uart"?"Transmit and receive run as separate programs on two lanes.":"The whole "+(seg.kind==="i2c"?"I2C":"SPI")+" target is this one table."};
+ const names=D.programs[seg.kind==="i2c"?"i2c":seg.kind+(seg.mode??seg.rate)].states;
+ for(const m of v.modules)memory.lanes[m.lane]={role:seg.kind==="uart"?["transmit","receive"][m.lane]:seg.kind.toUpperCase()+" target",words:m.image.words,states:Object.keys(names[m.lane]).length};
+ paintBudget();drawSuite();
+ showVerilog(v.base,v.text,"Decompiled from "+v.modules.reduce((n,m)=>n+m.image.words.size,0)+" SRAM words. Our test suite replays it against the chip's pins.");
+ pinsAt(seg.start);
+}
+async function runProtocols(){
+ if(busy||!rtl)return;
+ invalidate("Running");ran=[];lock(true);steps(0);$("log").innerHTML="";drawSuite();
+ const began=performance.now();lastPaint=began;
+ try{
+  await protocolSuite(rtl,D.programs,{seed:1+Math.floor(Math.random()*4e9),report(seg){
+   ran.push(seg);
+   const {kind}=seg;
+   if(performance.now()-lastPaint>=12){
+    steps(["i2c","spi","uart"].indexOf(kind));drawSuite();say("Running "+TITLE[kind](seg)+" on the chip, "+fmt(rtl.cycles)+" clocks.");
+    scope.rows(BUS[kind],false);scope.show(seg.packed??=packed(seg.levels),0,seg.levels.length,{notes:seg.notes});
+   }
+  },breathe});
+  const good=ran.filter(s=>s.pass).length,count=k=>ran.filter(s=>s.kind===k&&s.pass).length;
+  note("<b>I2C.</b> "+count("i2c")+" of 128 addresses: refuse a wrong address, take a write, refuse a bad byte on even addresses, repeat START, read back.",count("i2c")===128?"ok":"hit");
+  note("<b>SPI.</b> "+count("spi")+" of 64: four modes at 10 MHz, each with one clean frame and 15 chip-select aborts followed by a clean frame.",count("spi")===64?"ok":"hit");
+  note("<b>UART.</b> "+count("uart")+" of 3 rates, both directions at once.",count("uart")===3?"ok":"hit");
+  lock(false);$("run").disabled=false;$("site").disabled=true;steps(4);select(ran.find(s=>s.address===0x52));paintMetrics(rtl.cycles);
+  say(good===195?"All 195 sessions pass. "+fmt(rtl.cycles)+" chip clocks in "+((performance.now()-began)/1000).toFixed(1)+" s.":good+" of 195 sessions pass.",good===195?"done":"error");
+ }catch(e){lock(false);invalidate("Run stopped: "+e.message,"error");console.error(e)}
+}
+
+const SCENES={
+ async mystery(){choose("mystery");await run()},
+ async glitch(){choose("switch");await run();if(result)await strike()},
+ async protocols(){await runProtocols()}
+};
+for(const b of document.querySelectorAll("[data-scene]"))b.onclick=()=>{if(busy||!rtl)return;setScene(b.dataset.scene);SCENES[scene]()};
+$("run").onclick=()=>{if(ran)choose(preset);setScene(null);scrollTo({top:0,behavior:"instant"});run()};
+$("inject").onclick=strike;
+for(const b of document.querySelectorAll("[data-preset]"))b.onclick=()=>pickDevice(b.dataset.preset);
 let narrow=innerWidth;
-addEventListener("resize",()=>{if(Math.abs(innerWidth-narrow)>40&&result&&!busy){narrow=innerWidth;drawGraph(result.machine,result.fault&&{state:result.fault.state,bit:result.fault.bit,event:7})}});
+addEventListener("resize",()=>{if(Math.abs(innerWidth-narrow)>40&&!busy){narrow=innerWidth;if(result)showGraph();paintBudget()}});
 
 choose("switch");invalidate("Loading the compiled chip");
 (async()=>{
@@ -496,13 +696,14 @@ choose("switch");invalidate("Loading the compiled chip");
   if(typeof WebAssembly==="undefined")throw Error("this browser has no WebAssembly");
   const chip=await TTChip({wasmBinary:Uint8Array.from(atob("__WASM64__"),c=>c.charCodeAt(0))});
   rtl=rtlDriver(chip);rtl.boot();
-  $("engine").textContent="Live Compiled V2 RTL ("+D.v2.commit.slice(0,7)+") via Verilator-WASM · 4× Stock SRAM · 60 MHz (+"+D.v2.slack.SS.setup.toFixed(3)+" ns SS) · 0 LEF Edits";
+  $("engine").innerHTML="Live V2 RTL ("+D.v2.commit.slice(0,7)+"), Verilator in WASM<br>60 MHz, 4 lanes, 4 stock SRAMs, 8 KiB";
   $("engine").classList.add("on");
-  invalidate("Ready. Click Run Discovery.");
+  for(const b of document.querySelectorAll("[data-scene]"))b.disabled=false;
+  invalidate("Ready. Pick a demo.");
  }catch(e){
   $("engine").textContent="The compiled chip did not load: "+e.message+". The lab is off, nothing is simulated in its place.";
   $("engine").classList.add("off");
-  scope.clear("The compiled chip did not load");say("Unavailable","error");
+  scope.clear("The compiled chip did not load");say("Unavailable. The compiled chip did not load.","error");
  }
 })();
 

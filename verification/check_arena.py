@@ -1,6 +1,6 @@
 """Tests for the standalone Signal Lab page.
 
-    python -m verification.check_arena [PAGE] [--browser | --browser-only]
+    python -m verification.check_arena [PAGE] [--browser | --browser-only] [--shots=DIR]
 
 The browser pass clicks every control on the live tab and gives the files a
 visitor would download to Icarus, Yosys, GTKWave's VCD reader and the certificate
@@ -61,7 +61,7 @@ def verify(path):
     assert hashlib.sha256(wasm).hexdigest() == WASM and base64.b64encode(wasm).decode() in js
     for word in GONE:
         assert word not in html, word
-    lab = "".join((Path("verification/arena")/f).read_text(encoding="utf8") for f in ("learner.js", "driver.js", "ui.js"))
+    lab = "".join((Path("verification/arena")/f).read_text(encoding="utf8") for f in ("learner.js", "driver.js", "protocol.js", "ui.js"))
     # The only timers allowed release a download URL and reset the Copy label.
     assert re.findall(r"setTimeout\(\(\)=>(\w+|\$)", lab) == ["URL", "$"] and "setInterval" not in lab
     subprocess.run(["node", "--check"], input=js.encode(), check=True)
@@ -69,6 +69,7 @@ def verify(path):
         for out in pool.map(lambda s: subprocess.run(["node", "verification/arena_fuzz.cjs", str(s), "32"],
                                                     check=True, capture_output=True, text=True).stdout, range(1, 5)):
             print(out.strip())
+    print(subprocess.run(["node", "verification/arena_protocols.cjs", "1"], check=True, capture_output=True, text=True).stdout.strip())
     print("Page data, inline script, offline links, WASM hash and routed switch replay PASS")
 
 
@@ -118,7 +119,7 @@ def replay(verilog, module, machine, folder):
     return len(steps)
 
 
-def waves(text, folder):
+def waves(text, folder, signals=12):
     """Read the VCD here, and through GTKWave's own converter. Return edges per signal."""
     ids, now, value, edges = {}, 0, {}, {}
     for line in text.split("$enddefinitions $end")[0].splitlines():
@@ -140,12 +141,19 @@ def waves(text, folder):
     (folder/"run.vcd").write_text(text, encoding="utf8")
     tool(folder, "vcd2fst", "run.vcd", "run.fst")
     back = tool(folder, "fst2vcd", "run.fst").stdout
-    assert back.count("$var") == len(ids) == 12 and int(re.findall(r"^#(\d+)", back, re.M)[-1]) == now
+    assert back.count("$var") == len(ids) == signals and int(re.findall(r"^#(\d+)", back, re.M)[-1]) == now
     return edges
 
 
+def launch(pw):
+    """Edge on Windows. Elsewhere the Chromium in CHROMIUM, or Playwright's own."""
+    if os.name == "nt":
+        return pw.chromium.launch(channel="msedge", headless=True)
+    return pw.chromium.launch(headless=True, executable_path=os.environ.get("CHROMIUM"))
+
+
 def session(pw, path, size, errors):
-    b = pw.chromium.launch(channel="msedge", headless=True)
+    b = launch(pw)
     context = b.new_context(offline=True, viewport=size, accept_downloads=True)
     context.grant_permissions(["clipboard-read", "clipboard-write"])
     page = context.new_page()
@@ -163,7 +171,13 @@ def fetch(page, selector):
     return d.value.suggested_filename, d.value.path().read_text(encoding="utf8")
 
 
+def inspector(page):
+    if page.get_attribute("#inspector", "open") is None:
+        page.click("#inspector > summary")
+
+
 def discover(page):
+    inspector(page)
     page.click("#run")
     page.wait_for_function("document.querySelector('#status').className.match(/done|error/)", timeout=30000)
     assert "done" in page.get_attribute("#status", "class"), page.inner_text("#status")
@@ -216,37 +230,38 @@ def preset(path, name, folder):
     with sync_playwright() as pw:
         b, page = session(pw, path, dict(width=1440, height=900), errors)
         text = lambda s: page.inner_text(s)
-        assert text("#engine") == ("Live Compiled V2 RTL (60198ea) via Verilator-WASM · 4× Stock SRAM · "
-                                   "60 MHz (+1.281 ns SS) · 0 LEF Edits")
+        assert text("#engine") == "Live V2 RTL (60198ea), Verilator in WASM\n60 MHz, 4 lanes, 4 stock SRAMs, 8 KiB"
         # Nothing runs or claims a result before the first click.
-        assert text("#status").startswith("Ready") and page.is_disabled("#inject") and page.is_disabled("#getV")
+        assert text("#status").startswith("Ready") and page.is_hidden("#inject") and page.is_disabled("#getV")
         assert page.locator("#graph circle.node").count() == 0
+        inspector(page)
         if name != "switch":
             page.click(f"[data-preset={name}]")
         if name == "mystery":
-            assert text("#dutTable").count("???") == 16 and page.is_disabled("#reveal")
+            assert text("#dutTable").count("???") == 16 and page.is_hidden("#reveal")
             assert not re.search(r"S\d+ / [01]", page.inner_text("body")), "hidden table is visible"
         if name == "custom":
             cell = page.locator("#dutTable input").first
             for bad in ("9/1", "1/2", "", "x"):
                 cell.fill(bad)
-                assert "error" in page.get_attribute("#status", "class") and page.is_disabled("#run")
+                assert "error" in page.get_attribute("#deviceStatus", "class") and page.is_disabled("#run")
             cell.fill("S1/1")
-            assert text("#status") == "Modified — Click Run" and page.is_enabled("#run")
+            assert text("#status") == "Modified. Click Run Discovery." and page.is_enabled("#run")
         table = page.evaluate("()=>target.table")
         discover(page)
-        fold = page.evaluate("()=>Object.fromEntries(['#run','#inject','#scope','#witness','#graph','#getV'].map(s=>[s,document.querySelector(s).getBoundingClientRect().bottom]))")
+        fold = page.evaluate("()=>Object.fromEntries(['.scenes','#inject','#scope','#witness','#graph','#getV'].map(s=>[s,document.querySelector(s).getBoundingClientRect().bottom]))")
         assert all(0 < y <= 900 for y in fold.values()) and page.evaluate("scrollY") == 0, fold
         steps = files(page, name, table, folder)[1]
         if name == "mystery":
             assert "???" in text("#dutTable")
             page.click("#reveal")
-            assert "???" not in text("#dutTable") and "Same machine" in text("#dutNote")
+            assert "???" not in text("#dutTable") and text("#caption") == "Same machine"
+            assert page.locator("#graph tbody tr").count() == len(table) and "NO" not in text("#graph")
         strike(page)
         cert, _ = files(page, name, table, folder)
         if name == "switch":
             assert cert["fault"]["clock"] == 643 and cert["fault"]["witness"] == "02836f80"
-            assert "643" in text("#witness") and len(cert["machine"]) == 14
+            assert "643" in text("#status") and "0x02836f80" in text("#witness") and len(cert["machine"]) == 14
             assert text("#code").split("module", 1)[1].strip() == Path("docs/v2/recovered_switch.v").read_text().split("module", 1)[1].strip()
         # Every other fault site must be caught too, each on its own clock.
         sites = page.locator("#site option").count()
@@ -263,7 +278,7 @@ def preset(path, name, folder):
             page.keyboard.press(key)
         if name == "custom":
             page.locator("#dutTable input").nth(1).fill("0/1")
-            assert text("#status") == "Modified — Click Run" and page.is_disabled("#getV") and page.is_disabled("#inject")
+            assert text("#status") == "Modified. Click Run Discovery." and page.is_disabled("#getV") and page.is_hidden("#inject")
             assert page.locator("#graph circle.node").count() == 0, "stale result after an edit"
             for n in ("1", "8", "3"):
                 page.select_option("#count", n)
@@ -320,27 +335,155 @@ def evidence(path, size):
     return f"evidence and layout at {size['width']}x{size['height']} PASS"
 
 
+FIT = """()=>{
+ const wide=[...document.querySelectorAll('body *')].filter(e=>{
+  if(!e.checkVisibility()||e.closest('svg')||e.closest((innerWidth>1000?'':'.chips,')+'pre,.grid,.scroll,#words,#graph'))return false;
+  const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+.5||r.left<-.5)});
+ const cut=[...document.querySelectorAll('button,a,h1,h2,h3,p,.status,.chips,.witness,.head,.strip,.engine,.foot,.suite,.banks span')].filter(e=>e.checkVisibility()&&
+  (e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'));
+ const boxes=[...document.querySelectorAll('.lower>.card:not(.export),#graph')].filter(e=>e.scrollHeight>e.clientHeight+1);
+ const mute=[...document.querySelectorAll('button')].filter(e=>e.checkVisibility()&&!(e.textContent.trim()||e.getAttribute('aria-label')));
+ return [document.documentElement.scrollWidth-innerWidth,...[wide,cut,boxes,mute].map(l=>l.map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+e.textContent.slice(0,40)))]}"""
+# Count red marker pixels per column, and all lit pixels, of the drawn waveform.
+INK = """()=>{const s=document.querySelector('#scope'),c=new OffscreenCanvas(s.width,s.height),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s,0,0);const d=g.getImageData(0,0,c.width,c.height).data,col=Array(c.width).fill(0);let lit=0;
+ for(let i=0;i<d.length;i+=4){if(d[i]+d[i+1]+d[i+2]>330)lit++;if(d[i]>230&&d[i+1]<110&&d[i+2]<120)col[i/4%c.width]++}
+ return {lit,full:col.filter(n=>n>c.height*.85).length}}"""
+
+
+def heroes(path, size, folder, shots=None):
+    """One click on each scenario, as a judge would do it, with nothing else touched."""
+    from playwright.sync_api import sync_playwright
+    errors, desktop = [], size["width"] > 1000
+    where = f"{size['width']}x{size['height']}"
+
+    def fits(name):
+        found = page.evaluate(FIT)
+        assert found == [0, [], [], [], []] or (not desktop and not found[0] and not found[1]), (where, name, found)
+        if shots:
+            page.screenshot(path=shots/f"{name}_{where}.png", full_page=not desktop)
+
+    def start(scene, kind):
+        page.click(f"[data-scene={scene}]")
+        page.wait_for_function("document.querySelector('#status').className.match(/done|fault|error/)&&!busy", timeout=30000)
+        page.wait_for_function("k=>document.querySelector('#status').classList.contains(k)||document.querySelector('#status').classList.contains('error')", arg=kind, timeout=30000)
+        assert kind in page.get_attribute("#status", "class"), page.inner_text("#status")
+        assert page.get_attribute(f"[data-scene={scene}]", "aria-pressed") == "true"
+        states, words = [int(x) for x in page.locator("#budget .big b").all_inner_texts()]
+        assert states and 0 < words <= 512 and int(page.get_attribute("#budget [role=meter]", "aria-valuenow")) == words
+        if desktop:
+            low = page.evaluate("()=>Math.max(...['.scenes','#scope','#map','#budget','#getV'].map(s=>document.querySelector(s).getBoundingClientRect().bottom))")
+            assert low <= size["height"] and page.evaluate("scrollY") == 0, low
+        return states, words
+
+    def hdl(tag):
+        title, text = fetch(page, "#getV")
+        tops = re.findall(r"^module (\w+)", text, re.M)
+        assert tops and text.count("endmodule") == len(tops) and page.inner_text("#code").strip() == text.strip()
+        own = folder/f"hero_{where}_{tag}"
+        own.mkdir(parents=True)
+        (own/"dut.v").write_text(text, encoding="utf8")
+        for top in tops:
+            assert not tool(own, "iverilog", "-g2005", "-Wall", "-s", top, "-o", "dut.vvp", "dut.v").stderr
+            tool(own, "yosys", "-q", "-p", f"read_verilog dut.v; synth -top {top}; check -assert; select -assert-none t:$_DLATCH_*")
+        return title, text
+
+    with sync_playwright() as pw:
+        b = launch(pw)
+        context = b.new_context(offline=True, viewport=size, accept_downloads=True, device_scale_factor=2)
+        page = context.new_page()
+        page.on("console", lambda m: errors.append(m.text))
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(path.resolve().as_uri())
+        page.wait_for_selector("#engine.on")
+        assert page.evaluate("rtl.segments.length") == 0 and page.inner_text("#status") == "Ready. Pick a demo.", "the page ran itself"
+        blank = page.evaluate(INK)["lit"]
+        fits("0_first_paint")
+
+        states, words = start("mystery", "done")
+        assert words == 3*states and "exact match" in page.inner_text("#status")
+        assert page.evaluate("()=>target.table.length") == states == page.locator("#graph circle.node").count()
+        assert page.evaluate(INK)["lit"] > 2*blank
+        hdl("mystery")
+        fits("1_mystery_cloned")
+        page.click("#reveal")
+        assert page.inner_text("#caption") == "Same machine"
+        fits("2_mystery_revealed")
+
+        assert start("glitch", "fault") == (14, 28)
+        ink = page.evaluate(INK)
+        # One full-height red line, on the clock that the chip's own witness names.
+        f = page.evaluate("()=>({clock:result.fault.clock,hex:result.fault.hex,trigger:selected.trigger,view:scope.view.map(t=>t-selected.start),kept:result.fault.recorder.map(r=>r[0])})")
+        assert 0 < ink["full"] <= 8 and f["trigger"] == f["clock"] == int(f["hex"], 16) >> 16 == 643, (ink, f)
+        assert f["view"][0] < 643 < f["view"][1] and len(f["kept"]) == 512 and 643 in f["kept"]
+        assert "643" in page.inner_text("#status") and "Glitch @ 643" in page.inner_text("#chips [aria-pressed=true]")
+        rows = page.evaluate("()=>[642,643].map(k=>rtl.trace.sig[selected.start+k]&8)")
+        assert rows == [0, 8], "mismatch pin does not rise on the marked clock"
+        assert hdl("glitch")[0] == "recovered_switch.v"
+        fits("3_glitch_caught")
+        inspector(page)
+        assert "643" in page.inner_text("#tapeRaw") and "ui_in" in page.inner_text("#pins")
+        for lane in "0123":
+            page.select_option("#bank", lane)
+            assert page.locator("#words tbody tr").count() == [2, 28, 0, 512][int(lane)]
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        if shots:
+            page.locator("#inspector").screenshot(path=shots/f"4_inspector_{where}.png")
+        page.click("#inspector > summary")
+        page.evaluate("scrollTo(0,0)")
+
+        assert start("protocols", "done") == (57, 67)
+        assert page.locator("#graph .cells .pass").count() == 192 and page.locator("#graph .fail").count() == 0
+        for i in range(page.locator("#chips button").count()):
+            chip = page.locator("#chips button").nth(i)
+            name = chip.inner_text()
+            chip.click()
+            assert page.evaluate(INK)["lit"] > blank
+            title, text = hdl(f"proto{i}")
+            wave = fetch(page, "#getVcd")[1]
+            waves(wave, folder/f"hero_{where}_vcd{i}", wave.count("$var"))
+            assert page.locator("#budget .big b").nth(1).inner_text() != "0", name
+        page.locator("#graph .cells button").nth(0x52).click()
+        cert = json.loads(fetch(page, "#getJson")[1]) if page.locator("#getJson").is_visible() else page.evaluate("certify()")
+        assert cert["passed"] == len(cert["sessions"]) == 195
+        assert [s["address"] for s in cert["sessions"] if s["protocol"] == "i2c"] == list(range(128))
+        fits("5_protocols_i2c")
+        page.locator("#chips button", has_text="SPI abort").click()
+        fits("6_protocols_spi_abort")
+        page.locator("#chips button", has_text="UART 1M").click()
+        fits("7_protocols_uart")
+        b.close()
+    assert not errors, errors
+    return f"three one-click scenarios at {where}, no overflow, no clipped control, silent console PASS"
+
+
 def refusal(path):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        b = pw.chromium.launch(channel="msedge", headless=True)
+        b = launch(pw)
         for script in ("window.WebAssembly=undefined", "WebAssembly.instantiate=async()=>{throw Error('injected failure')}"):
             page = b.new_page(offline=True)
             page.add_init_script(script=script)
             page.goto(path.resolve().as_uri())
             page.wait_for_selector("#engine.off")
-            assert "did not load" in page.inner_text("#engine") and page.is_disabled("#run")
+            assert "did not load" in page.inner_text("#engine") and page.is_disabled("#run") and page.locator(".scenes button:enabled").count() == 0
         b.close()
     return "No compiled chip, no lab. Broken WASM fails closed PASS"
 
 
-def browser(path):
+def browser(path, shots=None):
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(3) as pool:
         tasks = [pool.submit(preset, path, name, Path(tmp)) for name in ("switch", "mystery", "custom")]
-        tasks += [pool.submit(evidence, path, dict(width=w, height=h)) for w, h in ((1440, 900), (390, 844))]
+        tasks += [pool.submit(evidence, path, dict(width=w, height=h)) for w, h in ((1440, 900), (1280, 800), (390, 844))]
+        tasks += [pool.submit(heroes, path, dict(width=w, height=h), Path(tmp), shots) for w, h in ((1440, 900), (1280, 800), (390, 844))]
         tasks.append(pool.submit(refusal, path))
+        failed = [e for e in (t.exception() for t in tasks) if e]
         for task in tasks:
-            print(task.result(), flush=True)
+            if not task.exception():
+                print(task.result(), flush=True)
+        if failed:
+            raise ExceptionGroup("browser checks", failed)
 
 
 if __name__ == "__main__":
@@ -350,4 +493,4 @@ if __name__ == "__main__":
     if "--browser-only" not in sys.argv:
         verify(p)
     if set(sys.argv) & {"--browser", "--browser-only"}:
-        browser(p)
+        browser(p, next((Path(a[8:]) for a in sys.argv if a.startswith("--shots=")), None))
