@@ -66,6 +66,11 @@ python3 tools/wiring.py      # after editing wiring.json
   of its own, while its clock, sample and select inputs have one. With a device on its own clock that is a
   metastability risk. The FPGA wrapper fixes it outside V2. The real chip will need the same two flops on
   the board, or a device that shares its clock.
+- **Those two flip-flops delay the reply by about two V2 clocks, and the bench has room for that.** The device
+  answers after SCLK rises and V2 compares only after SCLK falls, about 47 clocks later at the default rate. In
+  the simulated capture the latest reply came about 10 clocks after the rise, so it is still for about 37 clocks
+  before comparing starts. SCLK passes two flip-flops inside V2 as well, so the two delays line up. The window
+  length also leaves room for them. A program that compares sooner after the reply edge must add the two clocks.
 - **V2 does not catch every one-clock glitch.** This bench's shadow program compares on every V2 clock, but
   only inside one window per symbol: about 22 of the 108 clocks, starting just after SCLK falls. A one-clock
   flip anywhere else is missed. Swept in simulation at 27 MHz in steps of 3 clocks: caught with the injector
