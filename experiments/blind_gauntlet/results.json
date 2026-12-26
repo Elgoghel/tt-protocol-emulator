@@ -1,0 +1,656 @@
+{
+ "silicon": "60198eaee59094707d3866153355cde98ed78d60",
+ "lock_commit": "4e570d1ad88406ab5ec1b395fc68bc44d83ff81e",
+ "drand_round": 35159832,
+ "randomness": "a017deda6ef0b2e06594367b69d7418c9135e79bb6e95fcd257edf79752cd42c",
+ "pool_sha256": "b8c7d6a907c4c4efc3bbe7503e56e8c01d50747d81c0bc8ca3df0d6eb53efdcc",
+ "eligible": 23,
+ "drawn": [
+  "st7735",
+  "swim",
+  "dcf77",
+  "cec",
+  "ook",
+  "ir_rc6",
+  "sdcard_sd",
+  "rc_encode",
+  "tlc5620",
+  "iec",
+  "spdif",
+  "em4305"
+ ],
+ "tally": {
+  "PASS": 12,
+  "PARTIAL": 0,
+  "FAIL": 0
+ },
+ "sigrok_cli": "0.7.2",
+ "libsigrokdecode": "0.5.3",
+ "netlist_sha256": "3b495458af1a6f37f91ef8186e8135fcf6b2f049a811b342c4c5e9f29d887fba",
+ "protocols": {
+  "st7735": {
+   "result": "PASS",
+   "words": {
+    "0": 87,
+    "1": 87,
+    "2": 87,
+    "3": 87
+   },
+   "words_total": 348,
+   "budget": 2048,
+   "lanes": 4,
+   "lane_use": {
+    "0": "MOSI",
+    "1": "CLK",
+    "2": "CS#",
+    "3": "D/C#"
+   },
+   "frames": 16,
+   "cycles": 40000,
+   "sample_every": 1,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 80,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "0a8021fffd3567132eb3109d4c0ed6abac99dbdb341cf6e34991cadba219f070",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/st7735.bin -I binary:numchannels=8:samplerate=60000000 -P st7735:cs=4:clk=2:mosi=0:dc=5 -A st7735=command:data --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "16-61 st7735-1: 10",
+    "67-112 st7735-1: 8D",
+    "118-163 st7735-1: 56",
+    "169-214 st7735-1: D7",
+    "220-265 st7735-1: AC",
+    "280-325 st7735-1: DB",
+    "331-376 st7735-1: F3",
+    "382-427 st7735-1: FC",
+    "433-478 st7735-1: 29",
+    "484-529 st7735-1: 52",
+    "544-589 st7735-1: 12",
+    "595-640 st7735-1: FB"
+   ],
+   "notes": "One command and four data bytes per select. Command bytes are payload mapped onto the 36 codes the decoder knows, it raises KeyError on others.",
+   "gate_level": {
+    "cycles": 40000,
+    "whole_run": true,
+    "pad_changes": 1362,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "swim": {
+   "result": "PASS",
+   "words": {
+    "0": 442
+   },
+   "words_total": 442,
+   "budget": 2048,
+   "lanes": 1,
+   "lane_use": {
+    "0": "SWIM"
+   },
+   "frames": 8,
+   "cycles": 700000,
+   "sample_every": 5,
+   "bus_partner": true,
+   "partner_fields": 73,
+   "fields_checked": 58,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "c78709a84e421ea628b3fa2b19198167503a14b4a7c4931108d8d1d9b22fe167",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/swim.sr -P swim:swim=0 -A swim=enterseq:cmd:bytes:address:data-write:ack:nack:cmd-unknown --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "2-194 swim-1: synchronization frame",
+    "194-72194 swim-1: enter sequence",
+    "72314-72506 swim-1: synchronization frame",
+    "72799-72832 swim-1: ack",
+    "72661-72759 swim-1: write on-the-fly",
+    "73176-73209 swim-1: ack",
+    "72874-73138 swim-1: byte count 0x04",
+    "73553-73586 swim-1: ack",
+    "73931-73964 swim-1: ack",
+    "74308-74341 swim-1: ack",
+    "73251-74270 swim-1: address 0xd9515c",
+    "74686-74719 swim-1: ack"
+   ],
+   "notes": "Entry sequence, then write-on-the-fly frames of four bytes, parity made and every ACK checked by the table. The byte count is fixed in the table. Bench models the STM8. No read command.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": true,
+    "pad_changes": 1525,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "dcf77": {
+   "result": "PASS",
+   "words": {
+    "0": 377,
+    "1": 100,
+    "3": 20
+   },
+   "words_total": 497,
+   "budget": 2048,
+   "lanes": 3,
+   "lane_use": {
+    "0": "DATA",
+    "1": "0/100/200 ms marks",
+    "3": "10 ms tick"
+   },
+   "frames": 2,
+   "cycles": 7290000000,
+   "sample_every": 6000,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 34,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "5bfa9a78801651ba874aebd8b179d50503602f28194d18b853644369a54f0a4f",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/dcf77.bin -I binary:numchannels=8:samplerate=10000 -P dcf77:data=0 -A dcf77=start-of-minute:special-bits:call-bit:summer-time:cest:cet:leap-second:start-of-time:minute:minute-parity:hour:hour-parity:day:day-of-week:month:year:date-parity:unknown-bits:warnings --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "20001-21001 dcf77-1: Start of minute (always 0)",
+    "30001-161001 dcf77-1: Special bits: 01110010011011",
+    "170001-172001 dcf77-1: Call bit: set",
+    "180001-182001 dcf77-1: Summer time announcement: active",
+    "190001-192001 dcf77-1: CEST: in effect",
+    "200001-201001 dcf77-1: CET: not in effect",
+    "210001-211001 dcf77-1: Leap second announcement: not active",
+    "220001-222001 dcf77-1: Start of encoded time (always 1)",
+    "230001-291001 dcf77-1: Minutes: 4",
+    "300001-302001 dcf77-1: Minute parity: OK",
+    "310001-362001 dcf77-1: Hours: 22",
+    "370001-371001 dcf77-1: Hour parity: OK"
+   ],
+   "notes": "Baseband pulse per second as a receiver outputs it, not the 77.5 kHz carrier. Host supplies date and time as BCD fields. Marker bits, three parities and the missing 59th pulse come from the tables.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 4,
+    "identical": true
+   },
+   "bit_flip_control": null
+  },
+  "cec": {
+   "result": "PASS",
+   "words": {
+    "0": 377,
+    "3": 4
+   },
+   "words_total": 381,
+   "budget": 2048,
+   "lanes": 2,
+   "lane_use": {
+    "0": "CEC",
+    "3": "0.3 ms tick"
+   },
+   "frames": 8,
+   "cycles": 62000000,
+   "sample_every": 60,
+   "bus_partner": true,
+   "partner_fields": 32,
+   "fields_checked": 40,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "02d2226669fb04289e25493b205cce71f62f1f41baa7d15837963e526a3a2183",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/cec.bin -I binary:numchannels=8:samplerate=1000000 -P cec:cec=0 -A cec=frames:eom-0:eom-1:ack:nack:warnings --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "24001-26401 cec-1: EOM=N",
+    "26401-28801 cec-1: ACK",
+    "48001-50401 cec-1: EOM=N",
+    "50401-52801 cec-1: ACK",
+    "72001-74401 cec-1: EOM=N",
+    "74401-76801 cec-1: ACK",
+    "96001-98401 cec-1: EOM=Y",
+    "98401-102501 cec-1: ACK",
+    "4801-98401 cec-1: 8f:23:56:c2",
+    "136801-139201 cec-1: EOM=N",
+    "139201-141601 cec-1: ACK",
+    "160801-163201 cec-1: EOM=N"
+   ],
+   "notes": "Four-block frames. The table releases the line for ACK but does not act on the answer. No arbitration. Bench models the follower.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 48,
+    "identical": true
+   },
+   "bit_flip_control": null
+  },
+  "ook": {
+   "result": "PASS",
+   "words": {
+    "0": 290
+   },
+   "words_total": 290,
+   "budget": 2048,
+   "lanes": 1,
+   "lane_use": {
+    "0": "data"
+   },
+   "frames": 8,
+   "cycles": 25000000,
+   "sample_every": 100,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 336,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "e10c5c1f6fb4e47111603cadb64d17691c8d3384d3b559691ed72b18505291d0",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/ook.bin -I binary:numchannels=8:samplerate=600000 -P ook:preamble=1111 -A ook=1111:info:frame --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "1-601 ook-1: 1",
+    "601-1201 ook-1: 1",
+    "1201-1801 ook-1: 1",
+    "1801-2401 ook-1: 1",
+    "2401-3001 ook-1: 1",
+    "3001-3601 ook-1: 1",
+    "3601-4201 ook-1: 1",
+    "4201-4801 ook-1: 1",
+    "4801-5401 ook-1: 0",
+    "5401-6001 ook-1: 1",
+    "6001-6601 ook-1: 1",
+    "6601-7201 ook-1: 1"
+   ],
+   "notes": "Eight preamble ones and a trailing stop one are table-made. Without the stop bit the decoder appends a false 1 to frames ending in 0.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 23,
+    "identical": true
+   },
+   "bit_flip_control": null
+  },
+  "ir_rc6": {
+   "result": "PASS",
+   "words": {
+    "0": 188,
+    "3": 4
+   },
+   "words_total": 192,
+   "budget": 2048,
+   "lanes": 2,
+   "lane_use": {
+    "0": "envelope",
+    "3": "444 us tick"
+   },
+   "frames": 8,
+   "cycles": 20500000,
+   "sample_every": 20,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 48,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "6b78d1824bffb8de0b2ebbc1e7689443379ce219f1f45c4ba25c029a60d47826",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/ir_rc6.bin -I binary:numchannels=8:samplerate=3000000 -P ir_rc6:ir=0:polarity=active-high -A ir_rc6=sync:startbit:field:togglebit:address:command --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "1334-12001 ir_rc6-1: Synchronisation",
+    "12001-14667 ir_rc6-1: Startbit",
+    "14667-22668 ir_rc6-1: Field: 0",
+    "22668-28001 ir_rc6-1: Toggle: 0",
+    "28001-49335 ir_rc6-1: Address: A7",
+    "49335-70668 ir_rc6-1: Data: F9",
+    "125336-136003 ir_rc6-1: Synchronisation",
+    "136003-138669 ir_rc6-1: Startbit",
+    "138669-146669 ir_rc6-1: Field: 0",
+    "146669-152002 ir_rc6-1: Toggle: 1",
+    "152002-173336 ir_rc6-1: Address: 49",
+    "173336-194670 ir_rc6-1: Data: 1B"
+   ],
+   "notes": "Mode 0, envelope only, no 36 kHz carrier. Forty idle units between frames. With seven the decoder took part of the gap for a leader and lost a frame.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 42,
+    "identical": true
+   },
+   "bit_flip_control": null
+  },
+  "sdcard_sd": {
+   "result": "PASS",
+   "words": {
+    "0": 243,
+    "1": 243,
+    "2": 256,
+    "3": 243
+   },
+   "words_total": 985,
+   "budget": 2048,
+   "lanes": 4,
+   "lane_use": {
+    "0": "CMD",
+    "1": "CLK",
+    "2": "CRC7 state machine",
+    "3": "CRC strobe"
+   },
+   "frames": 8,
+   "cycles": 200000,
+   "sample_every": 5,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 96,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "3b41bf4cabd695578e7953e853fcec35d5688686327214e229afae860e3791e4",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/sdcard_sd.bin -I binary:numchannels=8:samplerate=12000000 -P sdcard_sd:cmd=0:clk=2 -A sdcard_sd=field-start:field-transmission:field-cmd:field-arg:field-crc:field-end --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "33-63 sdcard_sd-1: Start bit",
+    "63-93 sdcard_sd-1: Transmission: host",
+    "93-273 sdcard_sd-1: Command: WRITE_BLOCK (24)",
+    "273-1233 sdcard_sd-1: Argument: 0xd75a920f",
+    "1233-1443 sdcard_sd-1: CRC: 0x58",
+    "1443-1473 sdcard_sd-1: End bit",
+    "1714-1744 sdcard_sd-1: Start bit",
+    "1744-1774 sdcard_sd-1: Transmission: card",
+    "1774-1954 sdcard_sd-1: Command: WRITE_BLOCK (24)",
+    "1954-2914 sdcard_sd-1: Argument: 0x53d62613",
+    "2914-3124 sdcard_sd-1: CRC: 0x5e",
+    "3124-3154 sdcard_sd-1: End bit"
+   ],
+   "notes": "CMD and CLK lines only. V2 sends both the host command and the R1 reply. CRC7 is computed on chip by one lane. No DAT transfer and no other reply type. Commands limited to the 18 the decoder pairs with R1.",
+   "gate_level": {
+    "cycles": 200000,
+    "whole_run": true,
+    "pad_changes": 2149,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "rc_encode": {
+   "result": "PASS",
+   "words": {
+    "0": 190,
+    "3": 4
+   },
+   "words_total": 194,
+   "budget": 2048,
+   "lanes": 2,
+   "lane_use": {
+    "0": "code word",
+    "3": "100 us tick"
+   },
+   "frames": 8,
+   "cycles": 6600000,
+   "sample_every": 20,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 104,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "203b27edab036cd03dfb2ced1ecd9aadea4cc29f12efa5e7c41c477195c8be27",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/rc_encode.bin -I binary:numchannels=8:samplerate=3000000 -P rc_encode:data=0 -A rc_encode=bit-0:bit-1:bit-f:bit-U:bit-sync --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "301-2701 rc_encode-1: f",
+    "2701-5101 rc_encode-1: 0",
+    "5101-7501 rc_encode-1: 0",
+    "7501-9901 rc_encode-1: 1",
+    "9901-12301 rc_encode-1: f",
+    "12301-14701 rc_encode-1: 0",
+    "14701-17101 rc_encode-1: 0",
+    "17101-19501 rc_encode-1: f",
+    "19501-21901 rc_encode-1: 1",
+    "21901-24301 rc_encode-1: 1",
+    "24301-26701 rc_encode-1: 1",
+    "26701-29101 rc_encode-1: 0"
+   ],
+   "notes": "PT2262 style remote frames, baseband envelope. Host sends each pin as 0, 1 or 2 and the table picks the pulse pair.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 168,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "tlc5620": {
+   "result": "PASS",
+   "words": {
+    "0": 122,
+    "1": 122,
+    "2": 122,
+    "3": 122
+   },
+   "words_total": 488,
+   "budget": 2048,
+   "lanes": 4,
+   "lane_use": {
+    "0": "DATA",
+    "1": "CLK",
+    "2": "LOAD",
+    "3": "LDAC"
+   },
+   "frames": 8,
+   "cycles": 40000,
+   "sample_every": 1,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 136,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "8e3ef8ed320568f0c913762b1d77da74b779b572c69353c8b3f33d5074b16d48",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/tlc5620.bin -I binary:numchannels=8:samplerate=60000000 -P tlc5620:clk=2:data=0:load=4:ldac=5 -A tlc5620=dac-select:gain:value:reg-write:voltage-update-all:invalid-cmd --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "82-202 tlc5620-1: DAC select: DACD",
+    "202-262 tlc5620-1: Gain: x1",
+    "262-742 tlc5620-1: DAC value: 106",
+    "82-742 tlc5620-1: Setting DACD register value to 1.37V",
+    "847-967 tlc5620-1: DAC select: DACD",
+    "967-1027 tlc5620-1: Gain: x2",
+    "1027-1507 tlc5620-1: DAC value: 172",
+    "847-1507 tlc5620-1: Setting DACD register value to 4.43V",
+    "1612-1732 tlc5620-1: DAC select: DACD",
+    "1732-1792 tlc5620-1: Gain: x2",
+    "1792-2272 tlc5620-1: DAC value: 127",
+    "1612-2272 tlc5620-1: Setting DACD register value to 3.27V"
+   ],
+   "notes": "Eleven-bit writes to four channels, LOAD and LDAC.",
+   "gate_level": {
+    "cycles": 40000,
+    "whole_run": true,
+    "pad_changes": 785,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "iec": {
+   "result": "PASS",
+   "words": {
+    "0": 342,
+    "1": 342,
+    "2": 342
+   },
+   "words_total": 1026,
+   "budget": 2048,
+   "lanes": 3,
+   "lane_use": {
+    "0": "DATA",
+    "1": "CLK",
+    "2": "ATN"
+   },
+   "frames": 8,
+   "cycles": 4500000,
+   "sample_every": 60,
+   "bus_partner": true,
+   "partner_fields": 0,
+   "fields_checked": 168,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "62e6bfec4843aa76a0588348cece6efa9967c3fd2036341f35ccfb82254bcade",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/iec.bin -I binary:numchannels=8:samplerate=1000000 -P iec:data=0:clk=2:atn=4 -A iec=items:gpib:eoi --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "191-1031 iec-1: 3D",
+    "191-1031 iec-1: LM",
+    "191-1031 iec-1:  ",
+    "1201-2041 iec-1: 62",
+    "1201-2041 iec-1: R2",
+    "1201-2041 iec-1:  ",
+    "2311-3151 iec-1: 63",
+    "2311-3151 iec-1: c",
+    "2311-3151 iec-1:  ",
+    "3321-4161 iec-1: 71",
+    "3321-4161 iec-1: q",
+    "3321-4161 iec-1:  "
+   ],
+   "notes": "Commodore serial bus talker with byte handshake and EOI. Bench models the listener. No turnaround to talk.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 223,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "spdif": {
+   "result": "PASS",
+   "words": {
+    "0": 360,
+    "1": 59,
+    "2": 4,
+    "3": 193
+   },
+   "words_total": 616,
+   "budget": 2048,
+   "lanes": 4,
+   "lane_use": {
+    "0": "S/PDIF",
+    "1": "raw bits and block flag",
+    "2": "frame strobe",
+    "3": "192-frame counter"
+   },
+   "frames": 392,
+   "cycles": 245450,
+   "sample_every": 1,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 2352,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "8864facce6e71645dc83277f48e54186ea8bae0487db2e4ac8a9580461954c6f",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/spdif.bin -I binary:numchannels=8:samplerate=60000000 -P spdif:data=0 -A spdif=preamble:samples:validity:subcode:chan_stat:parity --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "428-506 spdif-1: Preamble B",
+    "506-975 spdif-1: Audio 0x870504",
+    "975-994 spdif-1: E",
+    "994-1014 spdif-1: S: 1",
+    "1014-1033 spdif-1: C: 1",
+    "1033-1053 spdif-1: P: 0",
+    "1053-1131 spdif-1: Preamble W",
+    "1131-1600 spdif-1: Audio 0x9eded5",
+    "1600-1619 spdif-1: V",
+    "1619-1639 spdif-1: S: 1",
+    "1639-1658 spdif-1: C: 1",
+    "1658-1678 spdif-1: P: 0"
+   ],
+   "notes": "48 kHz stereo at exactly 625 clocks per subframe. One 192-frame block and the start of the next. Preambles, biphase, block count and parity made on chip.",
+   "gate_level": {
+    "cycles": 245450,
+    "whole_run": true,
+    "pad_changes": 18294,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  },
+  "em4305": {
+   "result": "PASS",
+   "words": {
+    "0": 115,
+    "1": 362,
+    "2": 347,
+    "3": 512
+   },
+   "words_total": 1336,
+   "budget": 2048,
+   "lanes": 4,
+   "lane_use": {
+    "0": "coil drive",
+    "1": "frame bits",
+    "2": "parity strobe",
+    "3": "8-column parity register"
+   },
+   "frames": 8,
+   "cycles": 13000000,
+   "sample_every": 60,
+   "bus_partner": false,
+   "partner_fields": 0,
+   "fields_checked": 592,
+   "fields_wrong": 0,
+   "chip_status": {
+    "errors": 0,
+    "unsent": 0
+   },
+   "capture_sha256": "5658d2e69b7445ed92278a90baf58c8ee4fbcdfedf9c169ad087a7de76e74f5c",
+   "sigrok_command": "sigrok-cli -i build/blind_gauntlet/em4305.bin -I binary:numchannels=8:samplerate=1000000 -P em4305:data=0:coilfreq=62500:first_field_stop=20:w_gap=6:w_one_max=16:w_zero_on_min=8:w_zero_off_max=14 -A em4305=first_field_stop:bit_value:write_mode_exit:opcode:address --protocol-decoder-samplenum",
+   "sigrok_output": [
+    "5373-5813 em4305-1: First field stop",
+    "5813-6137 em4305-1: 0",
+    "6137-6461 em4305-1: 0",
+    "6461-6717 em4305-1: 1",
+    "6717-7041 em4305-1: 0",
+    "7041-7297 em4305-1: 1",
+    "7297-7553 em4305-1: 1",
+    "7553-7809 em4305-1: 1",
+    "7809-8133 em4305-1: 0",
+    "8133-8389 em4305-1: 1",
+    "8389-8713 em4305-1: 0",
+    "8713-9037 em4305-1: 0"
+   ],
+   "notes": "Coil drive for write word: 125 kHz carrier and gaps. Row, address and column parity made on chip. No login, no tag reply, no RF. The decoder counts in double field clocks because its fixed 300 clock limit cuts nine ones in a row, and at default options it reads 6 of 8 frames.",
+   "gate_level": {
+    "cycles": 700000,
+    "whole_run": false,
+    "pad_changes": 2478,
+    "identical": true
+   },
+   "bit_flip_control": {
+    "detected": true
+   }
+  }
+ }
+}
