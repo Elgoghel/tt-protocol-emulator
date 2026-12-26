@@ -323,7 +323,7 @@ const scope=analyzer($("scope"),{rows:LEARN,onview({a,b,origin,hover,data,rows})
 map=overview($("map"),scope);
 const PRESET={switch:"Threshold switch",mystery:"Hidden mystery chip",custom:"Custom machine"};
 const TITLE={i2c:s=>"I2C target 0x"+s.address.toString(16).padStart(2,"0"),spi:s=>"SPI target, mode "+s.mode,uart:s=>"UART, "+fmt(s.rate)+" baud"};
-const FLOW={mystery:["Probe","Clone","Verify","Export"],glitch:["Probe","Clone","Compare","Catch"],protocols:["I2C","SPI","UART","Export"]};
+const FLOW={mystery:["Probe","Clone","Verify","Export"],fault:["Probe","Clone","Compare","Catch"],protocols:["I2C","SPI","UART","Export"]};
 const say=(text,kind="")=>{for(const id of ["status","deviceStatus"]){$(id).textContent=text;$(id).className="status "+kind}};
 function steps(at,kind="now"){
  $("steps").innerHTML=FLOW[scene??"mystery"].map((s,i)=>'<li data-n="'+(i+1)+'" class="'+(i<at?"done":i===at?kind:"")+'">'+s+"</li>").join("");
@@ -400,7 +400,7 @@ function invalidate(text,kind=""){
  scope.rows(LEARN);scope.clear(rtl?innerWidth<700?"Pick a demo above.":"Pick a demo above. The chip's pins appear here, clock by clock.":"Loading the compiled chip");map.set(null);
  $("graphTitle").textContent="Learned state graph";$("caption").textContent="";
  $("graph").innerHTML='<div class="empty">'+MYSTERY_ART+"<span>Nothing learned yet.</span></div>";
- $("pins").textContent="Run something, then point at the waveform.";$("tapeRaw").textContent="Empty. It fills when a glitch is caught.";
+ $("pins").textContent="Run something, then point at the waveform.";$("tapeRaw").textContent="Empty. It fills when a wrong reply is caught.";
  Object.assign(live,{questions:0,shadow:0,round:0,states:0});paintMetrics(0);paintBudget();
  $("log").innerHTML="<li>Each step of a run is listed here with its chip clock.</li>";
  steps(-1);say(text,kind);
@@ -472,8 +472,8 @@ function captures(){
  }
  const list=result.rounds.map(r=>({name:result.rounds.length>4?"#"+r.round+(r.failure?" wrong":" right"):guess(r),file:"round_"+r.round,seg:r.seg,hit:Boolean(r.failure),title:r.failure?"Shadow run that exposed guess "+r.round:"Last shadow run of the final guess"}));
  list.push({name:"Clone alone",file:"swap",seg:result.swapSeg,title:"The clone drives the pin. The device is disconnected."});
- list.push({name:"Healthy",seg:result.control,title:"The glitch sequence before the glitch"});
- if(result.fault)list.push({name:"Glitch",file:"fault",seg:result.fault.seg,hit:true,title:"The same sequence with one device output bit flipped"});
+ list.push({name:"Healthy",seg:result.control,title:"The same sequence with the right reply"});
+ if(result.fault)list.push({name:"Wrong reply",file:"fault",seg:result.fault.seg,hit:true,title:"The same sequence with one device output bit flipped"});
  return list;
 }
 function select(seg){
@@ -485,13 +485,13 @@ function select(seg){
  for(const id of [...ZOOM,"getVcd"])$(id).disabled=false;
  if(ran)return selectProtocol(seg);
  const T=rtl.period,ends=seg.start+(seg.trigger>=0?seg.trigger:seg===result.control?(seg.word.length-1)*T+3:seg.word.length*T),shown=Math.min(13,Math.ceil(seg.word.length))*T;
- const narrow=innerWidth<700?.5:1,b=ends+(seg.trigger>=0||seg===result.control?26*narrow:6),a=Math.max(seg.start-8,b-shown*narrow),glitch=result.fault?.seg===seg;
- // For a caught glitch the strip shows exactly what the on-chip recorder kept.
- const from=glitch?seg.start+result.fault.recorder[0][0]:seg.start,to=glitch?seg.start+result.fault.recorder.at(-1)[0]+1:seg.end;
- map.set({a:from,b:to,data:rtl.trace,rows:LEARN.slice(0,3),mark:seg.trigger>=0?seg.start+seg.trigger:null,label:glitch?"RECORDER":"WHOLE RUN"});
+ const narrow=innerWidth<700?.5:1,b=ends+(seg.trigger>=0||seg===result.control?26*narrow:6),a=Math.max(seg.start-8,b-shown*narrow),caught=result.fault?.seg===seg;
+ // For a caught wrong reply the strip shows exactly what the on-chip recorder kept.
+ const from=caught?seg.start+result.fault.recorder[0][0]:seg.start,to=caught?seg.start+result.fault.recorder.at(-1)[0]+1:seg.end;
+ map.set({a:from,b:to,data:rtl.trace,rows:LEARN.slice(0,3),mark:seg.trigger>=0?seg.start+seg.trigger:null,label:caught?"RECORDER":"WHOLE RUN"});
  scope.show(rtl.trace,a,Math.max(b,a+96),{origin:seg.start,symbols:{start:seg.start,period:T,compare:seg.kind==="swap"?0:3,word:seg.trigger>=0?seg.word.slice(0,Math.floor(seg.trigger/T)+1):seg.word},
   mark:seg.trigger>=0?{at:seg.start+seg.trigger,end:seg.end}:null});
- const f=glitch&&result.fault,at=result.rounds.find(r=>r.seg===seg)?.failure;
+ const f=caught&&result.fault,at=result.rounds.find(r=>r.seg===seg)?.failure;
  $("witness").innerHTML=(f||at?[["Expected",(f||at).expected],["Got",(f||at).observed],["State","S"+(f||at).state],["Witness","0x"+(f||at).hex],...(f?[["Recorder",f.recorder.length+" clocks"]]:[])]:[]).map(([k,v])=>"<span>"+k+"<b>"+v+"</b></span>").join("")||(seg===result.swapSeg?"<span>The device is unplugged from the chip. TARGET shows what it would have said.</span>":"");
  pinsAt(seg.start+Math.max(0,seg.trigger));
 }
@@ -542,7 +542,7 @@ $("copy").onclick=async()=>{
  $("copy").textContent=ok?"Copied":"Copy failed";setTimeout(()=>$("copy").textContent="Copy",1400);
 };
 
-/* Discovery and the glitch. */
+/* Discovery and the wrong reply. */
 const siteName=s=>"S"+s.state+", input "+s.bit+": reply "+s.reply+" → "+(1-s.reply);
 function fillSites(){
  const sites=faultSites(result.machine);
@@ -610,7 +610,7 @@ async function run(){
   live.states=m.length;
   finishFiles();lock(false);renderTarget();showGraph();select(scene==="mystery"?result.swapSeg:result.control);paintMetrics(rtl.cycles);paintBudget();
   $("site").disabled=false;$("inject").hidden=false;$("reveal").hidden=preset!=="mystery";$("reveal").textContent="Reveal hidden chip";
-  steps(scene==="glitch"?3:4);
+  steps(scene==="fault"?3:4);
   if(!result.score.equal||result.swap.mismatches)say("The clone differs from the device. See the transcript.","error");
   else say((scene==="mystery"?"Cloned. ":"Learned. ")+m.length+(m.length===1?" state":" states")+", exact match, "+fmt(rtl.cycles)+" chip clocks in "+((performance.now()-began)/1000).toFixed(1)+" s.","done");
  }catch(e){
@@ -625,15 +625,15 @@ async function strike(){
   const f=pair.strike();
   result.control=pair.control;result.fault={...f,bit:site.bit};
   if(f.state!==site.state)throw Error("The witness names a different state.");
-  note("<b>Glitch.</b> Flipped the device's reply at "+siteName(site).replace(": "," (")+"). The shadow lane caught it at clock "+fmt(f.clock)+". Witness <code>0x"+f.hex+"</code>. All "+f.recorder.length+" recorder words match the pins.","hit");
+  note("<b>Wrong reply.</b> Flipped the device's reply at "+siteName(site).replace(": "," (")+"). The shadow lane caught it at clock "+fmt(f.clock)+". Witness <code>0x"+f.hex+"</code>. All "+f.recorder.length+" recorder words match the pins.","hit");
   memory={lanes:snapshot(["stimulus","shadow clone","free","flight recorder"]),main:1,wide:true,recorder:true,text:"Shadow mode holds 32 states, because the mismatch witness has 5 state bits."};
   memory.lanes[1].words=new Map(rtl.shadowImage(result.machine));memory.lanes[1].states=result.machine.length;
   memory.lanes[3].words=new Map(f.recorder.map(([t,w])=>[t&511,w]));
   $("tapeRaw").textContent=f.recorder.filter(([t])=>Math.abs(t-f.clock)<5).map(([t,w])=>"clock "+String(t).padStart(5)+"  0x"+w.toString(16).padStart(8,"0")+(t===f.clock?"  <- first mismatch":"")).join("\n");
   lock(false);revealed=false;$("reveal").textContent="Reveal hidden chip";showGraph();select(f.seg);paintMetrics(rtl.cycles);paintBudget();
-  if(scene==="glitch")steps(3,"hit");
+  if(scene==="fault")steps(3,"hit");
   say("Caught at clock "+fmt(f.clock)+" in S"+f.state+": expected "+f.expected+", got "+f.observed+".","fault");
- }catch(e){lock(false);say("Glitch run stopped: "+e.message,"error");console.error(e)}
+ }catch(e){lock(false);say("Wrong-reply run stopped: "+e.message,"error");console.error(e)}
 }
 $("reveal").onclick=()=>{revealed=!revealed;$("reveal").textContent=revealed?"Show state graph":"Reveal hidden chip";renderTarget();showGraph()};
 
@@ -690,7 +690,7 @@ async function runProtocols(){
 
 const SCENES={
  async mystery(){choose("mystery");await run()},
- async glitch(){choose("switch");await run();if(result)await strike()},
+ async fault(){choose("switch");await run();if(result)await strike()},
  async protocols(){await runProtocols()}
 };
 for(const b of document.querySelectorAll("[data-scene]"))b.onclick=()=>{if(busy||!rtl)return;setScene(b.dataset.scene);SCENES[scene]()};

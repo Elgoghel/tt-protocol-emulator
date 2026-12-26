@@ -210,10 +210,10 @@ details pre,.digest{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;
 <div class="engine" id="engine">Loading the compiled chip</div></section>
 <div class="scenes" role="group" aria-label="Demos">
 <button data-scene="mystery" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Probe &amp; Clone Mystery Chip</b><span>Learn a random hidden chip, then replace it.</span></button>
-<button data-scene="glitch" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Catch a 1-Clock Glitch</b><span>Flip one reply bit. Halt on that exact clock.</span></button>
+<button data-scene="fault" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Catch a Wrong Reply</b><span>Flip one reply bit. Halt on the exact compare clock.</span></button>
 <button data-scene="protocols" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Verified Protocols</b><span>128 I2C addresses, 10 MHz SPI, UART.</span></button>
 </div>
-<div class="strip"><ol class="steps" id="steps" aria-label="Progress"></ol><div class="status" id="status" role="status" aria-live="polite"></div><div class="row"><button id="reveal" hidden>Reveal hidden chip</button><button id="inject" class="danger" hidden>Inject 1-clock glitch</button></div></div>
+<div class="strip"><ol class="steps" id="steps" aria-label="Progress"></ol><div class="status" id="status" role="status" aria-live="polite"></div><div class="row"><button id="reveal" hidden>Reveal hidden chip</button><button id="inject" class="danger" hidden>Inject a wrong reply</button></div></div>
 <section class="card wave" aria-label="Logic analyzer"><div class="head"><h2>Logic analyzer</h2><div class="chips" id="chips" role="group" aria-label="Captured runs"></div><div class="zoom"><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button><button id="zoomFit" disabled>Fit run</button><button id="getVcd" disabled>Save .vcd</button></div></div>
 <canvas id="scope" tabindex="0" role="img" aria-label="Pin waveform. Arrow keys pan, plus and minus zoom."></canvas>
 <canvas id="map" aria-hidden="true"></canvas>
@@ -227,7 +227,7 @@ details pre,.digest{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;
 <div class="inspect">
 <section class="dut" aria-label="Device under test"><h2>Device under test</h2><div class="presets" role="group" aria-label="Device to discover"><button data-preset="switch" aria-pressed="true">Switch</button><button data-preset="mystery" aria-pressed="false">Mystery chip</button><button data-preset="custom" aria-pressed="false">Your own</button></div>
 <p id="dutNote"></p><div class="row small" id="dutTools"></div><div class="grid" id="dutTable"></div>
-<label class="site">Glitch at<select id="site" disabled></select></label>
+<label class="site">Wrong reply at<select id="site" disabled></select></label>
 <button id="run" class="go" disabled>Run Discovery</button><div class="status" id="deviceStatus"></div></section>
 <section aria-label="Transcript"><div class="between"><h2>Transcript</h2><button id="getJson" disabled>Certificate .json</button></div><div class="metrics" id="metrics"></div><ol id="log"></ol></section>
 <section aria-label="Raw pins and memory"><h2>Pins at the cursor</h2><pre class="raw" id="pins"></pre><h2>Flight recorder</h2><pre class="raw" id="tapeRaw"></pre><div class="between"><h2 style="margin:0">SRAM words</h2><label class="small">Lane <select id="bank"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div><div id="words"></div></section>

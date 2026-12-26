@@ -35,7 +35,7 @@ def play(smoke=False):
             print(f'{t:03d}s',name,flush=True)
         wait(110)
         lab.bring_to_front()
-        lab.click('[data-scene=glitch]')
+        lab.click('[data-scene=fault]')
         lab.wait_for_function("document.querySelector('#status').classList.contains('fault')")
         assert lab.locator('#graph circle').count()==14
         assert 'Live V2 RTL (60198ea)' in lab.inner_text('#engine')

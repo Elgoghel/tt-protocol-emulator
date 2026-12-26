@@ -15,9 +15,9 @@ All 26 flaws from the audit of 2026-12-25 are addressed. 24 are closed and check
 | 2 | Page runs itself, ending shown first | Nothing runs before a click. First paint says "Ready. Pick a demo." | `fa2bba8`, `1263cc9` | `heroes`: zero runs on load |
 | 3 | Log replayed on timers | Each line appears as the chip reaches it. No staged delays | `fa2bba8` | `verify`: only two timers in the source, for a download URL and the Copy label |
 | 4 | No live waveform | Pin waveform with zoom, pan, cursor and overview strip | `fa2bba8`, strip in `1263cc9` | `heroes`: pixels change on each run |
-| 5 | No fault to inject | "Catch a 1-Clock Glitch", and an inject button after any run | `fa2bba8`, `1263cc9` | `preset`: every fault site in three devices |
+| 5 | No fault to inject | "Catch a Wrong Reply", and an inject button after any run | `fa2bba8`, `1263cc9` | `preset`: every fault site in three devices |
 | 6 | No Verilog or VCD from the user's run | Copy, Download .v, .vcd and certificate come from the current run | `fa2bba8`, protocols in `1263cc9` | Icarus, Yosys and the VCD reader on the downloaded files |
-| 7 | Switch demo missing | It is the glitch demo: 14 states, 28 rules, caught at clock 643 | `fa2bba8`, `1263cc9` | `heroes` |
+| 7 | Switch demo missing | It is the wrong-reply demo: 14 states, 28 rules, caught at clock 643 | `fa2bba8`, `1263cc9` | `heroes` |
 | 8 | Hidden machine visible | Table stays masked, state count included, until "Reveal hidden chip" | `fa2bba8`, comparison table in `1263cc9` | `preset`: no hidden cell on the page before the reveal |
 | 9 | Timing window plots its own input | Removed | `fa2bba8` | `verify`: banned word list |
 | 10 | Bad input blanks cards, error off-screen | The cell turns red and the reason sits by the Run button | `fa2bba8`, `1263cc9` | `preset`: four bad inputs |
@@ -65,7 +65,7 @@ Needs Icarus, Yosys, GTKWave, Node and Playwright. On Linux, set `CHROMIUM` to a
 - **State limits.** Each lane has 512 words of SRAM (8 KiB across the four lanes). Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.
 - **Shadow mode compares once per symbol.** The compare lands on the clock the clone's rule fires, clock 3 of 16. A one-clock flip there is caught. The same flip on any other clock of the symbol is not. The demo flips the reply for the rest of the symbol.
 - **Protocol partners are models.** The I2C, SPI and UART hosts are JavaScript wired to the chip's pins. Nothing here was measured on silicon.
-- **`verify_submission.py --quick` fails** on broken links in `README.md` and other docs. It fails the same way on untouched `60198ea`. `verification/record_demo.py` runs it first, so it stops there too.
+- **`verify_submission.py --quick` checks V2.** It pins the source, layout and signoff record to `60198ea`. It needs the README branch too, because the old V3 guides on this branch alone have broken links.
 - **Files outside the app folder** changed only where they read the page or its data: `verify_submission.py`, `verification/check_phase6.py`, `scripts/v2_parity.cjs` and `scripts/viewer.html`. V2 evidence was added in `docs/v2/`.
 - **The live site still has the V3 page.** Pages deploys from `cmos5l`, which was not touched.
 

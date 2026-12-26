@@ -13,7 +13,7 @@ import base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 LINKS = ("https://github.com/Elgoghel/tt-protocol-emulator", "https://elgoghel.github.io/tt-protocol-emulator/")
 # V3 features and claims that must not come back.
-GONE = ("Autonomous", "Tap timing", "delay chain", "144c159", "Baud", "window ps", "Fixed Waveform", "Timing window")
+GONE = ("Autonomous", "Tap timing", "delay chain", "144c159", "Baud", "window ps", "Fixed Waveform", "Timing window", "1-Clock Glitch", "1-clock glitch")
 
 
 class Parser(HTMLParser):
@@ -410,19 +410,21 @@ def heroes(path, size, folder, shots=None):
         assert page.inner_text("#caption") == "Same machine"
         fits("2_mystery_revealed")
 
-        assert start("glitch", "fault") == (14, 28)
+        assert start("fault", "fault") == (14, 28)
         ink = page.evaluate(INK)
         # One full-height red line, on the clock that the chip's own witness names.
         f = page.evaluate("()=>({clock:result.fault.clock,hex:result.fault.hex,trigger:selected.trigger,view:scope.view.map(t=>t-selected.start),kept:result.fault.recorder.map(r=>r[0])})")
         assert 0 < ink["full"] <= 8 and f["trigger"] == f["clock"] == int(f["hex"], 16) >> 16 == 643, (ink, f)
         assert f["view"][0] < 643 < f["view"][1] and len(f["kept"]) == 512 and 643 in f["kept"]
-        assert "643" in page.inner_text("#status") and "Glitch @ 643" in page.inner_text("#chips [aria-pressed=true]")
+        assert "643" in page.inner_text("#status") and "Wrong reply @ 643" in page.inner_text("#chips [aria-pressed=true]")
         rows = page.evaluate("()=>[642,643].map(k=>rtl.trace.sig[selected.start+k]&8)")
         assert rows == [0, 8], "mismatch pin does not rise on the marked clock"
-        assert hdl("glitch")[0] == "recovered_switch.v"
-        fits("3_glitch_caught")
+        assert hdl("fault")[0] == "recovered_switch.v"
+        fits("3_wrong_reply_caught")
         inspector(page)
-        assert "643" in page.inner_text("#tapeRaw") and "ui_in" in page.inner_text("#pins")
+        # The pins fill on the drawer's toggle event, which fires after the click returns.
+        page.wait_for_function("document.querySelector('#pins').textContent.includes('ui_in')", timeout=5000)
+        assert "643" in page.inner_text("#tapeRaw")
         for lane in "0123":
             page.select_option("#bank", lane)
             assert page.locator("#words tbody tr").count() == [2, 28, 0, 512][int(lane)]
