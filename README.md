@@ -112,9 +112,16 @@ Read the score with these limits:
 
 ## Interactive demo: Signal Lab
 
-**Status: V2 rebuild in progress.** Signal Lab runs the chip's RTL in a browser through WebAssembly. The V2 build already [matches native simulation for 42,061 clocks with 0 mismatches](docs/v2-evidence/TESTS.md#webassembly-build). The [currently published site](https://elgoghel.github.io/tt-protocol-emulator/Signal-Lab.html) still runs the earlier V3 chip.
-
 <!-- SIGNAL_LAB_V2_SLOT -->
+Signal Lab runs the `60198ea` RTL in a browser through WebAssembly. That build [matches native simulation for 42,061 clocks with 0 mismatches](docs/v2-evidence/TESTS.md#webassembly-build). It has three one-click demos:
+
+- **Probe & Clone Mystery Chip** learns a hidden random device through the pins and gives you its Verilog.
+- **Catch a Wrong Reply** breaks the switch from the example above and halts on the exact compare clock, 643.
+- **Verified Protocols** runs 195 live sessions: 128 I2C addresses, 64 SPI sessions at 10 MHz including chip-select aborts, and 3 UART rates.
+
+The Verilog and waveform downloads come from your own run. Everything on the page is simulation, and the devices and bus partners are software models.
+
+To use the V2 page, clone the repository and open `docs/arena/index.html`. It works offline. The [currently published site](https://elgoghel.github.io/tt-protocol-emulator/Signal-Lab.html) still runs the earlier V3 chip.
 
 ## Physical hardware bench (Tang Nano 20K, in progress)
 
@@ -179,6 +186,8 @@ echo ALL PASS
 ```
 
 The first block took about 2 minutes on a four-core machine and the second about 9. The full regression is `python3 -m pytest -q sim`. It passed 99 of 99 in about 11 minutes. Some of those tests replay archived V3 fixtures.
+
+`python3 verify_submission.py --quick` is the merge check. It compares the source and the hosted layout with the `60198ea` hashes, then checks the signoff record, links and Signal Lab. It needs full Git history, Icarus, Yosys, Verilator, Node and an authenticated `gh`.
 
 ## Limitations
 
