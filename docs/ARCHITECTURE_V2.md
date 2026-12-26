@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Programming notes](V2.md) · [Signoff](v2-evidence/SIGNOFF.md) · [Proofs](v2-evidence/PROOFS.md) · [Tests](v2-evidence/TESTS.md)
 
-This page describes commit `60198ea`. The root-level `ARCHITECTURE.md`, `PROGRAMMING.md`, `DEMONSTRATIONS.md` and `VERIFICATION.md` describe the earlier V3 chip.
+This page describes commit `60198ea`. The earlier V3 chip is described in the [archived pages](history/ARCHITECTURE_V3.md).
 
 ## The idea
 
@@ -45,14 +45,14 @@ The latency of a rule is a property of the engine, not of the program. A pin edg
 
 A bank has 512 words. In the compact encoding each state chooses how much of the event it looks at.
 
-| Stride | Words per state | Selected by | States if every state used it |
-|---:|---:|---|---:|
-| 0 | 1 | Nothing, one unconditional next step | 512 |
-| 1 | 2 | One data or match bit | 256 |
-| 2 | 4 | Data bit and edge direction | 128 |
-| 3 | 16 | Data bit and full event code | 32 |
+| Stride | Words per state | Selected by |
+|---:|---:|---|
+| 0 | 1 | Nothing, one unconditional next step |
+| 1 | 2 | One data or match bit |
+| 2 | 4 | Data bit and edge direction |
+| 3 | 16 | Data bit and full event code |
 
-These are upper bounds. A state that branches and then waits needs extra words for the wait. Real programs mix strides. Words used by the programs tested here:
+A state that branches and then waits needs extra words for the wait. Real programs mix strides. Words used by the programs tested here:
 
 | Program | SRAM words | Lanes |
 |---|---|---|
@@ -63,7 +63,22 @@ These are upper bounds. A state that branches and then waits needs extra words f
 
 Slow UART costs more words because the reload field is 11 bits, so a long bit period becomes a chain of waits.
 
-**Learned machines use the older encoding.** Discovery still emits the legacy format, which has a fixed 16-word stride and therefore 32 states. [One state is reserved for startup](../compiler/lstar_learner.py), so a cloned device can have at most 31 states today. That is a limit of the current host software. The silicon runs compact tables, but learning into them has not been built or tested.
+## State limits
+
+Each lane has 512 words of SRAM (8 KiB across the four lanes). Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.
+
+| Mode | Limit | What sets it, in [`src/tt_lane.v`](../src/tt_lane.v) |
+|---|---|---|
+| Any table | 512 words of 32 bits | The table address `base` is 9 bits ([line 92](../src/tt_lane.v#L92)), and so is the lookup key ([line 228](../src/tt_lane.v#L228)) |
+| Shadow mode | 32 states | The state number is `base[8:4]`, 5 bits ([line 97](../src/tt_lane.v#L97)). The 16-word format stores 5 next-state bits ([line 327](../src/tt_lane.v#L327)) and the witness stores the same 5 ([line 694](../src/tt_lane.v#L694)) |
+| Learned end to end | 32 states | Every guess is loaded in shadow mode before it is accepted |
+| Clone running alone | 170 states, 510 words | One word waits for the symbol to settle and a pair branches on its value ([lines 225 to 228](../src/tt_lane.v#L225-L228)). 171 states would need 513 words |
+
+170 is the limit of this three-word clone format and not of the address logic. It is room for a table: nothing larger than 32 states has been learned. An older learner, [`hypothesis_image`](../compiler/lstar_learner.py#L37), reserves one state for startup and stops at 31. The V2 flow does not use it.
+
+All four rows were [run through the pins](v2-evidence/state_limits.py) on the RTL and on the routed netlist. [Output](v2-evidence/TESTS.md#state-limits)
+
+The comparator also works on tables in the variable-stride format. There, five bits name a 16-word group and not a single state.
 
 ## Shadow comparison
 

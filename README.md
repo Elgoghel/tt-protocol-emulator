@@ -14,7 +14,7 @@ Built for the [Jane Street protocol emulator competition](https://blog.janestree
 | Size | 3,890 flip-flops, 37,215 cells excluding fill | [Metrics](docs/v2-evidence/SIGNOFF.md#final-metrics) |
 | Memory | 4 stock IHP SRAMs, 8 KiB, **0 LEF or GDS edits** | [Macro hashes](docs/v2-evidence/SIGNOFF.md#stock-sram-macros) |
 | Tiny Tapeout Precheck | 10 of 10 | [Precheck](docs/v2-evidence/SIGNOFF.md#tiny-tapeout-precheck) |
-| Layout rules and connectivity | KLayout 0 errors, LVS 0 errors. **7 Magic markers open** | [Magic markers](docs/v2-evidence/SIGNOFF.md#magic-markers) |
+| Layout rules and connectivity | KLayout 0 errors, LVS 0 errors. 7 Magic markers, all checked, **0 real violations** | [Magic markers](docs/v2-evidence/SIGNOFF.md#magic-markers) |
 | Hosted gate-level test | Pass (one UART loopback test) | [Hosted test](docs/v2-evidence/SIGNOFF.md#hosted-gate-level-test) |
 | Routed netlist equals RTL | Proved with Yosys SAT, 3,829 register pairs | [Equivalence](docs/v2-evidence/PROOFS.md#routed-netlist-equals-the-rtl) |
 | Formal properties | 6 of 6 blocks proved by induction with Bitwuzla | [Proofs](docs/v2-evidence/PROOFS.md#property-proofs) |
@@ -184,26 +184,27 @@ The first block took about 2 minutes on a four-core machine and the second about
 **Architecture**
 
 - **No ALU and no general counters.** Small state fits in a table: the gauntlet's SD program runs a 7-bit CRC as a 256-word lane. A 16-bit CRC, a wide checksum or general addition does not fit. The chip has a [few fixed helpers](docs/ARCHITECTURE_V2.md#arithmetic-that-does-exist), including a CRC appended on transmit.
-- **512 words per lane.** That is an upper bound of 256 to 512 states, reached only when each state looks at one bit or none. States that look at more, or that also need a timed wait, cost more words, so practical programs hold fewer. Long or variable-length payloads use states quickly.
-- **Machines learned by the tools here are capped at 31 states.** Discovery and shadowing use the older 32-state table format. A mismatch witness also holds only five state bits, so in a larger table it narrows the fault to a 16-word group and not to one state.
+- **State limits.** Each lane has 512 words of SRAM (8 KiB across the four lanes). Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode. [How each limit was measured](docs/ARCHITECTURE_V2.md#state-limits)
+- **Protocol programs count words, not states.** A state that waits, or looks at more than one bit, costs extra words, and long or variable-length payloads use them quickly.
 - **The host is part of the system.** It frames messages, runs the learning algorithm, and must empty and fill eight-byte FIFOs in time.
 - **The recorder costs a lane.** It uses one of the four SRAM banks.
 
 **Evidence**
 
 - **Learning is testing, not proof, on a truly unknown device.** The switch could be checked exhaustively because we had its reference model. The device was simulated, digital and deterministic.
+- **The learning comparator looks once per symbol.** While the chip drives its own test sequences, it compares on the clock the rule fires. A one-clock flip elsewhere in the symbol is missed. Ordinary shadow mode also checks the held level on every clock.
 - **10 MHz SPI is a digital result.** The stimulus changes on the 60 MHz clock grid. It gives no analog pad margin.
 - **Gate simulation has no delays.** Timing rests on static analysis at three corners with nominal extraction.
-- **Seven Magic markers remain on the SRAM edges.** They come from an abstract view and have not been individually reconciled. KLayout finds no error in the real geometry.
+- **Magic still reports seven Metal2 markers, and they are false positives.** All seven sit on our own routing, 0.22 to 0.54 µm outside the two left-hand SRAMs. Magic was given only the outline view of the SRAM, so it treats the macro as solid metal. In the real layout the nearest metal is at least 0.275 µm away where the rule needs 0.24 µm, and no Metal2 shape is wide enough to trigger the 0.6 µm rule. KLayout and Precheck run the same two rules on the real layout and find 0 errors. [Marker by marker](docs/v2-evidence/SIGNOFF.md#magic-markers)
 - **The power routing over the SRAMs is custom.** The macros are untouched, but the [added stripes and crossbars](librelane_plugin_sram_pdn.py) are not the stock flow.
 
 ## From V3 to V2
 
-V3 had a 64-tap delay line and opened gaps in a private copy of the SRAM layout abstract. V2 removes the delay line and uses the SRAM files exactly as shipped. The root-level [architecture](ARCHITECTURE.md), [programming](PROGRAMMING.md), [demonstration](DEMONSTRATIONS.md) and [verification](VERIFICATION.md) pages, and the [demo video](docs/demo-video-kit/demo_120s.mp4), describe V3. Do not read their numbers as V2 results.
+V3 had a 64-tap delay line and opened gaps in a private copy of the SRAM layout abstract. V2 removes the delay line and uses the SRAM files exactly as shipped. The archived V3 [architecture](docs/history/ARCHITECTURE_V3.md), [programming](docs/history/PROGRAMMING_V3.md), [demonstration](docs/history/DEMONSTRATIONS_V3.md) and [verification](docs/history/VERIFICATION_V3.md) pages, and the [demo video](docs/demo-video-kit/demo_120s.mp4), describe V3. Do not read their numbers as V2 results.
 
 ## More
 
-[Architecture](docs/ARCHITECTURE_V2.md) · [Programming V2](docs/V2.md) · [Signoff](docs/v2-evidence/SIGNOFF.md) · [Proofs](docs/v2-evidence/PROOFS.md) · [Tests](docs/v2-evidence/TESTS.md) · [Claim ledger](docs/v2-evidence/CLAIMS.md) · [Pinout](info.yaml)
+[Architecture](docs/ARCHITECTURE_V2.md) · [Programming V2](docs/V2.md) · [Signoff](docs/v2-evidence/SIGNOFF.md) · [Proofs](docs/v2-evidence/PROOFS.md) · [Tests](docs/v2-evidence/TESTS.md) · [Claim ledger](docs/v2-evidence/CLAIMS.md) · [Datasheet](docs/info.md) · [Pinout](info.yaml)
 
 AI coding agents helped write the RTL, compiler, tests and documentation. Shared mistakes between design and tests are possible, so weigh the independent tools above (sigrok, Yosys, Bitwuzla, KLayout, Precheck) more heavily than our own test counts.
 

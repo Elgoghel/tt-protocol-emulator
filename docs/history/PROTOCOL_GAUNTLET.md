@@ -1,6 +1,6 @@
 # Slice 6D routed protocol results
 
-> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](PROGRAMMING_V3.md).
 
 The [passing layout](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50219044142) at 3c3fa2de has functional netlist SHA-256 6d0719ddfdb4610c242ea1f7998593cf46f966f2bdcc063eb437d9fd1c9f2fe0. See the [physical report](SLICE6D_REPORT.md) for STA, hosted checks and SDF-derived replays. The tables use local zero-delay functional replay. The CAM control is separate from the 16 protocols.
 

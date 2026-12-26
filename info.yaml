@@ -1,9 +1,9 @@
 # Tiny Tapeout project information
 project:
-  title:        "Four-bank digital PDN proof"
+  title:        "Protocol emulator that learns from its pins"
   author:       "Marwan Elgoghel"
   discord:      ""      # Your discord username (optional)
-  description:  "Four timed Mealy lanes with active stimulus and first-mismatch capture"
+  description:  "Four SRAM state-table lanes that run SPI, I2C and UART, let a host learn an unknown device and flag its first mismatch"
   language:     "Verilog"
   clock_hz:     60000000
 
@@ -31,21 +31,21 @@ pinout:
   ui[5]: "Host byte bit 5"
   ui[6]: "Host byte bit 6"
   ui[7]: "Host byte bit 7"
-  uo[0]: "Status or reply bit 0"
-  uo[1]: "Status or reply bit 1"
-  uo[2]: "Status or reply bit 2"
-  uo[3]: "Status or reply bit 3"
-  uo[4]: "Status or reply bit 4"
-  uo[5]: "Status or reply bit 5"
-  uo[6]: "Status or reply bit 6"
-  uo[7]: "Status or reply bit 7"
-  uio[0]: "Lane 0 I/O"
-  uio[1]: "Sample input 1"
-  uio[2]: "Lane 1 I/O"
-  uio[3]: "Frame select (active low)"
-  uio[4]: "Lane 2 or divergence IRQ"
-  uio[5]: "Lane 3 or sample input 3"
-  uio[6]: "Host command qualifier"
+  uo[0]: "Status, reply or codec bit 0"
+  uo[1]: "Status, reply or codec bit 1"
+  uo[2]: "Status, reply or codec bit 2"
+  uo[3]: "Status, reply or codec bit 3"
+  uo[4]: "Status, reply or codec bit 4"
+  uo[5]: "Status, reply or codec bit 5"
+  uo[6]: "Status, reply or codec bit 6"
+  uo[7]: "Status, reply or codec bit 7"
+  uio[0]: "Lane 0 I/O (SPI MISO, I2C SDA drive, UART TX)"
+  uio[1]: "Input (SPI MOSI, I2C SDA sense, UART RX)"
+  uio[2]: "Lane 1 I/O (SPI SCLK, I2C SCL)"
+  uio[3]: "Input (SPI CS_N) or frame select output"
+  uio[4]: "Lane 2 I/O or mismatch interrupt"
+  uio[5]: "Lane 3 I/O or shadowed device reply"
+  uio[6]: "Host command flag (1 command, 0 payload)"
   uio[7]: "Host byte valid"
 
 yaml_version: 6

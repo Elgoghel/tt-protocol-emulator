@@ -16,13 +16,15 @@ Every measured number in the README, the line in this repository that backs it, 
 | 37,215 cells excluding fill: minus 39,559 fill | [docs/v2-evidence/SIGNOFF.md:58](../../docs/v2-evidence/SIGNOFF.md#final-metrics) | `GDS_logs.zip` runs/wokwi/final/metrics.json:213 |
 | 4 SRAMs | [docs/v2-evidence/SIGNOFF.md:50](../../docs/v2-evidence/SIGNOFF.md#final-metrics) | `GDS_logs.zip` runs/wokwi/final/metrics.json:97 |
 | 8 KiB (4 x 512 x 32 bits) | [src/rtl/tt_um_transducer_top.v:372](../../src/rtl/tt_um_transducer_top.v#L372) | Four instances, `sram0` to `sram3` |
-| 0 LEF edits, macro hash | [docs/v2-evidence/SIGNOFF.md:98](../../docs/v2-evidence/SIGNOFF.md#stock-sram-macros) | Expected hash enforced in [the plugin](../../librelane_plugin_sram_pdn.py) |
-| 0 GDS edits, macro hash | [docs/v2-evidence/SIGNOFF.md:99](../../docs/v2-evidence/SIGNOFF.md#stock-sram-macros) | Expected hash enforced in [the plugin](../../librelane_plugin_sram_pdn.py) |
-| Precheck 10 of 10 | [docs/v2-evidence/SIGNOFF.md:116](../../docs/v2-evidence/SIGNOFF.md#tiny-tapeout-precheck) | `precheck_reports.zip` results.md, ten rows |
+| 0 LEF edits, macro hash | [docs/v2-evidence/SIGNOFF.md:119](../../docs/v2-evidence/SIGNOFF.md#stock-sram-macros) | Expected hash enforced in [the plugin](../../librelane_plugin_sram_pdn.py) |
+| 0 GDS edits, macro hash | [docs/v2-evidence/SIGNOFF.md:120](../../docs/v2-evidence/SIGNOFF.md#stock-sram-macros) | Expected hash enforced in [the plugin](../../librelane_plugin_sram_pdn.py) |
+| Precheck 10 of 10 | [docs/v2-evidence/SIGNOFF.md:137](../../docs/v2-evidence/SIGNOFF.md#tiny-tapeout-precheck) | `precheck_reports.zip` results.md, ten rows |
 | KLayout 0 errors | [docs/v2-evidence/SIGNOFF.md:60](../../docs/v2-evidence/SIGNOFF.md#final-metrics) | `GDS_logs.zip` runs/wokwi/final/metrics.json:241 |
 | LVS 0 errors | [docs/v2-evidence/SIGNOFF.md:62](../../docs/v2-evidence/SIGNOFF.md#final-metrics) | `GDS_logs.zip` runs/wokwi/final/metrics.json:246 |
 | 7 Magic markers | [docs/v2-evidence/SIGNOFF.md:59](../../docs/v2-evidence/SIGNOFF.md#final-metrics) | `GDS_logs.zip` runs/wokwi/final/metrics.json:240 |
-| Hosted gate-level test, 1 of 1 | [docs/v2-evidence/SIGNOFF.md:133](../../docs/v2-evidence/SIGNOFF.md#hosted-gate-level-test) | gl_test job log, run 51892264762 |
+| 0 of 7 Magic markers are real violations | [docs/v2-evidence/SIGNOFF.md:71](../../docs/v2-evidence/SIGNOFF.md#magic-markers) | `python3 docs/v2-evidence/magic_markers.py` |
+| Nearest metal 0.275 um, rule needs 0.24 um | [docs/v2-evidence/SIGNOFF.md:87](../../docs/v2-evidence/SIGNOFF.md#magic-markers) | `python3 docs/v2-evidence/magic_markers.py` |
+| Hosted gate-level test, 1 of 1 | [docs/v2-evidence/SIGNOFF.md:154](../../docs/v2-evidence/SIGNOFF.md#hosted-gate-level-test) | gl_test job log, run 51892264762 |
 | Netlist equals RTL, 3,829 register pairs | [docs/v2-evidence/PROOFS.md:48](../../docs/v2-evidence/PROOFS.md#routed-netlist-equals-the-rtl) | `python -m verification.post_pnr` |
 | Equivalence verdict | [docs/v2-evidence/PROOFS.md:55](../../docs/v2-evidence/PROOFS.md#routed-netlist-equals-the-rtl) | `build/base.log`, `build/proof.log` |
 | 6 of 6 formal blocks proved | [docs/v2-evidence/PROOFS.md:22](../../docs/v2-evidence/PROOFS.md#property-proofs) | Six `_prove` lines, `sby -f <task>.sby prove` |
@@ -41,14 +43,18 @@ Every measured number in the README, the line in this repository that backs it, 
 | UART glitch, 2% baud and overflow, routed | [docs/v2-evidence/TESTS.md:56](../../docs/v2-evidence/TESTS.md#uart-and-i2c-controller-on-the-routed-netlist) | Seven `compact UART` lines |
 | I2C controller, three rates, sigrok | [docs/v2-evidence/TESTS.md:12](../../docs/v2-evidence/TESTS.md#decoding-by-upstream-sigrok) | Six `master` lines, last digit 0 write, 1 read |
 | I2C controller, three rates, routed | [docs/v2-evidence/TESTS.md:63](../../docs/v2-evidence/TESTS.md#uart-and-i2c-controller-on-the-routed-netlist) | Six `controller` lines |
-| WASM 42,061 clocks, 0 mismatches | [docs/v2-evidence/TESTS.md:108](../../docs/v2-evidence/TESTS.md#webassembly-build) | wasm job log, run 51892096695 |
-| 99 of 99 regression tests, about 11 minutes | [docs/v2-evidence/TESTS.md:96](../../docs/v2-evidence/TESTS.md#full-regression-on-rtl) | `python -m pytest -q sim` |
+| WASM 42,061 clocks, 0 mismatches | [docs/v2-evidence/TESTS.md:122](../../docs/v2-evidence/TESTS.md#webassembly-build) | wasm job log, run 51892096695 |
+| 99 of 99 regression tests, about 11 minutes | [docs/v2-evidence/TESTS.md:110](../../docs/v2-evidence/TESTS.md#full-regression-on-rtl) | `python -m pytest -q sim` |
 | SRAM rule takes 2 clocks | [src/tt_lane.v:5](../../src/tt_lane.v#L5) | Next line gives retirement at n+2 |
 | CAM rule takes effect on the same clock | [src/tt_lane.v:6](../../src/tt_lane.v#L6) | Same file |
 | 4 CAM entries | [src/tt_lane.v:213](../../src/tt_lane.v#L213) | Same file |
 | Eight-byte FIFOs | [src/tt_lane.v:109](../../src/tt_lane.v#L109) | Same file |
-| 256 to 512 one-bit or unconditional states | [docs/ARCHITECTURE_V2.md:51](../../docs/ARCHITECTURE_V2.md#what-a-state-costs) | 512 words divided by words per state |
-| Clones capped at 31 states | [compiler/lstar_learner.py:37](../../compiler/lstar_learner.py#L37) | Same file |
+| 512 words per lane: 9-bit table address | [src/tt_lane.v:92](../../src/tt_lane.v#L92) | Lookup key is 9 bits too, line 228 |
+| Shadow mode, 32 states: 5-bit state number | [src/tt_lane.v:97](../../src/tt_lane.v#L97) | Same 5 bits enter the witness, line 694 |
+| Shadow mode, 32 states: measured | [docs/v2-evidence/TESTS.md:96](../../docs/v2-evidence/TESTS.md#state-limits) | `python3 -m docs.v2-evidence.state_limits`, RTL and routed |
+| Clone running alone, 170 states at 3 words each | [docs/v2-evidence/TESTS.md:99](../../docs/v2-evidence/TESTS.md#state-limits) | `python3 -m docs.v2-evidence.state_limits`, RTL and routed |
+| Learning stops at 32 states | [docs/v2-evidence/TESTS.md:98](../../docs/v2-evidence/TESTS.md#state-limits) | `python3 -m docs.v2-evidence.state_limits`, RTL and routed |
+| Learning comparator looks once per symbol | [src/tt_lane.v:589](../../src/tt_lane.v#L589) | Enabled for lane 1 by the sequence generator, tt_um_transducer_top.v line 556 |
 | Gauntlet: 12 passed | [results.json:23](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/results.json#L23) | `python3 experiments/blind_gauntlet/repro.py`, gauntlet branch |
 | Gauntlet: 0 partial | [results.json:24](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/results.json#L24) | `python3 experiments/blind_gauntlet/repro.py`, gauntlet branch |
 | Gauntlet: 0 failed | [results.json:25](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/results.json#L25) | `python3 experiments/blind_gauntlet/repro.py`, gauntlet branch |

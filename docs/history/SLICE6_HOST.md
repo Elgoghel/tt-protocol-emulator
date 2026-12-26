@@ -1,6 +1,6 @@
 # Extended control and streaming
 
-> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](PROGRAMMING_V3.md).
 
 ## Slice 6B Fixed Waveform Playback
 

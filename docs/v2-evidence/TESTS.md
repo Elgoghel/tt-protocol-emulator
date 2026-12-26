@@ -88,6 +88,20 @@ exit 0
 
 The first line reads: 14 states learned, 343 membership queries, 4 learning rounds, 325 equivalence trials, then the three counterexamples with their hardware witness words. This run regenerated [`recovered_switch.v`](../judge/recovered_switch.v) byte for byte.
 
+## State limits
+
+`python3 -m docs.v2-evidence.state_limits` loads random minimal one-bit machines at each limit, and one state past it, through the chip's pins. [Source](state_limits.py). Output on the RTL, identical on `build/routed.v`:
+
+```text
+shadow 32: 0 false alarms, 64 of 64 faults caught with the right state in the witness
+shadow 33: next_state out of range: 32
+learned 32: guesses [2, 17, 30, 31, 32], final machine equals the device
+alone 170: 510 words, 340 of 340 transitions reply correctly
+alone 171: needs 513 words, does not fit
+```
+
+These are synthetic digital machines whose reference tables were known, so the learned result could be compared exactly.
+
 ## Full regression on RTL
 
 `python -m pytest -q sim`. Some of these 99 tests replay archived V3 fixtures from Git history as regression inputs, so the total is not a count of V2 features.

@@ -1,5 +1,7 @@
 # External clocks on the frozen lanes
 
+> **Archived V3 material.** This page describes the earlier V3 chip, not the submitted V2 chip. For V2 read the [README](../../README.md).
+
 [Compiler](../../compiler/protocols/edge_clock.py) · [Pin harness](../../sim/attack2.py) · [Stretch partner](../../sim/stretch_bus.py) · [Expected frames](cases.json) · [MicroPython loader](../../host/rp2040.py)
 
 All results here are 60 MHz digital simulations. The same external stimulus runs against native Verilator builds of the source and the frozen functional gate netlist. Both regenerate the committed VCDs. The tests do not measure board propagation, asynchronous setup/hold margins, metastability or rise times. Speeds are limits of these programs and sample conventions.

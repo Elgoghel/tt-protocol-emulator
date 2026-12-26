@@ -1,6 +1,6 @@
 # Deep protocol discovery
 
-> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](PROGRAMMING_V3.md).
 
 Run `python -m sim.test_slice6_deep_xray` after building the fastpins executable. Pass build/core.v to each command for Yosys. The hardware driver and hypothesis use separate lanes. Lane 2 returns a delayed token-driven echo. Lane 3 records the final controlled mismatch.
 

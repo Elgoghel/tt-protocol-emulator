@@ -1,6 +1,8 @@
 # Two-minute demonstration
 
-[Watch or download the MP4](demo_120s.mp4) · [Verification](../../VERIFICATION.md) · [Source captures](../judge/) · [Independent fixture contract](../INDEPENDENT_CHALLENGE_SPEC.md)
+> **Archived V3 material.** This page describes the earlier V3 chip, not the submitted V2 chip. For V2 read the [README](../../README.md).
+
+[Watch or download the MP4](demo_120s.mp4) · [Verification](../history/VERIFICATION_V3.md) · [Source captures](../judge/) · [Independent fixture contract](../INDEPENDENT_CHALLENGE_SPEC.md)
 
 The standalone H.264 video includes English narration synthesized with Microsoft Zira. No live hardware is filmed. All examples use digital simulations or the routed layout. The displayed graph highlights candidate transitions in sequence. The probe panel replays the final ten symbols of the captured fault input against the learned rules.
 
@@ -28,7 +30,7 @@ The scripts overwrite only the movie and intermediate render files in build/movi
 
 ## Reproduce the source data
 
-Follow [the setup and evidence commands](../../VERIFICATION.md). Start from a clean checkout and run the following after building the functional routed model. Capture switches intentionally replace their matching reference files. Review `git diff` before keeping changes.
+Follow [the setup and evidence commands](../history/VERIFICATION_V3.md). Start from a clean checkout and run the following after building the functional routed model. Capture switches intentionally replace their matching reference files. Review `git diff` before keeping changes.
 
 ```sh
 python -m verification.switch_demo

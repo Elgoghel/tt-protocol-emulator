@@ -64,11 +64,32 @@ Selected lines of `runs/wokwi/final/metrics.json`. The number at the left is the
 
 **Reading the counts.** 76,774 placed instances minus 39,559 fill and decoupling cells leaves 37,215, of which four are SRAM macros. 3,890 are flip-flops.
 
-**Three maximum-fanout violations remain** and are not timing violations. **Seven Magic design-rule markers remain** and are covered below.
+**Three maximum-fanout violations remain** and are not timing violations. **Seven Magic design-rule markers remain.** None is a real violation, as shown below.
 
 ## Magic markers
 
-Magic checks an abstract view (DEF plus LEF), and this flow sets [`ERROR_ON_MAGIC_DRC`](../../src/config.json) to false. The seven markers sit on Metal2 along the edges of the two left-hand SRAMs. They have **not** been reconciled one by one for V2. KLayout checks the real GDS geometry and reports zero errors, both in the hardening flow and in Precheck. Whole report, `runs/wokwi/68-magic-drc/reports/drc.magic.rpt`:
+**Result: 0 of 7 are real violations.** They are false positives at the SRAM boundary. The markers are not inside the SRAM. They sit on this design's own Metal2 routing, 0.22 to 0.54 µm outside the frames of the two left-hand macros, so each was checked against the real metal.
+
+**Why Magic flags them.** The hosted flow ran Magic on the placed design plus the SRAM's LEF outline (`MAGIC_DRC_USE_GDS` is false), which does not contain the macro's real wires. The marker coordinates show Magic measuring from the outline as if it were solid metal. The M2.e markers begin at 48.080 µm, exactly the 0.240 µm rule distance from the SRAM frame at 48.320. The right-hand M2.f markers end at 465.560 µm, exactly the 0.600 µm rule distance from the frame at 464.960.
+
+**What the real layout has.** [`magic_markers.py`](magic_markers.py) reads the hosted GDS and measures the metal at each marker:
+
+| Rule | x, µm | y, µm | Nearest SRAM metal | Nearest metal of any kind | Real violation |
+|---|---|---|---:|---:|---|
+| M2.f | 47.900 to 48.100 | 469.240 to 670.065 | 0.325 µm | 0.275 µm | No |
+| M2.f | 465.500 to 465.560 | 521.365 to 664.715 | 0.640 µm | 0.275 µm | No |
+| M2.f | 465.500 to 465.560 | 469.240 to 503.855 | 2.105 µm | 0.280 µm | No |
+| M2.f | 47.900 to 48.100 | 19.465 to 216.620 | 0.325 µm | 0.275 µm | No |
+| M2.f | 465.500 to 465.560 | 173.185 to 217.280 | 0.850 µm | 0.275 µm | No |
+| M2.e | 48.080 to 48.100 | 469.240 to 661.065 | 0.325 µm | 0.280 µm | No |
+| M2.e | 48.080 to 48.100 | 25.455 to 216.620 | 0.325 µm | 0.275 µm | No |
+
+- **M2.e** needs 0.24 µm. The closest metal within 1 µm of any marker is 0.275 µm away.
+- **M2.f** needs 0.6 µm, but only next to Metal2 wider than 5 µm. The whole tile, SRAMs included, has no Metal2 shape that wide, so the rule cannot apply.
+
+**Cross-check.** The KLayout deck contains both rules and runs on the real GDS. The hardening log shows `Executing rule M2.e` and `Executing rule M2.f` with a total of 0 errors. The Precheck log shows the same two rules and an empty error list.
+
+[`ERROR_ON_MAGIC_DRC`](../../src/config.json) is false in this flow, so Magic's count never blocks a build. That is why the markers were checked by hand here. Whole report, `runs/wokwi/68-magic-drc/reports/drc.magic.rpt`:
 
 ```text
 tt_um_transducer_top
