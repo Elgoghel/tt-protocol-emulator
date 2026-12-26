@@ -1,6 +1,6 @@
 # Signal Lab audit resolution
 
-All 26 flaws from the audit of 2026-12-25 are addressed. 24 are closed and checked on this branch. Flaw 25 is only softened, because the slow part is Tiny Tapeout's own viewer. The fix for flaw 26 is in the code but could not be looked at from this machine, which cannot reach that viewer.
+All 26 flaws from the audit of 2026-12-25 are addressed. 25 are closed and checked. Flaw 25 is only softened, because the slow part is Tiny Tapeout's own viewer.
 
 | Commit | What it is |
 |---|---|
@@ -36,7 +36,7 @@ All 26 flaws from the audit of 2026-12-25 are addressed. 24 are closed and check
 | 23 | No links or preview tags | Repo and layout links in the header, preview title and text in the head | `fa2bba8` | `verify` checks the links |
 | 24 | Root page redirect loses Signal Lab | The root page stays put, with a Signal Lab button | `fa2bba8` | Opened it |
 | 25 | Layout takes 10.7 s | **Softened only.** The header says it takes about 10 seconds, and the links work meanwhile | `1263cc9` | Header only |
-| 26 | Viewer panel covers the chip | Panel starts hidden, with a "Layer controls" button | `fa2bba8` | **Not seen here.** The network blocks the viewer |
+| 26 | Viewer panel covers the chip | Panel starts hidden. "Layer controls" opens it beside the chip, not over it | `fa2bba8`, then the framing fix after the merge | Seen in the real viewer on a hosted preview at 1440x900 and 1280x800, panel closed and open |
 
 ## Results
 

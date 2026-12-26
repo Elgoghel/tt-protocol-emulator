@@ -22,10 +22,11 @@ main{flex:1;position:relative;overflow:hidden;background:#1e1e1e}
 /* The viewer keeps its layer list in the right 330 px and its title in the left 370. Growing the frame by the
    same amount on both sides moves both out of view and keeps the chip centred.
    It scales the die to the frame height, so 44vw is the height at which the whole
-   1724 by 711 um die fits the width. */
-iframe{position:absolute;top:50%;left:-380px;width:calc(100% + 760px);height:min(100%,44vw);transform:translateY(-50%);border:0}
-.controls iframe{left:0;width:100%;height:100%}
-@media(max-width:700px){header{padding:9px 14px}h1{flex:1 0 100%}}
+   1724 by 711 um die fits the width. The clip hides a hairline of the viewer's white page at fractional heights. */
+iframe{position:absolute;top:50%;left:-380px;width:calc(100% + 760px);height:min(100%,44vw);transform:translateY(-50%);border:0;clip-path:inset(2px)}
+/* With the layer list open, the same scale rule fits the die into the space left of the list. */
+.controls iframe{width:calc(100% + 380px);height:min(100%,calc(44vw - 167px))}
+@media(max-width:700px){.controls iframe{left:0;width:100%;height:100%}header{padding:9px 14px}h1{flex:1 0 100%}}
 </style>
 <header><h1>Protocol emulator, 3D layout</h1><a class="main" href="Signal-Lab.html">Open Signal Lab</a><span class="wait">The 3D model takes about 10 seconds to appear.</span><button id="layers" aria-pressed="false">Layer controls</button><a id="full" href="tinytapeout.oas">Full viewer</a><a href="tinytapeout.gds">GDS</a><a href="tinytapeout.oas">OASIS</a><a href="https://github.com/Elgoghel/tt-protocol-emulator">GitHub</a></header>
 <main><iframe id="view" title="3D view of the chip layout" allow="fullscreen"></iframe></main>
