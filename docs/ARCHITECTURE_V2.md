@@ -99,7 +99,7 @@ There is no ALU. There are a few fixed helpers, and it is worth being exact abou
 - A transmit CRC step with the fixed polynomial 0x1021. It covers bits the lane drives.
 - One [optional serializer](../src/tt_live.v) that appends a CRC of up to 16 bits, with a host-set polynomial, to a payload of up to 127 bits. The host must keep its FIFO fed.
 
-A table cannot compare a received CRC with a computed one, add two numbers, or count bytes without spending states on it.
+Anything else has to be spelled out as states. That works when the state is small. The [blind gauntlet's SD card program](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/GAUNTLET_REPORT.md) runs a 7-bit CRC in one lane, using 256 words, and its S/PDIF program spends a lane counting 192 frames. A 16-bit CRC has 65,536 values and does not fit in 512 words. General addition and long byte counts have the same problem.
 
 ## Pins
 

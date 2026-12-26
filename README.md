@@ -55,7 +55,7 @@ This was a trade, and it has a real cost.
 
 | | Timed programmable core | V2 state-table engine |
 |---|---|---|
-| Dynamic CRC, checksums, arithmetic | **Better.** A few instructions and a register | Cannot do it in general. No ALU |
+| Dynamic CRC, checksums, arithmetic | **Better.** A few instructions and a register | No ALU. A 7-bit CRC fits as states, a 16-bit one does not |
 | Counting N bytes for arbitrary N | **Better.** One counter register | Costs states, or the host counts |
 | Hand-writing a new, math-heavy protocol | **Better.** Ordinary code | Often needs the host in the loop |
 | Reaction time | Depends on the instruction path | Fixed: 2 clocks from SRAM, same clock from the CAM |
@@ -82,9 +82,32 @@ V2 is built for the other job: finding out what an unknown device does, standing
 
 ### Blind protocol gauntlet
 
-**Status: in progress.** Twelve protocols are to be drawn by public randomness after the candidate pool is locked. Every draw will be reported here, including failures.
-
 <!-- GAUNTLET_RESULTS_SLOT -->
+**12 of 12 passed. 0 partial, 0 failed.** Twelve protocols were drawn at random from 23 eligible `sigrok` decoders. The pool and rules were public before the random number existed: they were pushed about nine minutes before drand Quicknet round 35159832. No draw was dropped or repeated.
+
+| Protocol | Result | What was covered | SRAM words of 2,048 | Lanes | Fields checked by sigrok | Routed netlist matches RTL |
+|---|---|---|---:|---:|---|---|
+| `st7735` | Pass | Display bus: one command and four data bytes per select | 348 | 4 | 80, 0 wrong | Whole run |
+| `swim` | Pass | STM8 debug wire: entry and writes, no read command | 442 | 1 | 58, 0 wrong | Whole run |
+| `dcf77` | Pass | Radio clock: baseband pulses, no carrier | 497 | 3 | 34, 0 wrong | First 700,000 clocks |
+| `cec` | Pass | HDMI control: four-block frames, no arbitration | 381 | 2 | 40, 0 wrong | First 700,000 clocks |
+| `ook` | Pass | On-off keying, baseband | 290 | 1 | 336, 0 wrong | First 700,000 clocks |
+| `ir_rc6` | Pass | Infrared remote, mode 0, envelope only | 192 | 2 | 48, 0 wrong | First 700,000 clocks |
+| `sdcard_sd` | Pass | SD card command line only, no data lines | 985 | 4 | 96, 0 wrong | Whole run |
+| `rc_encode` | Pass | PT2262 remote, envelope only | 194 | 2 | 104, 0 wrong | First 700,000 clocks |
+| `tlc5620` | Pass | Four-channel DAC writes | 488 | 4 | 136, 0 wrong | Whole run |
+| `iec` | Pass | Commodore serial bus: talker only | 1,026 | 3 | 168, 0 wrong | First 700,000 clocks |
+| `spdif` | Pass | Digital audio, 48 kHz stereo | 616 | 4 | 2,352, 0 wrong | Whole run |
+| `em4305` | Pass | RFID write command as coil drive, no radio or tag reply | 1,336 | 4 | 592, 0 wrong | First 700,000 clocks |
+
+Read the score with these limits:
+
+- It is simulation of the frozen RTL, not a chip on a bench.
+- Several entries cover part of a standard, as the table says. The host supplies the payload, and the chip makes the framing and timing.
+- The programs were written and debugged after the draw. The result shows V2 can be programmed for these protocols, not that a first attempt works.
+- 88 of the 111 installed decoders were ruled out before the draw, with a reason for each. Two were excluded because their CRCs are wider than V2 supports.
+
+[Full report and how to check the draw](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/GAUNTLET_REPORT.md) · [Raw results](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/results.json) · [Exclusions](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/pool_manifest.json)
 
 ## Interactive demo: Signal Lab
 
@@ -160,7 +183,7 @@ The first block took about 2 minutes on a four-core machine and the second about
 
 **Architecture**
 
-- **No ALU and no general counters.** V2 cannot check a received CRC, compute a checksum or add two numbers. It has a [few fixed helpers](docs/ARCHITECTURE_V2.md#arithmetic-that-does-exist), including a CRC appended on transmit.
+- **No ALU and no general counters.** Small state fits in a table: the gauntlet's SD program runs a 7-bit CRC as a 256-word lane. A 16-bit CRC, a wide checksum or general addition does not fit. The chip has a [few fixed helpers](docs/ARCHITECTURE_V2.md#arithmetic-that-does-exist), including a CRC appended on transmit.
 - **512 words per lane.** That is an upper bound of 256 to 512 states, reached only when each state looks at one bit or none. States that look at more, or that also need a timed wait, cost more words, so practical programs hold fewer. Long or variable-length payloads use states quickly.
 - **Machines learned by the tools here are capped at 31 states.** Discovery and shadowing use the older 32-state table format. A mismatch witness also holds only five state bits, so in a larger table it narrows the fault to a 16-word group and not to one state.
 - **The host is part of the system.** It frames messages, runs the learning algorithm, and must empty and fill eight-byte FIFOs in time.
