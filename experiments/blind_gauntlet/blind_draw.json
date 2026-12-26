@@ -1,0 +1,159 @@
+{
+ "round": 35159832,
+ "randomness": "a017deda6ef0b2e06594367b69d7418c9135e79bb6e95fcd257edf79752cd42c",
+ "pool_sha256": "b8c7d6a907c4c4efc3bbe7503e56e8c01d50747d81c0bc8ca3df0d6eb53efdcc",
+ "drawn": [
+  "st7735",
+  "swim",
+  "dcf77",
+  "cec",
+  "ook",
+  "ir_rc6",
+  "sdcard_sd",
+  "rc_encode",
+  "tlc5620",
+  "iec",
+  "spdif",
+  "em4305"
+ ],
+ "ranking": [
+  {
+   "rank": 1,
+   "decoder": "st7735",
+   "key": "07f401b586fea3263d9642342e242021b928b312c4c71e15072316e7e4e0dec3",
+   "drawn": true
+  },
+  {
+   "rank": 2,
+   "decoder": "swim",
+   "key": "0e0caa35d441a5e4f2e8183f3959cf55460a5628bfc358e9ed738ba96b6ac5c9",
+   "drawn": true
+  },
+  {
+   "rank": 3,
+   "decoder": "dcf77",
+   "key": "117510444a8de085dd1c6b8c9c0c4fad7d4803317f04bcf49491f334894e9526",
+   "drawn": true
+  },
+  {
+   "rank": 4,
+   "decoder": "cec",
+   "key": "1509f4c2e22a02e005b454d66878e2a8976772dc30fa92e701f9c7e24e908ecd",
+   "drawn": true
+  },
+  {
+   "rank": 5,
+   "decoder": "ook",
+   "key": "16de1f6589e6331de51c3ea682ddcaaefdfac9f4492028d7af09366a95542013",
+   "drawn": true
+  },
+  {
+   "rank": 6,
+   "decoder": "ir_rc6",
+   "key": "1b884fd393cad893d856e72e4f6c4c0dbda545014c6c7df42663534288cb0b48",
+   "drawn": true
+  },
+  {
+   "rank": 7,
+   "decoder": "sdcard_sd",
+   "key": "29e4f72595ed4d8b251b92851391ea86e6041e27d911b029ecfc4c5a421a7b65",
+   "drawn": true
+  },
+  {
+   "rank": 8,
+   "decoder": "rc_encode",
+   "key": "40193b3d4373024cddd4be009784f9931cd76a64ee04e391b408682be520a7ca",
+   "drawn": true
+  },
+  {
+   "rank": 9,
+   "decoder": "tlc5620",
+   "key": "49c2e9406ed2919592659a05f70c797b854697040532c1a75d4770bcf5fdd916",
+   "drawn": true
+  },
+  {
+   "rank": 10,
+   "decoder": "iec",
+   "key": "4aeee0720d0a5b54dbf2af0a8eb9022e5a9e3a3c46731aa8c323e31c857280d1",
+   "drawn": true
+  },
+  {
+   "rank": 11,
+   "decoder": "spdif",
+   "key": "65db10cb7ef6be2df110fe63155e57c9a960bcbf57fa46f061275f90fd9af26e",
+   "drawn": true
+  },
+  {
+   "rank": 12,
+   "decoder": "em4305",
+   "key": "667341dc07099604fb77f2f0c82e895eb7a42494b25773f423cfdd9a6e6c4267",
+   "drawn": true
+  },
+  {
+   "rank": 13,
+   "decoder": "avr_pdi",
+   "key": "6d27fa5212cb4b46c66c217935f8d352608c8a8170402572b0753a6fc50b395a",
+   "drawn": false
+  },
+  {
+   "rank": 14,
+   "decoder": "maple_bus",
+   "key": "8126c9e9a3adf605e6071e4e00458ee7b20c1270f57f3ac40bedd38c1a4f29a9",
+   "drawn": false
+  },
+  {
+   "rank": 15,
+   "decoder": "dali",
+   "key": "95744b0de94a4503e8ccd2abb26000bae6dfdff1105f48d5948ccc46d59f00ce",
+   "drawn": false
+  },
+  {
+   "rank": 16,
+   "decoder": "dsi",
+   "key": "a2735b70b3087d8b309cde863e4f0756dd87c799653fcf870ff5625762bfac7a",
+   "drawn": false
+  },
+  {
+   "rank": 17,
+   "decoder": "sda2506",
+   "key": "a71dad15038b0d645a45837a24baee072aab4d38ebc18a8f0605a8cf8a5d4107",
+   "drawn": false
+  },
+  {
+   "rank": 18,
+   "decoder": "t55xx",
+   "key": "a7d85ef34d9bd4f37396a070c02b483cba645113b8db18dd97562b02569d2b89",
+   "drawn": false
+  },
+  {
+   "rank": 19,
+   "decoder": "em4100",
+   "key": "dcc99c71525d2d69cba27774d1ce3a4bca56aedfdc134be63e5c1a484a3424fb",
+   "drawn": false
+  },
+  {
+   "rank": 20,
+   "decoder": "qi",
+   "key": "e2a71b7aef199e2f6f4522309eb8dbd77de154970e6c58ff2edb54fc826476c1",
+   "drawn": false
+  },
+  {
+   "rank": 21,
+   "decoder": "miller",
+   "key": "ecf6f753c89a97b6b32fa6f9f68696c7db3dd7a58b067ef8e02e6bcb4e88d889",
+   "drawn": false
+  },
+  {
+   "rank": 22,
+   "decoder": "morse",
+   "key": "ee8b7591d4e643907c31d3b43426ef3bbbca54f530fdab166327aaf34756411c",
+   "drawn": false
+  },
+  {
+   "rank": 23,
+   "decoder": "ac97",
+   "key": "f82bd5a030a8a9994bac7ce09610ac7ce775ca50264fc2684db4b578c09bb76c",
+   "drawn": false
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "chain_hash": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+ "url": "https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/35159832",
+ "fetched_utc": "2026-12-26T11:02:38.191716+00:00",
+ "published_utc": "2026-12-26T11:01:00+00:00",
+ "response": {
+  "round": 35159832,
+  "randomness": "a017deda6ef0b2e06594367b69d7418c9135e79bb6e95fcd257edf79752cd42c",
+  "signature": "99c13dc0cb927b90baecc8ed0345db0ddea0097c02c12ca5096b064577871ff15a0e9154302bbe6d3495dd4c15a5b48c"
+ }
+}
