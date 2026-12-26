@@ -1,0 +1,68 @@
+silicon, SRAM macros and compiler equal 60198ea
+lock commit 4e570d1 names the round and predates the beacon file
+111 decoders {'eligible': 23, 'stacked': 51, 'already_exercised': 19, 'too_many_pins': 7, 'measurement_tool': 9, 'crc_too_wide': 2} b8c7d6a907c4c4efc3bbe7503e56e8c01d50747d81c0bc8ca3df0d6eb53efdcc
+ac97 avr_pdi cec dali dcf77 dsi em4100 em4305 iec ir_rc6 maple_bus miller morse ook qi rc_encode sda2506 sdcard_sd spdif st7735 swim t55xx tlc5620
+Quicknet round 35159832 published 2026-12-26T11:01:00+00:00 BLS signature valid
+ 1 DRAWN 07f401b586fea326 st7735
+ 2 DRAWN 0e0caa35d441a5e4 swim
+ 3 DRAWN 117510444a8de085 dcf77
+ 4 DRAWN 1509f4c2e22a02e0 cec
+ 5 DRAWN 16de1f6589e6331d ook
+ 6 DRAWN 1b884fd393cad893 ir_rc6
+ 7 DRAWN 29e4f72595ed4d8b sdcard_sd
+ 8 DRAWN 40193b3d4373024c rc_encode
+ 9 DRAWN 49c2e9406ed29195 tlc5620
+10 DRAWN 4aeee0720d0a5b54 iec
+11 DRAWN 65db10cb7ef6be2d spdif
+12 DRAWN 667341dc07099604 em4305
+13       6d27fa5212cb4b46 avr_pdi
+14       8126c9e9a3adf605 maple_bus
+15       95744b0de94a4503 dali
+16       a2735b70b3087d8b dsi
+17       a71dad15038b0d64 sda2506
+18       a7d85ef34d9bd4f3 t55xx
+19       dcc99c71525d2d69 em4100
+20       e2a71b7aef199e2f qi
+21       ecf6f753c89a97b6 miller
+22       ee8b7591d4e64390 morse
+23       f82bd5a030a8a999 ac97
+    62 s  built RTL and routed netlist models
+    64 s  rtl     dcf77     PASS 497/2048 words, 34 fields, 0 wrong
+    78 s  rtl     em4305    PASS 1336/2048 words, 592 fields, 0 wrong
+    85 s  rtl     ir_rc6    PASS 192/2048 words, 48 fields, 0 wrong
+    85 s  rtl     rc_encode PASS 194/2048 words, 104 fields, 0 wrong
+    86 s  rtl     swim      PASS 442/2048 words, 58 fields, 0 wrong
+    87 s  rtl     spdif     PASS 616/2048 words, 2352 fields, 0 wrong
+    87 s  rtl     sdcard_sd PASS 985/2048 words, 96 fields, 0 wrong
+    87 s  rtl     st7735    PASS 348/2048 words, 80 fields, 0 wrong
+    88 s  rtl     tlc5620   PASS 488/2048 words, 136 fields, 0 wrong
+    89 s  rtl     iec       PASS 1026/2048 words, 168 fields, 0 wrong
+    99 s  rtl     ook       PASS 290/2048 words, 336 fields, 0 wrong
+    99 s  gate    st7735    40000 cycles, 1362 pad changes, identical True
+   134 s  rtl     cec       PASS 381/2048 words, 40 fields, 0 wrong
+   245 s  gate    swim      700000 cycles, 1525 pad changes, identical True
+   248 s  gate    cec       700000 cycles, 48 pad changes, identical True
+   264 s  gate    dcf77     700000 cycles, 4 pad changes, identical True
+   288 s  gate    sdcard_sd 200000 cycles, 2149 pad changes, identical True
+   298 s  gate    tlc5620   40000 cycles, 785 pad changes, identical True
+   304 s  gate    ook       700000 cycles, 23 pad changes, identical True
+   360 s  gate    spdif     245450 cycles, 18294 pad changes, identical True
+   397 s  gate    rc_encode 700000 cycles, 168 pad changes, identical True
+   397 s  control st7735    flipped bit detected True
+   398 s  control swim      flipped bit detected True
+   398 s  control sdcard_sd flipped bit detected True
+   404 s  control rc_encode flipped bit detected True
+   404 s  control tlc5620   flipped bit detected True
+   407 s  gate    ir_rc6    700000 cycles, 42 pad changes, identical True
+   408 s  control spdif     flipped bit detected True
+   409 s  control iec       flipped bit detected True
+   421 s  control em4305    flipped bit detected True
+   444 s  gate    iec       700000 cycles, 223 pad changes, identical True
+   508 s  gate    em4305    700000 cycles, 2478 pad changes, identical True
+results.json reproduced
+{'PASS': 12, 'PARTIAL': 0, 'FAIL': 0} exit 0
+
+real	8m27.760s
+user	27m50.344s
+sys	0m4.562s
+exit status 0
