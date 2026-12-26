@@ -47,6 +47,7 @@ All 26 flaws from the audit of 2026-12-25 are addressed. 24 are closed and check
 | Blind machines on the compiled chip | 128 machines, 904 faults, each on its exact clock |
 | Live protocols | 195 of 195: 128 I2C addresses, 64 SPI sessions, 3 UART rates |
 | Exported protocol Verilog against the chip's pins | 82 sessions, 557,434 clocks, no difference in Icarus |
+| State limits and compare point, `arena_limits.cjs` | 170-state clone, 32-state blind learning, 171 and 33 refused |
 | Yosys | 8 programs synthesize with no latches |
 | Compiled chip against native Verilator from `src` | 1,158,660 clocks, no difference |
 | Compiled chip against the V2 reference trace | 42,061 clocks, 0 mismatches |
@@ -61,7 +62,8 @@ Needs Icarus, Yosys, GTKWave, Node and Playwright. On Linux, set `CHROMIUM` to a
 
 ## Limits to know
 
-- **Shadow mode holds 32 states.** The chip's mismatch witness has five state bits. That is real V2 behaviour, so the SRAM meter says it. A clone running alone holds up to 170 states in one lane.
+- **State limits.** Each lane has 512 words of SRAM, 8 KiB in total. Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.
+- **Shadow mode compares once per symbol.** The compare lands on the clock the clone's rule fires, clock 3 of 16. A one-clock flip there is caught. The same flip on any other clock of the symbol is not. The demo flips the reply for the rest of the symbol.
 - **Protocol partners are models.** The I2C, SPI and UART hosts are JavaScript wired to the chip's pins. Nothing here was measured on silicon.
 - **`verify_submission.py --quick` fails** on broken links in `README.md` and other docs. It fails the same way on untouched `60198ea`. `verification/record_demo.py` runs it first, so it stops there too.
 - **Files outside the app folder** changed only where they read the page or its data: `verify_submission.py`, `verification/check_phase6.py`, `scripts/v2_parity.cjs` and `scripts/viewer.html`. V2 evidence was added in `docs/v2/`.

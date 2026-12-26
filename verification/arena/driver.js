@@ -206,6 +206,7 @@ function rtlDriver(module){
  // Swap the device out. The clone drives uio[2] from variable-stride SRAM and
  // the device's reply pin is not connected to the chip.
  function loadStride(m){
+  if(m.length>170)throw Error("At 3 words per state, 512 words hold 170 states.");
   const rules=strideImage(m);
   stop();clear(1);
   configure(LANE.ECHO,{drive:false});

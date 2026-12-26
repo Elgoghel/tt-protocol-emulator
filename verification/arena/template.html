@@ -232,7 +232,7 @@ details pre,.digest{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;
 <section aria-label="Transcript"><div class="between"><h2>Transcript</h2><button id="getJson" disabled>Certificate .json</button></div><div class="metrics" id="metrics"></div><ol id="log"></ol></section>
 <section aria-label="Raw pins and memory"><h2>Pins at the cursor</h2><pre class="raw" id="pins"></pre><h2>Flight recorder</h2><pre class="raw" id="tapeRaw"></pre><div class="between"><h2 style="margin:0">SRAM words</h2><label class="small">Lane <select id="bank"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div><div id="words"></div></section>
 </div></details>
-<p class="note">The chip is the V2 source at 60198ea, compiled to WebAssembly and stepped one clock at a time. The devices and bus partners are small models in this page, wired to the chip's pins. No fabricated silicon was measured.</p>
+<p class="note">The chip is the V2 source at 60198ea, compiled to WebAssembly and stepped one clock at a time. The devices and bus partners are small models in this page, wired to the chip's pins. In shadow mode the chip compares once per symbol, on the clock the clone's rule fires, so TARGET can move up to two clocks before CLONE without a mismatch. No fabricated silicon was measured.</p>
 </main>
 <main id="evidence" role="tabpanel" aria-labelledby="proofTab" hidden>
 <section class="hero"><h1>V2 silicon and evidence</h1><p id="origin"></p></section>

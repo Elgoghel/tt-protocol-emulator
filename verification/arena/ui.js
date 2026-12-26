@@ -120,6 +120,16 @@ function analyzer(canvas,{rows,clk=true,focusWheel=true,onview=()=>{}}){
     }
    }
   });
+  if(symbols?.compare&&px*symbols.period>=9){
+   // The clone lane compares once per symbol, on the clock its rule fires.
+   const y=ruler+step*(lanes-.5);
+   c.fillStyle=COLOR.ink;
+   [...symbols.word].forEach((_,i)=>{
+    const x=X(symbols.start+i*symbols.period+symbols.compare);
+    if(x<x0||x>w-8)return;
+    c.beginPath();c.arc(x,y,2.4,0,7);c.fill();
+   });
+  }
   if(mark!==null){
    const x=X(mark.at);
    c.strokeStyle=COLOR.bad;c.lineWidth=2;c.beginPath();c.moveTo(x,ruler-3);c.lineTo(x,h);c.stroke();
@@ -306,7 +316,7 @@ let map=null;
 const scope=analyzer($("scope"),{rows:LEARN,onview({a,b,origin,hover,data,rows}){
  const s=hover>=0&&hover<data.n?data.sig[hover]:0;
  $("readout").textContent=hover>=0?"clock "+fmt(hover-origin)+"   "+rows.map(([k,bit,,gate])=>k+" "+(gate&&!(s&gate)?"–":s&bit?1:0)).join("  "):
-  "clocks "+fmt(Math.round(a-origin))+" to "+fmt(Math.round(b-origin))+" since GO"+(innerWidth<1000?"":". Drag to pan, click then wheel to zoom.");
+  "clocks "+fmt(Math.round(a-origin))+" to "+fmt(Math.round(b-origin))+" since GO"+(innerWidth<1000?"":selected&&!ran&&selected.kind!=="swap"?". White dots mark each compare.":". Drag to pan, click then wheel to zoom.");
  map?.draw();
  if(hover>=0)pinsAt(ran?selected.start+hover:hover);
 }});
@@ -408,7 +418,7 @@ function note(html,kind=""){
 /* SRAM budget. `memory` is {lanes:[{role,words:Map,states}],main,text}. */
 const snapshot=roles=>rtl.banks.map((bank,i)=>({role:roles[i]??"free",words:new Map(bank),states:0}));
 function paintBudget(){
- const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane owns one stock 512-word SRAM bank. That is 256 two-way states, or 512 one-way states."};
+ const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane has 512 words, 8 KiB in total. Shadow mode holds 32 states. A clone running alone has room for 170."};
  const lane=m.lanes[m.main],used=lane.words.size,share=used/5.12;
  $("budget").innerHTML='<div class="big"><b>'+lane.states+"</b><span>"+(lane.states===1?"state":"states")+"</span><b>"+used+"</b><span>/ 512 words</span></div>"+
   '<div class="bar" role="meter" aria-label="Lane '+m.main+' SRAM words used" aria-valuemin="0" aria-valuemax="512" aria-valuenow="'+used+'"><i style="width:'+share+"%"+(used?"":";min-width:0")+'"></i></div><p>'+(used?share.toFixed(1)+"% of lane "+m.main+". ":"")+m.text+'</p><div class="banks">'+
@@ -479,7 +489,7 @@ function select(seg){
  // For a caught glitch the strip shows exactly what the on-chip recorder kept.
  const from=glitch?seg.start+result.fault.recorder[0][0]:seg.start,to=glitch?seg.start+result.fault.recorder.at(-1)[0]+1:seg.end;
  map.set({a:from,b:to,data:rtl.trace,rows:LEARN.slice(0,3),mark:seg.trigger>=0?seg.start+seg.trigger:null,label:glitch?"RECORDER":"WHOLE RUN"});
- scope.show(rtl.trace,a,Math.max(b,a+96),{origin:seg.start,symbols:{start:seg.start,period:T,word:seg.trigger>=0?seg.word.slice(0,Math.floor(seg.trigger/T)+1):seg.word},
+ scope.show(rtl.trace,a,Math.max(b,a+96),{origin:seg.start,symbols:{start:seg.start,period:T,compare:seg.kind==="swap"?0:3,word:seg.trigger>=0?seg.word.slice(0,Math.floor(seg.trigger/T)+1):seg.word},
   mark:seg.trigger>=0?{at:seg.start+seg.trigger,end:seg.end}:null});
  const f=glitch&&result.fault,at=result.rounds.find(r=>r.seg===seg)?.failure;
  $("witness").innerHTML=(f||at?[["Expected",(f||at).expected],["Got",(f||at).observed],["State","S"+(f||at).state],["Witness","0x"+(f||at).hex],...(f?[["Recorder",f.recorder.length+" clocks"]]:[])]:[]).map(([k,v])=>"<span>"+k+"<b>"+v+"</b></span>").join("")||(seg===result.swapSeg?"<span>The device is unplugged from the chip. TARGET shows what it would have said.</span>":"");
@@ -586,7 +596,7 @@ async function run(){
   steps(1);await frame();
   result.swap=await swap(rtl,dev,m,{seed:1+Math.floor(Math.random()*4e9),breathe});
   result.swapSeg=rtl.segments.at(-1);
-  memory={lanes:snapshot(["stimulus","clone","free","reply echo"]),main:1,fixed:[0],text:"This clone takes 3 words per state, so one lane holds 170 states."};
+  memory={lanes:snapshot(["stimulus","clone","free","reply echo"]),main:1,fixed:[0],text:"At 3 words per state a lane has room for 170. Learning stops at 32, the shadow mode limit."};
   memory.lanes[1].states=m.length;result.memory=memory;
   if(memory.lanes[1].words.size!==result.swap.words)throw Error("The SRAM map does not match the loaded clone.");
   note("<b>Clone.</b> Device unplugged. The clone answers from "+result.swap.words+" SRAM words. "+fmt(result.swap.symbols-result.swap.mismatches)+" of "+fmt(result.swap.symbols)+" replies match across "+result.swap.transactions+" new sequences.",result.swap.mismatches?"hit":"ok");
@@ -616,7 +626,7 @@ async function strike(){
   result.control=pair.control;result.fault={...f,bit:site.bit};
   if(f.state!==site.state)throw Error("The witness names a different state.");
   note("<b>Glitch.</b> Flipped the device's reply at "+siteName(site).replace(": "," (")+"). The shadow lane caught it at clock "+fmt(f.clock)+". Witness <code>0x"+f.hex+"</code>. All "+f.recorder.length+" recorder words match the pins.","hit");
-  memory={lanes:snapshot(["stimulus","shadow clone","free","flight recorder"]),main:1,wide:true,recorder:true,text:"The witness names the state in 5 bits, so a shadow run holds up to 32 states."};
+  memory={lanes:snapshot(["stimulus","shadow clone","free","flight recorder"]),main:1,wide:true,recorder:true,text:"Shadow mode holds 32 states, because the mismatch witness has 5 state bits."};
   memory.lanes[1].words=new Map(rtl.shadowImage(result.machine));memory.lanes[1].states=result.machine.length;
   memory.lanes[3].words=new Map(f.recorder.map(([t,w])=>[t&511,w]));
   $("tapeRaw").textContent=f.recorder.filter(([t])=>Math.abs(t-f.clock)<5).map(([t,w])=>"clock "+String(t).padStart(5)+"  0x"+w.toString(16).padStart(8,"0")+(t===f.clock?"  <- first mismatch":"")).join("\n");

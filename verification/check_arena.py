@@ -70,6 +70,7 @@ def verify(path):
                                                     check=True, capture_output=True, text=True).stdout, range(1, 5)):
             print(out.strip())
     print(subprocess.run(["node", "verification/arena_protocols.cjs", "1"], check=True, capture_output=True, text=True).stdout.strip())
+    print(subprocess.run(["node", "verification/arena_limits.cjs"], check=True, capture_output=True, text=True).stdout.strip())
     print("Page data, inline script, offline links, WASM hash and routed switch replay PASS")
 
 
