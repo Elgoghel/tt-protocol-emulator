@@ -1,40 +1,249 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signal Lab · Protocol X-Ray</title>
+<title>Signal Lab · Live hardware decompiler</title>
+<meta name="description" content="Compiled Verilog probes an unknown device in your browser, clones it into SRAM, catches injected faults on the exact clock and writes synthesizable Verilog.">
+<meta property="og:title" content="Signal Lab · Reverse-engineer a black-box chip in your browser">
+<meta property="og:description" content="A Tiny Tapeout chip, compiled from its Verilog, learns an unknown device through its pins.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e13'/%3E%3Cpath d='M3 22H9V10H16V22H23V10H29' fill='none' stroke='%2361efc3' stroke-width='3'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark;--ink:#e7f1f6;--muted:#9eb0c2;--bg:#08101a;--panel:#101c2a;--line:#29394a;--a:#61efc3;--b:#89baff;--c:#fbc277}
-*{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:20px 32px 50px;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
-header,nav,.bar,.between{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header,.between{justify-content:space-between}header{border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-weight:750;letter-spacing:2px;font-size:14px}.brand svg{vertical-align:middle;margin-right:12px}
-button,input,select{border:1px solid var(--line);border-radius:7px;padding:9px 12px;background:#09131f;color:var(--ink);font:inherit;max-width:100%}button,select{cursor:pointer}button:hover,select:hover,input:hover{border-color:var(--a)}button[aria-pressed=true]{background:#193841;color:var(--a);border-color:#397264}input:focus,select:focus,button:focus-visible{outline:2px solid var(--b)}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-1.8px;line-height:1.1;margin:10px 0 14px}h2{font-size:19px;margin:0 0 13px}p{margin:6px 0 16px;color:var(--muted);max-width:86ch}.k,code,.mono,td{font:13px/1.55 Consolas,monospace}.k{letter-spacing:1.2px;color:var(--a);font-size:12px;text-transform:uppercase}.tag{border-radius:4px;background:#1a3042;padding:4px 8px;color:var(--b)}.hero{padding:30px 0 10px}.grid{display:grid;grid-template-columns:minmax(290px, .85fr) minmax(0,1.65fr);gap:18px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);padding:20px;border-radius:14px;margin-bottom:16px;min-width:0}
-label,small,th{color:var(--muted);font-size:13px}label{display:block;flex:1;min-width:90px}input,select{display:block;width:100%;margin-top:4px}input[type=range]{accent-color:var(--a);padding:0}
-table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{border-bottom:1px solid var(--line);padding:8px 6px}td select{padding:5px 4px;margin:0}.scroll{overflow:auto;max-height:445px}th{position:sticky;top:0;background:var(--panel);font-weight:500}#go{background:var(--a);color:#06241b;width:100%;font-weight:750;margin-top:15px}button:disabled{opacity:.6}.good{color:var(--a)}.warn{color:var(--c)}.blue{color:var(--b)}.log{border-left:1px solid #416878;padding-left:18px;margin:12px 0;list-style:none}.log li{margin:10px 0;position:relative}.log li:before{content:"";position:absolute;border-radius:50%;background:var(--a);width:7px;height:7px;top:8px;left:-22px}.log small{display:block}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:18px}.stat{padding:14px;background:#0b1723;border:1px solid var(--line);border-radius:10px}.stat b{display:block;font:600 20px/1.4 Consolas,monospace;color:var(--a)}canvas,svg#graph{display:block;width:100%;height:auto;background:#081420;border-radius:8px;margin:12px 0}summary{cursor:pointer;color:var(--b);padding:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#bed1e2}details{border-top:1px solid var(--line);margin-top:10px}.tabbar{margin-bottom:18px}.tabbar button{flex:auto}footer{color:var(--muted);font-size:12px;padding-top:12px}#matrix tr[data-id]{cursor:pointer}#matrix tr.active,#matrix tr[data-id]:hover{background:#173541}#matrix td:first-child{color:var(--a)}[hidden]{display:none!important}
-@media(max-width:840px){body{padding:14px}.grid{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:14px}button{font-size:13px}.scroll{max-height:330px}}
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#12161d;--well:#0a0d12;--line:#252d39;--ink:#e9eef5;--muted:#9aa7b8;--go:#61efc3;--stim:#f4c542;--target:#4cc4ff;--clone:#c99bff;--bad:#ff5963;--mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+a{color:var(--go)}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--line);border-radius:6px;background:#181e27;padding:6px 11px;min-height:32px}
+button:hover:not(:disabled){border-color:#55647a;background:#1f2631}
+button:disabled{cursor:not-allowed;color:#6d7988}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+select,input{border:1px solid var(--line);border-radius:6px;background:var(--well);padding:5px 8px;min-height:32px;max-width:100%}
+code,.mono,td{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+.top{display:flex;align-items:center;gap:20px;height:48px;padding:0 24px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.14em;font-size:13px;white-space:nowrap}
+.tabs{display:flex;height:100%}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);height:100%;padding:0 14px}
+.tabs button:hover{background:none;color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--go)}
+.links{margin-left:auto;display:flex;gap:18px}
+.links a{color:var(--ink);text-decoration:none;white-space:nowrap}
+.links a:hover{color:var(--go);text-decoration:underline}
+main{padding:12px 24px 40px;max-width:1720px;margin:auto}
+
+.hero{display:grid;gap:2px;margin-bottom:10px}
+.hero h1{font-size:25px;line-height:1.2;letter-spacing:-.02em;font-weight:680;text-wrap:balance}
+.hero p{color:var(--muted);font-size:14px}
+#live .hero{grid-template-columns:minmax(0,1fr) auto;gap:2px 24px}
+.engine{grid-column:2;grid-row:1/3;align-self:center;font:12px/1.5 var(--mono);color:#b9c5d4;padding-left:18px;position:relative;max-width:520px}
+.engine:before{content:"";position:absolute;left:2px;top:5px;width:8px;height:8px;border-radius:50%;background:#6d7988}
+.engine.on:before{background:var(--go)}.engine.off{color:var(--bad)}.engine.off:before{background:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;min-width:0}
+.card h2{font-size:13.5px;font-weight:640;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.small{font-size:12.5px}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.scenes button{display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 12px;align-items:center;text-align:left;padding:10px 14px 10px 12px;border-radius:9px;background:#16201f;border-color:#2f6d5c}
+.scenes button:hover:not(:disabled){background:#1a2c29;border-color:var(--go)}
+.scenes button[aria-pressed=true]{background:#133029;border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.scenes i{grid-row:1/3;width:38px;height:38px;border-radius:50%;background:var(--go);display:grid;place-items:center}
+.scenes button:disabled i{background:#3a6d60}
+.scenes b{font-size:15.5px;font-weight:660;line-height:1.3;color:var(--ink)}
+.scenes span{color:#a9b6c6;font-size:12.5px;line-height:1.35}
+.strip{display:flex;align-items:center;gap:8px 16px;min-height:46px;padding:6px 0;flex-wrap:wrap}
+.steps{display:flex;list-style:none;margin:0;padding:0;gap:4px;font-size:12.5px}
+.steps li{display:flex;align-items:center;gap:6px;color:var(--muted);padding:3px 10px 3px 5px;border-radius:99px;border:1px solid var(--line)}
+.steps li:before{content:attr(data-n);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#232c38;font:600 11px var(--mono);color:#c4cfdc}
+.steps .now{color:var(--ink);border-color:var(--stim)}.steps .now:before{background:var(--stim);color:#241b00}
+.steps .done{color:var(--ink);border-color:#2f6d5c}.steps .done:before{content:"✓";background:var(--go);color:#04231a}
+.steps .hit{color:var(--ink);border-color:var(--bad)}.steps .hit:before{content:"!";background:var(--bad);color:#190406}
+.status{font-size:14px;flex:1;min-width:240px}
+.status.modified{color:var(--stim)}.status.error,.status.fault{color:#ff9aa0;font-weight:600}.status.done{color:var(--go);font-weight:600}
+.strip .row:empty{display:none}
+.danger:not(:disabled){border-color:var(--bad);color:#ffb3b7;background:#2a1519}
+.danger:hover:not(:disabled){background:#40191f;border-color:var(--bad)}
+.go:not(:disabled){background:var(--go);border-color:var(--go);color:#04231a;font-weight:650}
+.go:hover:not(:disabled){background:#8af5d4}
+.wave{padding:8px 12px 8px}
+.wave .head{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none;min-height:28px}
+.chips button,.zoom button{min-height:28px;padding:1px 9px;font-size:12px;white-space:nowrap;flex:none}
+.chips button[aria-pressed=true]{background:#26303d;border-color:#6d7f97}
+.chips button.hit{color:#ff9ba1}
+.zoom{display:flex;gap:5px}.zoom button{min-width:30px}
+#scope{height:186px;margin:7px 0 5px}
+#map{height:22px;cursor:pointer;touch-action:none}
+.under{display:flex;justify-content:space-between;align-items:center;gap:4px 18px;min-height:26px;margin-top:4px}
+.readout{font:12px/20px var(--mono);color:var(--muted);height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.witness{display:flex;gap:16px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.witness b{font:600 13.5px var(--mono);color:#ff9aa0;margin-left:5px}
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) 274px minmax(0,1.12fr);gap:10px;margin-top:10px}
+.lower>.card{height:330px;display:flex;flex-direction:column;padding:9px 12px 10px}
+.graph .plot{flex:1;min-height:0;overflow:auto}
+.graph svg{display:block;width:100%;height:100%}
+#caption{font-size:12.5px;color:var(--muted);line-height:1.4}
+.empty{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--muted);text-align:center;font-size:13px}
+.empty svg{width:210px;height:74px}
+.budget{gap:0}
+.budget .big{display:flex;align-items:baseline;gap:7px;margin-top:7px;white-space:nowrap}
+.budget .big b{font:650 25px/1.1 var(--mono);letter-spacing:-.03em}
+.budget .big span{color:var(--muted);font-size:13px}
+.bar{height:9px;border-radius:5px;background:#232c38;margin:7px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;min-width:3px;background:var(--clone);border-radius:5px}
+.budget p{font-size:12px;line-height:1.4;color:var(--muted)}
+.banks{display:grid;gap:5px;margin:8px 0 7px}
+.banks div{display:grid;grid-template-columns:1fr auto;font-size:11.5px;line-height:1.35;color:#b9c5d4}
+.banks div span:nth-child(2){font-family:var(--mono)}
+.banks canvas{grid-column:1/-1;height:16px;border-radius:3px;cursor:default}
+.export{padding:0!important}
+.export .head{display:flex;gap:6px;align-items:center;padding:7px 10px 7px 12px}
+.export .head h2{margin-right:auto;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12.5px}
+.export pre{margin:0;border-top:1px solid var(--line);padding:9px 12px;flex:1;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);color:#cfd8e4;tab-size:4;background:var(--well)}
+.export .foot{border-top:1px solid var(--line);padding:6px 12px;font-size:12px;color:var(--muted);min-height:31px}
+.suite{display:grid;gap:9px;padding-top:7px}
+.suite h3{font-size:12.5px;font-weight:620;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
+.suite h3 span{font-weight:400;color:var(--muted)}
+.cells{display:grid;gap:2px}
+.cells button{min-height:0;padding:0;border:0;border-radius:2px;background:#26303d;height:12px}
+.cells .pass{background:#2f9d7d}.cells .fail{background:var(--bad)}
+.cells button:hover{background:#8af5d4}
+.cells [aria-pressed=true]{outline:2px solid #fff;outline-offset:0;position:relative;z-index:1}
+.modes{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 8px;align-items:center;font-size:11.5px;color:var(--muted)}
+.rates{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rates h3{margin:0 6px 0 0}
+.rates button{min-height:26px;padding:1px 10px;font-size:12.5px}
+.rates .pass{border-color:#2f9d7d}.rates .pass:before{content:"✓ ";color:var(--go)}.rates .fail{border-color:var(--bad)}
+.rates [aria-pressed=true]{outline:2px solid #fff}
+.inspector{border:1px solid var(--line);border-radius:9px;margin-top:12px;background:var(--panel)}
+.inspector>summary{padding:11px 14px;font:640 13.5px system-ui,"Segoe UI",sans-serif}
+.inspector>summary span{font-weight:400;color:var(--muted);margin-left:8px}
+.inspect{display:grid;grid-template-columns:350px minmax(0,1fr) minmax(0,1.15fr);gap:0 22px;padding:4px 14px 16px;border-top:1px solid var(--line)}
+.inspect>*{min-width:0;padding-top:10px}
+.inspect h2{font-size:13.5px;margin-bottom:6px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.presets button{padding:4px 6px;font-size:12.5px}
+.presets button[aria-pressed=true]{border-color:var(--go);background:#13251f}
+.dut p{font-size:12.5px;color:var(--muted);line-height:1.45;margin:8px 0 6px}
+.grid{overflow:auto;max-height:320px}
+.site{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-top:10px}
+.site select{flex:1;min-width:0;font:12px var(--mono)}
+.dut .go{width:100%;margin-top:10px;min-height:36px}
+#deviceStatus{min-height:20px;font-size:12.5px;margin-top:6px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:2px 0 8px;border-bottom:1px solid var(--line)}
+.metrics small{display:block;color:var(--muted);font-size:11.5px;line-height:1.25}
+.metrics b{font:600 14px/1.35 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+#log{list-style:none;margin:0;padding:6px 0 0;overflow:auto;max-height:400px;font-size:12.5px;line-height:1.45}
+#log li{padding:4px 0 5px;border-bottom:1px solid #1b222c;color:#c4cfdc}
+#log li b{font-weight:620;color:var(--ink)}
+#log li time{float:right;font:11px/18px var(--mono);color:var(--muted);margin-left:8px}
+#log li.hit b{color:#ff9ba1}#log li.ok b{color:var(--go)}
+#log code{color:#e6c1ff;overflow-wrap:anywhere}
+.raw{font:12px/1.55 var(--mono);color:#bfcad8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}
+#words{max-height:270px;overflow:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;text-align:left}
+th{color:var(--muted);font-weight:500;font-size:12px;padding:3px 6px;position:sticky;top:0;background:var(--panel)}
+td{padding:2px 6px;border-top:1px solid #1d242e;white-space:nowrap;font-variant-numeric:tabular-nums}
+td input{width:62px;min-height:26px;padding:1px 6px;font:12px var(--mono)}
+td input.wrong{border-color:var(--bad);background:#2a1519}
+canvas{display:block;width:100%;background:var(--well);border-radius:6px;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+.graph text{font:600 12px var(--mono);fill:var(--ink);text-anchor:middle}
+.graph .edge{fill:none;stroke:#6f8199;stroke-width:1.5}
+.graph .trap{stroke:#3d4858}
+.graph .tag{font-weight:500;font-size:11px;fill:#d3dce8;paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.graph .tag.dim{fill:#8492a5}
+.graph .node{fill:#1b2431;stroke:#9fb1c8;stroke-width:1.5}
+.graph .start{stroke:var(--go);stroke-width:2.2}
+.graph .fault{stroke:var(--bad);stroke-width:2.6}
+.graph text.fault{fill:#ff9ba1;stroke:var(--panel);stroke-width:4px}
+.graph g.faded{opacity:.16}
+.kw{color:#c99bff}.num{color:#8fd6ff}.com{color:#8190a3}
+.note{color:var(--muted);font-size:12.5px;padding:10px 2px 0;max-width:120ch}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0 14px}
+.tiles div{background:var(--panel);padding:11px 13px}
+.tiles b{display:block;font-size:19px;font-weight:660;letter-spacing:-.01em;line-height:1.3}
+.tiles span{color:var(--muted);font-size:12.5px;line-height:1.35;display:block}
+.sections{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.sections button[aria-selected=true]{border-color:var(--go);background:#13251f}
+.panel{padding:14px 16px 16px}
+.panel h2{font-size:17px;margin-bottom:4px}
+.panel h3{font-size:14px;margin:16px 0 5px;font-weight:640}
+.panel p{color:var(--muted);max-width:92ch;margin-bottom:10px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.split>*{min-width:0}
+.scroll{overflow:auto;max-height:520px}
+#matrix tr[data-i]{cursor:pointer}
+#matrix tbody tr:hover,#matrix tr.active{background:#1b2531}
+#matrix td{padding:6px;white-space:normal}
+.look{position:sticky;top:10px}
+.look canvas{margin:8px 0}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:7px 0;font:12.5px var(--mono)}
+details pre,.digest{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;font:12px/1.55 var(--mono);color:#bfcad8}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.files article{border:1px solid var(--line);border-radius:7px;padding:11px 13px}
+.files article p{margin:3px 0 9px;font-size:13px}
+@media(max-height:840px) and (min-width:1001px){#scope{height:152px}.lower>.card{height:300px}.suite{gap:6px;padding-top:4px}.cells button{height:11px}.hero{margin-bottom:7px}.scenes button{padding:7px 12px}.strip{min-height:42px;padding:4px 0}main{padding-top:9px}}
+@media(max-width:1240px){.lower{grid-template-columns:minmax(0,1fr) 274px}.export{grid-column:1/-1}.inspect{grid-template-columns:350px minmax(0,1fr)}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1000px){
+ .top{flex-wrap:wrap;height:auto;padding:9px 14px 0;gap:4px 14px}.tabs{order:3;width:100%;height:38px}.tabs button{flex:1;padding:0 6px}.links{gap:14px;font-size:13px}
+ main{padding:11px 14px 32px}.hero h1{font-size:23px}#live .hero{grid-template-columns:minmax(0,1fr)}.engine{grid-column:1;grid-row:auto}
+ .scenes,.lower,.inspect{grid-template-columns:minmax(0,1fr)}
+ .chips button,.zoom button,.export .head button{min-height:36px}
+ .wave .head,.under{flex-wrap:wrap}.chips{order:2;flex:1 0 100%}.chips:empty{display:none}.zoom{margin-left:auto}
+ .witness{flex-wrap:wrap;gap:2px 14px;white-space:normal}.steps{flex-wrap:wrap}
+ .lower>.card{height:auto}.graph .plot{height:360px;flex:none}.export pre{height:320px;flex:none}.export .head{flex-wrap:wrap}.export .head h2{flex:1 0 100%}
+ .cells button{height:18px}.grid,#log{max-height:none}.split{grid-template-columns:minmax(0,1fr)}.look{order:-1;top:0;background:var(--panel);z-index:1;padding-bottom:6px}.scroll{max-height:none}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}
+}
 </style></head>
-<body><header><div class="brand"><svg width="43" height="32" viewBox="0 0 43 32" aria-hidden="true"><path d="M1 23H9V8H18V23H27V8H36V23H42" fill="none" stroke="#61efc3" stroke-width="3"/></svg>SIGNAL LAB</div>
-<nav><button id="liveTab" aria-pressed="true">Custom X-Ray</button><button id="proofTab" aria-pressed="false">Routed evidence</button></nav></header>
-<main id="live"><div class="hero"><span class="k">01 / Interactive model</span><h1>Discover a hidden protocol</h1>
-<p>Choose a binary machine. The learner asks for input sequences and refines its hypothesis from counterexamples. <strong id="engine">Loading frozen RTL…</strong></p>
-<p>Queries and clone replay use eight clocks per bit. JavaScript manages L*, product search and the illustrative baud and eye models. Routed measurements are in the evidence tab.</p></div>
-<div class="grid"><div class="card"><div class="between"><h2>Mystery device</h2><button id="random">Shuffle</button></div>
-<div class="bar"><label>States<select id="count"></select></label><label>Baud<input id="baud" type="number" min="916" max="20000000" value="2000000"></label></div>
-<p></p><label>Hidden passing window · ps</label><div class="bar"><label>Minimum<input id="lo" type="number" min="0" value="3140"></label><label>Maximum<input id="hi" type="number" max="16666.7" value="11200"></label></div>
-<p></p><small>Start at S0. Each cell gives next state / output.</small>
-<table><thead><tr><th>State</th><th>Input 0</th><th>Input 1</th></tr></thead><tbody id="machine"></tbody></table>
-<button id="go">Run X-Ray ↗</button><div role="alert" class="warn" id="error"></div></div>
-<div><div class="card"><div class="between"><h2>Discovery sequence</h2><span class="tag mono" id="stage">Ready</span></div>
-<ol class="log" id="progress" aria-live="polite"></ol><div id="model"></div></div>
-<div class="card"><div class="between"><h2>Timing window</h2><small>256 commands · ideal channel</small></div><canvas id="eye" width="920" height="198"></canvas><div id="center" class="mono"></div></div></div></div>
-<details><summary>How the model works</summary><p>Lock uses 64 sampled training intervals at a nominal 60 MHz. Binary Mealy L* builds a closed, consistent observation table. The equivalence oracle searches the reachable product for the shortest disagreement. Witness words follow the chip layout with an illustrative EXT_SYNC event and a modeled clock truncated to 16 bits. The ideal noiseless window is swept independently of the learning queries. Custom runs never contact hardware.</p></details></main>
-<main id="evidence" hidden><div class="hero"><span class="k">02 / Recorded evidence</span><h1>Inside the routed design</h1><p id="origin"></p></div>
-<div id="stats" class="stats"></div><nav id="sections" class="tabbar"><button>Protocols</button><button>Targets D & E</button><button>Flight recorder</button><button>Mutations</button><button>Formal proofs</button><button>Tap timing</button><button>Devices</button><button>FIFO fields</button></nav>
-<section class="card" id="body"></section></main>
-<footer>SG13CMOS5L · 4 × 512 × 32 SRAM · 8 KiB · Offline laboratory</footer>
-<section class="card" id="exports"><h2>Download Decompiled .v + .sdc</h2>
-<p>Recovered symbol machines, loopback-referenced timing constraints and distinguishing sequences. Each design passed 2,000 held-out transactions. The five blind cases use Quicknet round 34973207.</p>
-<div class="bar"><label>Target<select id="artifact"></select></label><button id="rtlFile">Verilog .v</button><button id="timingFile">Constraints .sdc</button><button id="proofFile">Certificate .json</button></div>
-<p id="exportSummary"></p></section>
+<body>
+<header class="top">
+<div class="brand"><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M1 18H8V4H16V18H24V4H33" fill="none" stroke="#61efc3" stroke-width="2.6"/></svg>SIGNAL LAB</div>
+<nav class="tabs" role="tablist" aria-label="Pages"><button id="liveTab" role="tab" aria-selected="true" aria-controls="live">Live Lab</button><button id="proofTab" role="tab" aria-selected="false" aria-controls="evidence">V2 Silicon &amp; Evidence</button></nav>
+<div class="links"><a href="https://github.com/Elgoghel/tt-protocol-emulator">GitHub Repo</a><a id="layout" href="https://elgoghel.github.io/tt-protocol-emulator/">3D Layout Viewer</a></div>
+</header>
+<main id="live" role="tabpanel" aria-labelledby="liveTab">
+<section class="hero"><h1>Reverse-engineer a black-box chip in your browser</h1>
+<p>Our chip's real Verilog runs in this page. It learns an unknown device through its pins, clones it and exports it as Verilog.</p>
+<div class="engine" id="engine">Loading the compiled chip</div></section>
+<div class="scenes" role="group" aria-label="Demos">
+<button data-scene="mystery" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Probe &amp; Clone Mystery Chip</b><span>Learn a random hidden chip, then replace it.</span></button>
+<button data-scene="fault" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Catch a Wrong Reply</b><span>Flip one reply bit. Halt on the exact compare clock.</span></button>
+<button data-scene="protocols" aria-pressed="false" disabled><i aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1L13 8L1 15Z" fill="#04231a"/></svg></i><b>Verified Protocols</b><span>128 I2C addresses, 10 MHz SPI, UART.</span></button>
+</div>
+<div class="strip"><ol class="steps" id="steps" aria-label="Progress"></ol><div class="status" id="status" role="status" aria-live="polite"></div><div class="row"><button id="reveal" hidden>Reveal hidden chip</button><button id="inject" class="danger" hidden>Inject a wrong reply</button></div></div>
+<section class="card wave" aria-label="Logic analyzer"><div class="head"><h2>Logic analyzer</h2><div class="chips" id="chips" role="group" aria-label="Captured runs"></div><div class="zoom"><button id="zoomOut" aria-label="Zoom out" disabled>−</button><button id="zoomIn" aria-label="Zoom in" disabled>+</button><button id="zoomFit" disabled>Fit run</button><button id="getVcd" disabled>Save .vcd</button></div></div>
+<canvas id="scope" tabindex="0" role="img" aria-label="Pin waveform. Arrow keys pan, plus and minus zoom."></canvas>
+<canvas id="map" aria-hidden="true"></canvas>
+<div class="under"><div class="readout" id="readout"></div><div class="witness" id="witness"></div></div></section>
+<div class="lower">
+<section class="card graph" aria-label="Result"><div class="between"><h2 id="graphTitle">Learned state graph</h2><span id="caption"></span></div><div class="plot" id="graph"></div></section>
+<section class="card budget" aria-label="SRAM budget"><h2>SRAM budget</h2><div id="budget"></div></section>
+<section class="card export" aria-label="Verilog export"><div class="head"><h2 id="fileTitle">Verilog export</h2><button id="copy" disabled>Copy</button><button id="getV" class="go" disabled>Download .v</button></div><pre id="code" tabindex="0"></pre><div class="foot" id="proof"></div></section>
+</div>
+<details class="inspector" id="inspector"><summary>Advanced / Hardware Inspector<span>Edit the device, choose the fault, read registers and SRAM words</span></summary>
+<div class="inspect">
+<section class="dut" aria-label="Device under test"><h2>Device under test</h2><div class="presets" role="group" aria-label="Device to discover"><button data-preset="switch" aria-pressed="true">Switch</button><button data-preset="mystery" aria-pressed="false">Mystery chip</button><button data-preset="custom" aria-pressed="false">Your own</button></div>
+<p id="dutNote"></p><div class="row small" id="dutTools"></div><div class="grid" id="dutTable"></div>
+<label class="site">Wrong reply at<select id="site" disabled></select></label>
+<button id="run" class="go" disabled>Run Discovery</button><div class="status" id="deviceStatus"></div></section>
+<section aria-label="Transcript"><div class="between"><h2>Transcript</h2><button id="getJson" disabled>Certificate .json</button></div><div class="metrics" id="metrics"></div><ol id="log"></ol></section>
+<section aria-label="Raw pins and memory"><h2>Pins at the cursor</h2><pre class="raw" id="pins"></pre><h2>Flight recorder</h2><pre class="raw" id="tapeRaw"></pre><div class="between"><h2 style="margin:0">SRAM words</h2><label class="small">Lane <select id="bank"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div><div id="words"></div></section>
+</div></details>
+<p class="note">The chip is the V2 source at 60198ea, compiled to WebAssembly and stepped one clock at a time. The devices and bus partners are small models in this page, wired to the chip's pins. In shadow mode the chip compares once per symbol, on the clock the clone's rule fires, so TARGET can move up to two clocks before CLONE without a mismatch. No fabricated silicon was measured.</p>
+<p class="note">Each lane has 512 words of SRAM (8 KiB across the four lanes). Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.</p>
+</main>
+<main id="evidence" role="tabpanel" aria-labelledby="proofTab" hidden>
+<section class="hero"><h1>V2 silicon and evidence</h1><p id="origin"></p></section>
+<div class="tiles" id="tiles"></div>
+<nav class="sections" id="sections" role="tablist" aria-label="Evidence"><button role="tab">Edge &amp; Lane Protocols</button><button role="tab">Flight Recorder</button><button role="tab">Formal &amp; Post-PnR SAT</button><button role="tab">Prebuilt Artifact Downloads</button></nav>
+<section class="card panel" id="body"></section>
+</main>
 <script type="application/json" id="data">__DATA__</script>
 <script>
 __ENGINE__
+__GLUE__
 __UI__
 </script></body></html>

@@ -1,0 +1,2 @@
+SPI modes 0-3, 3 clocks per half, 64 sessions PASS
+I2C write/restart/read PASS 128

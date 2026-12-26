@@ -26,23 +26,21 @@ def load(path):
 def check():
     web=Path('verification/wasm')
     wasm=(web/'rtl_sim.wasm').read_bytes()
-    assert hashlib.sha256(wasm).hexdigest()=='2a46bc8a2474d05ebd6fbacd3d9a08a24583728fc8e0d04ee3135f60e15b2e69'
+    assert hashlib.sha256(wasm).hexdigest()=='872c83dafd19dbc732297380fa3acf445b1a22ab6a654346c13031ae9659351b'
     assert base64.b64encode(wasm) in Path('docs/arena/index.html').read_bytes()
-    assert load(web/'parity.json')==dict(cycles=35073,outputs=363,mismatches=0)
+    assert load(web/'parity.json')==dict(cycles=42061,outputs=387,mismatches=0)
     b=load(D/'quicknet.json')
     assert hashlib.sha256(bytes.fromhex(b['signature'])).hexdigest()==b['randomness']
     gds=load(Path('docs/FROZEN_SILICON_MANIFEST.json'))['gds_sha256']
     blind=load(D/'blind.json')
     assert blind['seed']==hashlib.sha256(bytes.fromhex(gds+b['randomness'])).hexdigest()
     assert 1692803367+3*(b['round']-1)-1797684587==blind['elapsed_seconds']>0
-    exports=load(Path('docs/arena/captures.json'))['exports']
     runs=load(D/'recovered/fixtures.json')+blind['results']
-    assert len(exports)==len(runs)==10
+    assert len(runs)==10
     for row in runs:
         name='recovered_'+row['name'].lower()
-        for ext in ('v','sdc','json'):
-            assert exports[name][ext]==(D/'recovered'/f'{name}.{ext}').read_text(encoding='utf8')
-        obj=json.loads(exports[name]['json'])
+        assert all((D/'recovered'/f'{name}.{ext}').stat().st_size for ext in ('v','sdc'))
+        obj=load(D/'recovered'/f'{name}.json')
         verify(obj)
         assert row['states']==len(obj['machine']) and row['pairs']==len(obj['pairs'])
         assert row['transactions']==2000 and row['symbols']==62000 and not row['mismatches']

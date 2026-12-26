@@ -1,0 +1,10 @@
+summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:03 (3)
+summary: Elapsed process time unvailable on Windows
+summary: engine_0 (smtbmc bitwuzla) returned pass
+summary: cover trace: g_compact_cover\engine_0\trace0.vcd
+summary:   reached cover statement tt_lane._witness_.check_tt_lane_v_854_cover_2771 at tt_lane.v:854.13-854.56 step 3
+summary: cover trace: g_compact_cover\engine_0\trace1.vcd
+summary:   reached cover statement tt_lane._witness_.check_tt_lane_v_856_cover_2780 at tt_lane.v:856.13-856.58 step 3
+summary: cover trace: g_compact_cover\engine_0\trace2.vcd
+summary:   reached cover statement tt_lane._witness_.check_tt_lane_v_855_cover_2776 at tt_lane.v:855.13-855.61 step 4
+DONE (PASS, rc=0)
