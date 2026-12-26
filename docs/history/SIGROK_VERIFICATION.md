@@ -1,6 +1,6 @@
 # Decoder coverage on frozen routed pins
 
-> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](PROGRAMMING_V3.md).
 
 [Ubuntu decode job](https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/50555369088/job/155993484320) · [Decoder settings](../phase6/sigrok/coverage.json) · [Tool versions](../phase6/sigrok/version.txt) · [All transcripts](../phase6/sigrok)
 

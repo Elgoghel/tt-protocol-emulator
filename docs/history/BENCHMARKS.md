@@ -1,6 +1,6 @@
 ## Competition Benchmark Coverage
 
-> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](../../PROGRAMMING.md).
+> Historical note. Every burst program from `compiler/protocols/bursts.py` is **Fixed Waveform Playback**. For FIFO and input-dependent behavior see the [lane tests](PROGRAMMING_V3.md).
 
 [Jane Street's brief](https://blog.janestreet.com/protocol-emulator-asic-competition/) names three core protocols and two stretch goals. These are five individual captures from [42 routed exercises and 45 VCDs](SIGROK_VERIFICATION.md). Clocks count the recorded waveform at 60 MHz, excluding programming, initialization and repeats. The [duration records](../signoff8/waves.json) and VCD end times agree.
 

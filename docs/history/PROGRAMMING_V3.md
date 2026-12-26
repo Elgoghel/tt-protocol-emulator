@@ -1,6 +1,8 @@
-# Program an unfamiliar wire protocol
+# Program an unfamiliar wire protocol (V3 archive)
 
-[Overview](README.md) · [Architecture](ARCHITECTURE.md) · [Runnable source](sim/pulse_pair.py)
+> **Archived. This page describes V3, not the submitted chip.** V3 is commit [`704be7c`](https://github.com/Elgoghel/tt-protocol-emulator/tree/704be7c4e6e6fdb9c7cd73d45d78031918fe0388). For V2 (`60198ea`) read the [README](../../README.md), [architecture](../ARCHITECTURE_V2.md), [programming notes](../V2.md) and [signoff](../v2-evidence/SIGNOFF.md). Do not read any number below as a V2 result. Links to files that changed since V3 point at the V3 commit.
+
+[Overview](https://github.com/Elgoghel/tt-protocol-emulator/blob/704be7c4e6e6fdb9c7cd73d45d78031918fe0388/README.md) · [Architecture](ARCHITECTURE_V3.md) · [Runnable source](../../sim/pulse_pair.py)
 
 Suppose a sensor requests service by sending a **short high pulse followed by a long high pulse**. A short pulse lasts 8 clocks and a long one lasts 32. Leave 16 low clocks between them. The sensor needs a latched high acknowledgement after the second falling edge. A lone long pulse or two short pulses must leave the output low.
 
@@ -33,7 +35,7 @@ From the repository root, print the actual SRAM image.
 python -c "from sim.pulse_pair import program; print({k:hex(v) for k,v in program().items()})"
 ```
 
-The [program](sim/pulse_pair.py) uses these operations. Only eight keys are reachable under the stated pulse contract.
+The [program](../../sim/pulse_pair.py) uses these operations. Only eight keys are reachable under the stated pulse contract.
 
 ```python
 from compiler.runtime import configure, packet, write_word
@@ -71,7 +73,7 @@ Try 12 and 28 in place of 8 and 32 in the test vectors. The same table should wo
 
 ## Programming the lanes
 
-[Architecture](ARCHITECTURE.md) · [Assembler and tables](compiler/protocols/lanes.py) · [External-pin testbench](sim/lane_bus.py)
+[Architecture](ARCHITECTURE_V3.md) · [Assembler and tables](https://github.com/Elgoghel/tt-protocol-emulator/blob/704be7c4e6e6fdb9c7cd73d45d78031918fe0388/compiler/protocols/lanes.py) · [External-pin testbench](../../sim/lane_bus.py)
 
 ## Run and change a program
 
@@ -111,16 +113,16 @@ start = packet(1)
 send = packet(4, 1, bytes([0xef]))
 ```
 
-These lists contain command-flag and byte pairs. For every pair put the byte on UI, set UIO7 and put the flag on UIO6 for one rising edge. Clear UIO7 during ordinary pin traffic. After STOP, send setup, start and send in order. The lane argument is a bit mask. The initial event mask 4 selects auxiliary events, including FIFO ready. For full duplex configure lane 1 for pin edges on UIO1, with its output disabled. The [driver](sim/lane_bus.py) keeps receive idle high even while sending host commands.
+These lists contain command-flag and byte pairs. For every pair put the byte on UI, set UIO7 and put the flag on UIO6 for one rising edge. Clear UIO7 during ordinary pin traffic. After STOP, send setup, start and send in order. The lane argument is a bit mask. The initial event mask 4 selects auxiliary events, including FIFO ready. For full duplex configure lane 1 for pin edges on UIO1, with its output disabled. The [driver](../../sim/lane_bus.py) keeps receive idle high even while sending host commands.
 
 ## Worked example · UART
 
-An asynchronous serial frame here consists of a low start, eight least-significant-bit-first data bits and a high stop. Refer to the [transmit rules](README.md#a-complete-9600-baud-transmitter). READY pops the byte. The next action drives the start and loads the bit count. State 2 holds each pin value through the second half. At state 3, TICK drives the low transmit bit, shifts right and decrements. LAST starts the stop interval once the count is zero. A receiver checks the start halfway through, samples eight bits at one-bit intervals and queues the byte only after a high stop.
+An asynchronous serial frame here consists of a low start, eight least-significant-bit-first data bits and a high stop. Refer to the [transmit rules](https://github.com/Elgoghel/tt-protocol-emulator/blob/704be7c4e6e6fdb9c7cd73d45d78031918fe0388/README.md#a-complete-9600-baud-transmitter). READY pops the byte. The next action drives the start and loads the bit count. State 2 holds each pin value through the second half. At state 3, TICK drives the low transmit bit, shifts right and decrements. LAST starts the stop interval once the count is zero. A receiver checks the start halfway through, samples eight bits at one-bit intervals and queues the byte only after a high stop.
 
 | Requested rate | Half intervals | Actual rate | Field checks |
 |---|---|---|---|
-| 9,600 | 3,125 + 3,125 | 9,600 | [TX](docs/lanes/sigrok/uart9600-tx.txt) · [RX](docs/lanes/sigrok/uart9600-rx.txt) |
-| 115,200 | 260 + 261 | 115,163.15 | [TX](docs/lanes/sigrok/uart115200-tx.txt) · [RX](docs/lanes/sigrok/uart115200-rx.txt) |
+| 9,600 | 3,125 + 3,125 | 9,600 | [TX](../lanes/sigrok/uart9600-tx.txt) · [RX](../lanes/sigrok/uart9600-rx.txt) |
+| 115,200 | 260 + 261 | 115,163.15 | [TX](../lanes/sigrok/uart115200-tx.txt) · [RX](../lanes/sigrok/uart115200-rx.txt) |
 
 ## Original synchronized SPI and concurrency
 
@@ -128,7 +130,7 @@ SPI uses a serial clock and separate controller-to-peer (MOSI) and peer-to-contr
 
 Lane 0 shifts the command, lane 1 drives the clock and lane 2 implements the responder. A controller and clock FIFO push precedes the peer mask push by two ticks. The peer's shorter startup wait aligns them. The first reply bit comes from the mask. Each later one requires both the queued mask bit and the preceding MOSI bit to be high. Thus `reply = mask & (0x80 | (command >> 1))`. Both sides read back the opposite byte from their receive FIFO. The test uses shared start timing and one byte per select. It does not test an independently clocked SPI slave.
 
-For the [concurrent case](docs/lanes/concurrent.vcd), lane 3 receives an unrelated 115,200-baud frame on UIO5. The test compares every SPI pin sample in the 336-clock active observation interval and the received UART byte with two separate runs. Host framing occurs at transaction boundaries. Trace files join frames with idle gaps and omit host programming and readback.
+For the [concurrent case](../lanes/concurrent.vcd), lane 3 receives an unrelated 115,200-baud frame on UIO5. The test compares every SPI pin sample in the 336-clock active observation interval and the received UART byte with two separate runs. Host framing occurs at transaction boundaries. Trace files join frames with idle gaps and omit host programming and readback.
 
 ## Original fixed-period I²C writes
 
@@ -137,11 +139,11 @@ A zero actively sinks a wire. A one releases it for an external pull-up. Both pr
 - **Controller.** Two synchronized lanes take identical FIFO writes. One shifts SDA data, the other generates SCL. After eight bits they release data and sample the external acknowledgement (ACK). A high sample means no acknowledgement (NACK). Both lanes set their error bits and branch to STOP. The bench tests two successes, an address rejection and a first-data rejection at each speed. It supplies an external, non-stretching peer.
 - **Target.** Two lane tables detect START and sample the eight-bit address including direction at the configured rate. A match to 0x52/write sinks SDA and holds SCL for one extra half-period. The external master waits for release. The data lane shifts two bytes into the receive FIFO and acknowledges each. The other two trials per rate reject a different address and the read direction. The target assumes known timing. It does not track arbitrary SCL changes, handle repeated START, implement reads or perform multi-master arbitration.
 
-The two roles run against distinct partners. Do not directly pair this fixed-period controller with a stretching slave. [Decoded addresses, bytes and acknowledgements](docs/lanes/sigrok/) are checked by [the independent decoder adapter](verification/decode_lanes.py).
+The two roles run against distinct partners. Do not directly pair this fixed-period controller with a stretching slave. [Decoded addresses, bytes and acknowledgements](../lanes/sigrok/) are checked by [the independent decoder adapter](../../verification/decode_lanes.py).
 
 ## Host-stepped loading
 
-Use [the MicroPython driver](host/rp2040.py) and [image generator](compiler/host_image.py). Choose the correct project on the board and disable its free-running clock before taking ownership of CLK. The host only drives CLK, active-low reset, UI0–7 and UIO7/6. Leave other UIO pins as inputs on the host. Follow the actual carrier pin map.
+Use [the MicroPython driver](https://github.com/Elgoghel/tt-protocol-emulator/blob/704be7c4e6e6fdb9c7cd73d45d78031918fe0388/host/rp2040.py) and [image generator](https://github.com/Elgoghel/tt-protocol-emulator/blob/704be7c4e6e6fdb9c7cd73d45d78031918fe0388/compiler/host_image.py). Choose the correct project on the board and disable its free-running clock before taking ownership of CLK. The host only drives CLK, active-low reset, UI0–7 and UIO7/6. Leave other UIO pins as inputs on the host. Follow the actual carrier pin map.
 
 ```sh
 python -m compiler.host_image uart uart.bin
@@ -158,4 +160,4 @@ with open("uart.bin", "rb") as image:
 
 Each record stores a qualifier and a byte. The loader asserts reset for six clocks, stops, clears all 512 addresses in all four banks, loads configuration, clocks the last SRAM commit and issues GO. Every byte gets one rising edge with at least 2 microseconds each of setup, high phase and subsequent low hold. These are conservative software waits, not a measured minimum. Clock pauses extend wall time. After GO the driver parks CLK, UI and both qualifiers low. Hand over to a single run clock without a runt pulse or extra edge. Use an appropriate clock source for run mode. This script does not generate 60 MHz in MicroPython.
 
-The UART image uses 521 run clocks per bit. Other image names are target, spi0 through spi3, read and write. These configure the [edge programs](docs/edge/README.md). Live FIFO traffic and transaction servicing remain the host's responsibility. The [loader test](sim/test_loader.py) maps the actual driver calls to simulated edges and checks both UART directions. No carrier was exercised.
+The UART image uses 521 run clocks per bit. Other image names are target, spi0 through spi3, read and write. These configure the [edge programs](../edge/README.md). Live FIFO traffic and transaction servicing remain the host's responsibility. The [loader test](https://github.com/Elgoghel/tt-protocol-emulator/blob/704be7c4e6e6fdb9c7cd73d45d78031918fe0388/sim/test_loader.py) maps the actual driver calls to simulated edges and checks both UART directions. No carrier was exercised.
