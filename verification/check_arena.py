@@ -1,199 +1,353 @@
-"""Offline data, JavaScript and interactive tests for the standalone page."""
+"""Tests for the standalone Signal Lab page.
+
+    python -m verification.check_arena [PAGE] [--browser | --browser-only]
+
+The browser pass clicks every control on the live tab and gives the files a
+visitor would download to Icarus, Yosys, GTKWave's VCD reader and the certificate
+checker. It runs offline, so any network use fails.
+"""
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
-import json, re, subprocess, sys
+import base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+
+LINKS = ("https://github.com/Elgoghel/tt-protocol-emulator", "https://elgoghel.github.io/tt-protocol-emulator/")
+# V3 features and claims that must not come back.
+GONE = ("Autonomous", "Tap timing", "delay chain", "144c159", "Baud", "window ps", "Fixed Waveform", "Timing window")
+
 
 class Parser(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.ids=set()
-        self.stack=[]
-        self.scripts=[]
-        self.text=''
-    def handle_starttag(self,tag,attrs):
-        attrs=dict(attrs)
-        if tag not in ('input','meta','br','hr','link','img'):
+        self.ids, self.stack, self.scripts, self.text = set(), [], [], ""
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag not in ("input", "meta", "br", "hr", "link", "img", "path"):
             self.stack.append(tag)
-        assert not set(attrs)&{'src','href','poster','action'}
-        if 'id' in attrs:
-            assert attrs['id'] not in self.ids
-            self.ids.add(attrs['id'])
-    def handle_endtag(self,tag):
-        assert self.stack.pop()==tag,tag
-        if tag=='script':
+        assert not set(attrs) & {"src", "poster", "action"}, attrs
+        if "href" in attrs:
+            assert attrs["href"].startswith("data:") or attrs["href"] in LINKS, attrs
+        if "id" in attrs:
+            assert attrs["id"] not in self.ids, attrs
+            self.ids.add(attrs["id"])
+
+    def handle_startendtag(self, tag, attrs):
+        pass
+
+    def handle_endtag(self, tag):
+        if tag == "path":
+            return
+        assert self.stack.pop() == tag, tag
+        if tag == "script":
             self.scripts.append(self.text)
-            self.text=''
-    def handle_data(self,value):
-        if self.stack and self.stack[-1]=='script':self.text+=value
+            self.text = ""
+
+    def handle_data(self, value):
+        if self.stack and self.stack[-1] == "script":
+            self.text += value
+
 
 def verify(path):
-    parser=Parser()
-    html=path.read_text(encoding='utf8')
+    from verification.frozen_arena import WASM, payload
+    parser = Parser()
+    html = path.read_text(encoding="utf8")
     parser.feed(html)
     parser.close()
-    assert not parser.stack and len(parser.scripts)==2 and '@import' not in html
-    raw,js=parser.scripts
-    data=json.loads(raw)
-    assert data==json.loads(path.with_name('captures.json').read_bytes())
-    assert len(data['protocols'])==len({p['name'] for p in data['protocols']})==43
-    assert sum(p['mode']=='Fixed Waveform Playback' for p in data['protocols'])==31
-    assert data['precheck'] and data['gl']
-    assert len(data['cdf'])==27
-    assert sum(p['sigrok']=='Field + timing' for p in data['protocols'])==36
-    cam=data['protocols'][-1]['cases']
-    assert [(r['enabled'],r['spacing'],r['misses'],r['count']) for r in cam]==[
-        (False,3,4096,4096),(True,3,0,4096),(True,1,0,4096)]
-    for r in cam:
-        pins=[v for v,t in r['capture']]
-        latency=2 if r['enabled'] else 4
-        assert [v>>1 for v in pins]==[0]*latency+[v&1 for v in pins[:-latency]]
-    for p in data['protocols']:
-        assert p['mode'] in ['Fixed Waveform Playback','Host-framed','CAM 1-cycle reactive','Live FIFO protected field'] and 1<=p['lanes']<=4
-        assert p['verdict']=='PASS' and (p['rate'] in ('26/70 us','889 us half') or 0<p['rate']<=60000000) and p['capture']
-        assert all(0<=v<16 and t>0 for v,t in p['capture'])
-        if 'entries' in p:assert len(p['entries'])==16 and max(p['entries'])<=512
-    assert set(data['targets'])==set('DE')
-    for k,p in data['targets'].items():
-        assert len(p['machine'])==dict(D=10,E=5)[k]
-        assert len(p['trace'])==512 and p['holdout']==2000
-        for i,(t,w) in enumerate(p['trace']):
-            assert t==p['trace'][0][0]+i and re.fullmatch('[0-9a-f]{8}',w) and int(w,16)%256==t%256
-        assert int(p['trace'][447][1],16)&0xf000
-        for q in range(len(p['machine'])):
-            for b in range(2):
-                for filtered in (True,False):
-                    pts=[r[3:] for r in p['probes'] if r[:3]==[q,b,filtered]]
-                    assert len(pts)>=3 and all(0<=x<256 and 0<=j<=n<=67 and n for x,j,n in pts)
-    assert [int(r[0]) for r in data['mutations']]==list(range(1,132))
-    assert all(r[-1]=='killed' for r in data['mutations'])
-    assert len(data['proofs'])==10
-    assert len(data['curves'])==6
-    assert all(len(v)==64 and all(b>a for a,b in zip(v,v[1:])) for v in data['curves'].values())
-    assert len(data['devices'])==3
-    for r in data['devices'].values():
-        assert r['holdout']==2000 and len(r['trace'])==512 and r['min_margin_ps']>0
-        assert len(r['eyes'])==2*r['states'] and len(r['machine'])==r['states']
-    assert len(data['pair'])==2 and data['pair'][0]['crc']!=data['pair'][1]['crc']
-    for k,v in data['proofs'].items():
-        assert 'DONE (PASS' in v and ('successful proof' if 'prove' in k else 'Reached cover') in v
-    subprocess.run(['node','--check'],input=js.encode(),check=True)
-    subprocess.run(['node'],input=(js.split('const $=id')[0]+"""
-let seed=7281;
-const rnd=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>7)%n;
-for(let n=1;n<=8;n++) for(let j=0;j<125;j++){
- const t=Array.from({length:n},()=>[0,1].map(x=>[rnd(n),rnd(2)]));
- const r=experiment(t,115200,1520,9010);
- if(r.y!==r.observed||r.h.length>n||r.history.at(-1).fail||r.code===null)throw Error("learn");
+    assert not parser.stack and len(parser.scripts) == 2 and "@import" not in html
+    raw, js = parser.scripts
+    data, wasm = payload()
+    assert json.loads(raw) == json.loads(json.dumps(data)), "page is older than its evidence"
+    assert hashlib.sha256(wasm).hexdigest() == WASM and base64.b64encode(wasm).decode() in js
+    for word in GONE:
+        assert word not in html, word
+    lab = "".join((Path("verification/arena")/f).read_text(encoding="utf8") for f in ("learner.js", "driver.js", "ui.js"))
+    # The only timers allowed release a download URL and reset the Copy label.
+    assert re.findall(r"setTimeout\(\(\)=>(\w+|\$)", lab) == ["URL", "$"] and "setInterval" not in lab
+    subprocess.run(["node", "--check"], input=js.encode(), check=True)
+    with ThreadPoolExecutor(4) as pool:
+        for out in pool.map(lambda s: subprocess.run(["node", "verification/arena_fuzz.cjs", str(s), "32"],
+                                                    check=True, capture_output=True, text=True).stdout, range(1, 5)):
+            print(out.strip())
+    print("Page data, inline script, offline links, WASM hash and routed switch replay PASS")
 
- const reach=new Set([0]);
- for(const q of reach)for(const [next] of t[q])reach.add(next);
- if(r.traces.length!==2*reach.size)throw Error("coverage");
- for(const q of reach)for(const b of [0,1]){
-   const tr=r.traces.find(a=>a.s===q&&a.bit===b);
-   if(!tr||tr.y!==tr.observed||!tr.y.endsWith(String(t[q][b][1])))throw Error("missed output");
- }
- if(t.flat().some(edge=>edge[1])&&!r.y.includes("1")&&!r.hidden.length)throw Error("silent one");
- for(let i=0;i<r.h.length;i++)for(let j=0;j<i;j++){
-  let todo=[[i,j]],seen=new Set(),ok=false;
-  for(let [a,b] of todo)for(let x of [0,1]){
-   let [u,y]=r.h[a][x],[v,z]=r.h[b][x];
-   if(y!==z)ok=true;
-   if(!seen.has(u+","+v)){seen.add(u+","+v);todo.push([u,v])}
-  }
-  if(!ok)throw Error("nonminimal");
- }
-}
-const isolated=experiment([[[0,0],[0,0]],[[1,1],[1,0]]],1e6,0,1000);
-if(isolated.hidden.length!==1||isolated.y.includes("1"))throw Error("unreachable");
-if(experiment([[[0,0],[0,0]]],1e6,1,2).code!==null)throw Error("empty window");
-console.log("1000 custom machines, minimality, empty window PASS");
-""").encode(),check=True)
-    print("HTML, inline JS, offline links, 42 exercises + CAM control, 2560 words, 378 steps, 131 mutants, 10 formal logs PASS")
+
+def tool(folder, *args):
+    """Run one program with its own temp folder. On Windows, parallel Yosys and
+    vcd2fst processes pick the same names in a shared one and fail at random."""
+    own = {k: str(folder.resolve()) for k in ("TMP", "TEMP", "TMPDIR")}
+    r = subprocess.run(args, cwd=folder, capture_output=True, text=True, env={**os.environ, **own})
+    assert not r.returncode, (args[0], r.returncode, r.stdout[-400:], r.stderr[-400:])
+    return r
+
+
+def replay(verilog, module, machine, folder):
+    """Compile the downloaded Verilog. Drive every edge of the machine and compare replies."""
+    edges, state, steps = {(q, b) for q in range(len(machine)) for b in (0, 1)}, 0, []
+    while edges:
+        # Walk to the nearest edge not yet used. Reset when none can be reached.
+        todo, seen, hit = [(state, ())], {state}, None
+        for q, word in todo:
+            hit = next((word+(b,) for b in (0, 1) if (q, b) in edges), None)
+            if hit:
+                break
+            for b in (0, 1):
+                if machine[q][b][0] not in seen:
+                    seen.add(machine[q][b][0])
+                    todo.append((machine[q][b][0], word+(b,)))
+        if not hit:
+            assert state, "edge cannot be reached"
+            steps.append((1, 0, 0))
+            state = 0
+            continue
+        for b in hit:
+            edges.discard((state, b))
+            state, y = machine[state][b]
+            steps.append((0, b, y))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder/"dut.v").write_text(verilog, encoding="utf8")
+    body = "".join(f"rst_n={1-r}; symbol={b}; #1 clk=1; #1 if(reply!=={y}) $fatal(1,\"step {i}\"); clk=0;\n"
+                   for i, (r, b, y) in enumerate([(1, 0, 0)]+steps))
+    (folder/"tb.v").write_text("module tb; reg clk=0,rst_n=0,symbol=0; wire reply;\n"
+        f"{module} dut(clk,rst_n,symbol,reply);\ninitial begin\n{body}$display(\"PASS\"); end\nendmodule\n")
+    run = lambda *a: tool(folder, *a)
+    build = run("iverilog", "-g2005", "-Wall", "-o", "tb.vvp", "dut.v", "tb.v")
+    assert not build.stderr.replace("\r", "").strip().splitlines() or "dut.v" not in build.stderr, build.stderr
+    assert run("vvp", "-N", "tb.vvp").stdout.strip() == "PASS"
+    run("yosys", "-q", "-p", f"read_verilog dut.v; synth -top {module}; check -assert; select -assert-none t:$_DLATCH_*")
+    return len(steps)
+
+
+def waves(text, folder):
+    """Read the VCD here, and through GTKWave's own converter. Return edges per signal."""
+    ids, now, value, edges = {}, 0, {}, {}
+    for line in text.split("$enddefinitions $end")[0].splitlines():
+        if line.startswith("$var"):
+            ids[line.split()[3]] = line.split()[4]
+    for line in text.split("$enddefinitions $end")[1].split():
+        if line[0] == "#":
+            assert int(line[1:]) >= now
+            now = int(line[1:])
+        elif line[0] in "01x" and line[1:] in ids:
+            name = ids[line[1:]]
+            value[name] = line[0]
+            edges.setdefault(name, []).append((now, line[0], value.get("clock")))
+        elif line[0] == "b" and "x" not in line:
+            value["bus"] = int(line[1:], 2)
+        elif ids.get(line) == "run_clock":
+            value["clock"] = value["bus"]
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder/"run.vcd").write_text(text, encoding="utf8")
+    tool(folder, "vcd2fst", "run.vcd", "run.fst")
+    back = tool(folder, "fst2vcd", "run.fst").stdout
+    assert back.count("$var") == len(ids) == 12 and int(re.findall(r"^#(\d+)", back, re.M)[-1]) == now
+    return edges
+
+
+def session(pw, path, size, errors):
+    b = pw.chromium.launch(channel="msedge", headless=True)
+    context = b.new_context(offline=True, viewport=size, accept_downloads=True)
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: errors.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
+    page.goto(path.resolve().as_uri())
+    page.wait_for_selector("#engine.on")
+    return b, page
+
+
+def fetch(page, selector):
+    with page.expect_download() as d:
+        page.click(selector)
+    return d.value.suggested_filename, d.value.path().read_text(encoding="utf8")
+
+
+def discover(page):
+    page.click("#run")
+    page.wait_for_function("document.querySelector('#status').className.match(/done|error/)", timeout=30000)
+    assert "done" in page.get_attribute("#status", "class"), page.inner_text("#status")
+
+
+def strike(page):
+    page.click("#inject")
+    page.wait_for_function("document.querySelector('#status').className.match(/fault|error/)", timeout=30000)
+    assert "fault" in page.get_attribute("#status", "class"), page.inner_text("#status")
+
+
+def files(page, name, table, folder):
+    """Download everything the live run offers and check it against the device."""
+    from decompiler.recover import verify as certificate
+    title, text = fetch(page, "#getV")
+    assert title == f"recovered_{name}.v"
+    title, cert = fetch(page, "#getJson")
+    cert = json.loads(cert)
+    certificate(cert)
+    assert cert["chip"]["commit"].startswith("60198ea") and not cert["swap"]["mismatches"] and cert["reference_check"]["equal"]
+    todo = [(0, 0)]
+    for a, b in todo:
+        for bit in (0, 1):
+            (p, y), (q, z) = table[a][bit][:2], cert["machine"][b][bit]
+            assert y == z, "certificate differs from the device"
+            if (p, q) not in todo:
+                todo.append((p, q))
+    steps = replay(text, f"recovered_{name}", cert["machine"], folder/name)
+    page.evaluate("()=>navigator.clipboard.writeText('')")
+    page.click("#copy")
+    page.wait_for_function("document.querySelector('#copy').textContent==='Copied'")
+    assert page.evaluate("()=>navigator.clipboard.readText()").replace("\r\n", "\n") == text
+    assert page.inner_text("#code").strip() == text.strip()
+    title, wave = fetch(page, "#getVcd")
+    edges = waves(wave, folder/f"{name}_{'fault' if cert['fault'] else 'healthy'}")
+    rises = [clock for _, v, clock in edges["mismatch"] if v == "1"]
+    if cert["fault"]:
+        f, w = cert["fault"], int(cert["fault"]["witness"], 16)
+        assert rises == [f["clock"]] == [w >> 16] and title.endswith("_fault.vcd")
+        assert (w >> 11 & 31, w >> 7 & 1, w >> 6 & 1) == (f["state"], f["expected"], f["observed"])
+        assert cert["machine"][f["state"]][f["input"]][1] == f["expected"] == 1-f["observed"]
+    else:
+        assert not rises and title.endswith("_healthy.vcd")
+    return cert, steps
+
+
+def preset(path, name, folder):
+    from playwright.sync_api import sync_playwright
+    errors = []
+    with sync_playwright() as pw:
+        b, page = session(pw, path, dict(width=1440, height=900), errors)
+        text = lambda s: page.inner_text(s)
+        assert text("#engine") == ("Live Compiled V2 RTL (60198ea) via Verilator-WASM · 4× Stock SRAM · "
+                                   "60 MHz (+1.281 ns SS) · 0 LEF Edits")
+        # Nothing runs or claims a result before the first click.
+        assert text("#status").startswith("Ready") and page.is_disabled("#inject") and page.is_disabled("#getV")
+        assert page.locator("#graph circle.node").count() == 0
+        if name != "switch":
+            page.click(f"[data-preset={name}]")
+        if name == "mystery":
+            assert text("#dutTable").count("???") == 16 and page.is_disabled("#reveal")
+            assert not re.search(r"S\d+ / [01]", page.inner_text("body")), "hidden table is visible"
+        if name == "custom":
+            cell = page.locator("#dutTable input").first
+            for bad in ("9/1", "1/2", "", "x"):
+                cell.fill(bad)
+                assert "error" in page.get_attribute("#status", "class") and page.is_disabled("#run")
+            cell.fill("S1/1")
+            assert text("#status") == "Modified — Click Run" and page.is_enabled("#run")
+        table = page.evaluate("()=>target.table")
+        discover(page)
+        fold = page.evaluate("()=>Object.fromEntries(['#run','#inject','#scope','#witness','#graph','#getV'].map(s=>[s,document.querySelector(s).getBoundingClientRect().bottom]))")
+        assert all(0 < y <= 900 for y in fold.values()) and page.evaluate("scrollY") == 0, fold
+        steps = files(page, name, table, folder)[1]
+        if name == "mystery":
+            assert "???" in text("#dutTable")
+            page.click("#reveal")
+            assert "???" not in text("#dutTable") and "Same machine" in text("#dutNote")
+        strike(page)
+        cert, _ = files(page, name, table, folder)
+        if name == "switch":
+            assert cert["fault"]["clock"] == 643 and cert["fault"]["witness"] == "02836f80"
+            assert "643" in text("#witness") and len(cert["machine"]) == 14
+            assert text("#code").split("module", 1)[1].strip() == Path("docs/v2/recovered_switch.v").read_text().split("module", 1)[1].strip()
+        # Every other fault site must be caught too, each on its own clock.
+        sites = page.locator("#site option").count()
+        for i in range(sites):
+            page.select_option("#site", str(i))
+            strike(page)
+        assert page.locator("#graph path.fault").count() == 1
+        for chip in range(page.locator("#chips button").count()):
+            page.locator("#chips button").nth(chip).click()
+            page.click("#zoomFit")
+            page.click("#zoomIn")
+        page.focus("#scope")
+        for key in ("ArrowLeft", "ArrowRight", "+", "-"):
+            page.keyboard.press(key)
+        if name == "custom":
+            page.locator("#dutTable input").nth(1).fill("0/1")
+            assert text("#status") == "Modified — Click Run" and page.is_disabled("#getV") and page.is_disabled("#inject")
+            assert page.locator("#graph circle.node").count() == 0, "stale result after an edit"
+            for n in ("1", "8", "3"):
+                page.select_option("#count", n)
+                page.click("#shuffle")
+                table = page.evaluate("()=>target.table")
+                discover(page)
+                files(page, name, table, folder)
+        if name == "mystery":
+            for _ in range(4):
+                page.click("#redraw")
+                table = page.evaluate("()=>target.table")
+                assert text("#dutTable").count("???") == 16
+                discover(page)
+                files(page, name, table, folder)
+        b.close()
+    assert not errors, errors
+    return f"{name}: discovery, {sites} fault sites, {steps} replayed HDL steps, .v .vcd .json downloads PASS"
+
+
+def evidence(path, size):
+    from playwright.sync_api import sync_playwright
+    errors = []
+    with sync_playwright() as pw:
+        b, page = session(pw, path, size, errors)
+        narrow = lambda: page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert narrow()
+        discover(page)
+        strike(page)
+        assert narrow()
+        page.click("#proofTab")
+        for i in range(4):
+            page.locator("#sections button").nth(i).click()
+            assert narrow(), i
+            if i == 0:
+                for j in range(page.locator("#matrix tbody tr").count()):
+                    page.locator("#matrix tbody tr").nth(j).click()
+                title, wave = fetch(page, "#capVcd")
+                assert "$enddefinitions" in wave and title.startswith("v2_routed_")
+            if i == 1:
+                assert "643" in page.locator("#tape option").last.inner_text()
+                for key in ("conversion", "read", "write"):
+                    page.select_option("#tape", key)
+                    assert fetch(page, "#tapeCsv")[1] == Path(f"docs/v2/{key}.csv").read_text()
+            if i == 2:
+                assert page.locator("#logs details").count() == 12
+            if i == 3:
+                for name in ("recovered_switch.v", "recovered_switch.sdc", "recovered_switch.json"):
+                    assert fetch(page, f"[data-f='{name}']")[1] == Path("docs/v2", name).read_text(encoding="utf8")
+                assert "$enddefinitions" in fetch(page, "[data-f=cap]")[1]
+        page.click("#liveTab")
+        assert narrow() and page.is_enabled("#getV")
+        b.close()
+    assert not errors, errors
+    return f"evidence and layout at {size['width']}x{size['height']} PASS"
+
+
+def refusal(path):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(channel="msedge", headless=True)
+        for script in ("window.WebAssembly=undefined", "WebAssembly.instantiate=async()=>{throw Error('injected failure')}"):
+            page = b.new_page(offline=True)
+            page.add_init_script(script=script)
+            page.goto(path.resolve().as_uri())
+            page.wait_for_selector("#engine.off")
+            assert "did not load" in page.inner_text("#engine") and page.is_disabled("#run")
+        b.close()
+    return "No compiled chip, no lab. Broken WASM fails closed PASS"
+
 
 def browser(path):
-    from playwright.sync_api import sync_playwright
-    errors=[]
-    with sync_playwright() as pw:
-        b=pw.chromium.launch(channel="msedge",headless=True)
-        page=b.new_page(offline=True)
-        page.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
-        page.on("pageerror",lambda e:errors.append(str(e)))
-        page.goto(path.resolve().as_uri())
-        page.wait_for_selector('#graph')
-        page.select_option('#count','8')
-        page.click('#go')
-        page.wait_for_function("document.querySelector('#stage').textContent==='Complete'")
-        assert len(page.locator('#graph circle').all())==8
-        assert "Live Compiled Frozen 144c159" in page.inner_text("#engine")
-        result=page.evaluate("""async ()=>{
-          const rtl=await ready;
-          if(!rtl)throw Error("WASM required for parity");
-          let seed=41928;
-          const draw=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n;
-          for(let k=0;k<1000;k++){
-            const n=1+k%8;
-            const machine=Array.from({length:n},()=>[0,1].map(()=>[draw(n),draw(2)]));
-            const a=experiment(machine,2e6,300,9000,rtl),b=experiment(machine,2e6,300,9000);
-            if(JSON.stringify(a)!==JSON.stringify(b))throw Error("Parity failed at "+k);
-          }
-          return rtl.cycles;
-        }""")
-        print("1000 browser WASM machines vs JS reference PASS, cumulative cycles",result)
-        for i in range(10):
-            page.select_option("#artifact",str(i))
-            for button in ["rtlFile","timingFile","proofFile"]:
-                with page.expect_download() as d:
-                    page.click("#"+button)
-                src=Path("docs/phase6/recovered")/d.value.suggested_filename
-                assert src.read_text()==d.value.path().read_text()
-        print("30 downloaded exports match disk")
-        page.click('#proofTab')
-        for j in range(43):page.locator('#matrix tbody tr').nth(j).click()
-        page.select_option('#camCase','0')
-        page.select_option('#camCase','2')
-        for mode,count in [('Fixed Waveform Playback',31),('Host-framed',7),('CAM 1-cycle reactive',2),('Live FIFO protected field',3)]:
-            page.select_option('#filter',mode)
-            assert page.locator('#matrix tbody tr:visible').count()==count
-        for i in range(1,8):
-            page.locator('#sections button').nth(i).click()
-            if i in [1,2]:page.select_option('#peer','E')
-            if i==1:page.select_option('#trans','9')
-            if i==2:
-                page.select_option('#span','512')
-                page.click('#fault')
-                assert '534' in page.inner_text('#sample')
-            if i==5:
-                for shots in [64,256,1024]:
-                    page.select_option('#shots',str(shots))
-                    assert page.locator('#precision tbody tr').count()==9
-                for k in range(6):page.select_option('#series',str(k))
-                for k in range(3):page.select_option('#metric',str(k))
-            if i==6:
-                for k in range(3):page.select_option('#device',str(k))
-                assert len(page.locator('#targetGraph circle').all())==8
-            if i==3:page.fill('#find','WEN')
-        page.set_viewport_size(dict(width=390,height=845))
-        for i in range(8):
-            page.locator('#sections button').nth(i).click()
-            assert page.evaluate("document.body.scrollWidth<=innerWidth")
-        page.click('#liveTab')
-        assert page.evaluate("document.body.scrollWidth<=innerWidth")
-        fallback=b.new_page(offline=True)
-        fallback.add_init_script(script="window.WebAssembly=undefined")
-        fallback.goto(path.resolve().as_uri())
-        fallback.wait_for_selector("#graph")
-        assert "unsupported" in fallback.inner_text("#engine")
-        broken=b.new_page(offline=True)
-        broken.add_init_script(script='WebAssembly.instantiate=async()=>{throw Error("injected failure")}')
-        broken.goto(path.resolve().as_uri())
-        broken.wait_for_function("document.querySelector('#stage').textContent==='Check input'")
-        assert "disabled" in broken.inner_text("#engine") and not broken.locator("#graph").count()
-        print("Unsupported WASM uses JS, broken WASM fails closed PASS")
-        b.close()
-    assert not errors,errors
-    print("Offline browser, custom 8-state run, all evidence tabs and mobile width PASS")
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(3) as pool:
+        tasks = [pool.submit(preset, path, name, Path(tmp)) for name in ("switch", "mystery", "custom")]
+        tasks += [pool.submit(evidence, path, dict(width=w, height=h)) for w, h in ((1440, 900), (390, 844))]
+        tasks.append(pool.submit(refusal, path))
+        for task in tasks:
+            print(task.result(), flush=True)
 
-if __name__=='__main__':
-    p=Path(sys.argv[1]) if len(sys.argv)>1 else Path('docs/arena/index.html')
-    verify(p)
-    if '--browser' in sys.argv:browser(p)
+
+if __name__ == "__main__":
+    for name in ("node", "iverilog", "yosys", "vcd2fst"):
+        assert shutil.which(name), name+" is not on PATH"
+    p = next((Path(a) for a in sys.argv[1:] if not a.startswith("--")), Path("docs/arena/index.html"))
+    if "--browser-only" not in sys.argv:
+        verify(p)
+    if set(sys.argv) & {"--browser", "--browser-only"}:
+        browser(p)

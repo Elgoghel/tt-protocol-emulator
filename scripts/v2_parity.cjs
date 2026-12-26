@@ -1,6 +1,8 @@
 const fs=require('node:fs'), {spawnSync}=require('node:child_process');
 (async()=>{
- const chip=await require('../build/web/rtl_sim.js')();
+ // --replay checks the packaged binary against the recorded native digest.
+ const replay=process.argv.includes('--replay');
+ const chip=await require(replay?'../verification/wasm/rtl_sim.js':'../build/web/rtl_sim.js')();
  for(let i=0;i<6;i++)chip._tick(0,0,0);
  let seed=144159, rows=[];
  const tick=(a,b)=>rows.push((a&255)|((b&255)<<8)|65536);
@@ -19,7 +21,7 @@ const fs=require('node:fs'), {spawnSync}=require('node:child_process');
  if(extra.status!==0 || !extra.stdout.length)throw Error(String(extra.stderr));
  for(let j=0;j<extra.stdout.length;j+=4)rows.push(extra.stdout.readUInt32LE(j));
  const input=Buffer.from(new Uint32Array([rows.length,...rows,0]).buffer);
- const out=spawnSync('./build/golden',[],{input});
+ const out=replay?null:spawnSync('./build/golden',[],{input});
  if(out&&(out.status!==0||out.stdout.length!==rows.length*4))throw Error('native');
  const unique=new Set(), trace=Buffer.alloc(rows.length*4);
  rows.forEach((r,i)=>{
@@ -30,6 +32,8 @@ const fs=require('node:fs'), {spawnSync}=require('node:child_process');
  });
  if(unique.size<100)throw Error('insufficient activity');
  const verdict=JSON.stringify({cycles:rows.length,outputs:unique.size,mismatches:0});
- console.log('V2 trace SHA256',require('crypto').createHash('sha256').update(trace).digest('hex'));
- console.log(verdict);fs.writeFileSync('build/web/parity.json',verdict);
+ const digest=require('crypto').createHash('sha256').update(trace).digest('hex');
+ if(digest!=='76a423d80821db717793342d2797f28022a4cd0ff8f867a23d815db627f365b5')throw Error('native output digest '+digest);
+ console.log('V2 trace SHA256',digest);
+ console.log(verdict);if(!replay)fs.writeFileSync('build/web/parity.json',verdict);
 })().catch(e=>{console.error(e);process.exitCode=1});

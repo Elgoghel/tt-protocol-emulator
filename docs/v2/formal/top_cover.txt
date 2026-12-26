@@ -1,0 +1,16 @@
+summary: Elapsed clock time [H:MM:SS (secs)]: 0:23:23 (1403)
+summary: Elapsed process time unvailable on Windows
+summary: engine_0 (smtbmc bitwuzla) returned pass
+summary: cover trace: g_top_formal_cover\engine_0\trace0.vcd
+summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_643_cover_5544 at tt_um_transducer_top.v:643.13-643.79 step 7
+summary: cover trace: g_top_formal_cover\engine_0\trace1.vcd
+summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_640_cover_5533 at tt_um_transducer_top.v:640.13-640.31 step 9
+summary: cover trace: g_top_formal_cover\engine_0\trace2.vcd
+summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_644_cover_5551 at tt_um_transducer_top.v:644.13-644.66 step 10
+summary: cover trace: g_top_formal_cover\engine_0\trace3.vcd
+summary:   reached cover statement tt_um_transducer_top._witness_.check_tt_um_transducer_top_v_641_cover_5535 at tt_um_transducer_top.v:641.13-641.37 step 10
+summary: cover trace: g_top_formal_cover\engine_0\trace4.vcd
+summary:   reached cover statement tt_um_transducer_top._witness_.check_flatten_stream_tx__tt_live_v_132_cover_4623 at tt_live.v:132.13-132.35 step 12
+summary: and 5 further traces
+summary: see g_top_formal_cover/PASS for a complete summary
+DONE (PASS, rc=0)

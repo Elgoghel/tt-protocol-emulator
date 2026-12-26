@@ -1,0 +1,50 @@
+{
+ "commit": "60198eaee59094707d3866153355cde98ed78d60",
+ "branch": "v2-clean-silicon",
+ "run": "https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/51892264762",
+ "source_run": "https://github.com/Elgoghel/tt-protocol-emulator/actions/runs/51892096695",
+ "jobs": {
+  "gds": "success",
+  "precheck": "success",
+  "gl_test": "success",
+  "viewer": "skipped"
+ },
+ "precheck": 10,
+ "gds_sha256": "d8a57f22baf683222302cdd37e9ec2dbf492b2e98e402c88454b0ffb9dcd1a22",
+ "netlist_sha256": "3b495458af1a6f37f91ef8186e8135fcf6b2f049a811b342c4c5e9f29d887fba",
+ "lef_sha256": "f97a2b0a67fbb2f3ec9164731712e7e418acd40918bf55166773021e1bff22de",
+ "stock_sram_lef_sha256": "6e483caff960deaeb97e69a205bbb811b94b4aba15d27d48658e9d5248733cfd",
+ "slack": {
+  "SS": {
+   "setup": 1.281,
+   "hold": 0.644,
+   "violations": 0
+  },
+  "TT": {
+   "setup": 5.783,
+   "hold": 0.322,
+   "violations": 0
+  },
+  "FF": {
+   "setup": 7.818,
+   "hold": 0.121,
+   "violations": 0
+  }
+ },
+ "cells": 37211,
+ "utilization": 71.58,
+ "drc": {
+  "routing": 0,
+  "klayout": 0,
+  "magic": 7,
+  "overlaps": 0,
+  "lvs": 0,
+  "antenna": 0,
+  "power_grid": 0
+ },
+ "flops": 3829,
+ "sat": {
+  "base": "Solving problem with 14812 variables and 36749 clauses",
+  "proof": "Solving problem with 358889 variables and 933185 clauses"
+ }
+}

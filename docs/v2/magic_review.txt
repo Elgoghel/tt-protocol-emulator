@@ -1,0 +1,11 @@
+GDS SHA256 d8a57f22baf683222302cdd37e9ec2dbf492b2e98e402c88454b0ffb9dcd1a22
+markers 7
+M2.f (47900, 469240, 48100, 670065) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 4
+M2.f (465500, 521365, 465560, 664715) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 3
+M2.f (465500, 469240, 465560, 503855) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 2
+M2.f (47900, 19465, 48100, 216620) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 3
+M2.f (465500, 173185, 465560, 217280) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 4
+M2.e (48080, 469240, 48100, 661065) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 4
+M2.e (48080, 25455, 48100, 216620) wide 0 sub240nm pairs 0 uncovered nm2 0 shapes 3
+Review list []
+physical exit 0

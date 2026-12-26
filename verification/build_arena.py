@@ -51,6 +51,7 @@ def generate(folder, output):
     return data
 
 if __name__=='__main__':
+    raise SystemExit('This builder needs the V3 page template. Run it from submission-v3-final. V2 uses verification.frozen_arena.')
     p=argparse.ArgumentParser()
     p.add_argument('folder',type=Path)
     p.add_argument('--out',type=Path,default=Path('docs/arena'))

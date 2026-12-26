@@ -21,8 +21,7 @@ def play(smoke=False):
         lab.on('pageerror',lambda e:errors.append(str(e)))
         lab.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
         lab.goto(Path('docs/arena/index.html').resolve().as_uri())
-        lab.wait_for_selector('#graph')
-        lab.select_option('#count','8')
+        lab.wait_for_selector('#engine.on')
         pg.bring_to_front()
         if not smoke:
             print('Recording begins in 5 seconds',flush=True)
@@ -36,13 +35,13 @@ def play(smoke=False):
             print(f'{t:03d}s',name,flush=True)
         wait(110)
         lab.bring_to_front()
-        lab.click('#go')
-        lab.wait_for_function("document.querySelector('#stage').textContent==='Complete'")
-        assert lab.locator('#graph circle').count()==8
-        assert 'Live Compiled Frozen 144c159' in lab.inner_text('#engine')
+        lab.click('#run')
+        lab.wait_for_function("document.querySelector('#status').classList.contains('done')")
+        assert lab.locator('#graph circle').count()==14
+        assert 'Live Compiled V2 RTL (60198ea)' in lab.inner_text('#engine')
         wait(120)
         assert not errors,errors
-        print('110s Signal Lab, eight states PASS')
+        print('110s Signal Lab, fourteen states PASS')
         b.close()
 
 

@@ -1,73 +1,65 @@
-"""Rebuild the offline lab from frozen evidence. No network dependencies."""
+"""Build Signal Lab from the V2 evidence. One self-contained file, no network.
+
+    python -m verification.frozen_arena
+
+Inputs are verification/arena, verification/wasm and docs/v2. The page embeds the
+WASM that GitHub built from 60198ea in the source run named by the manifest.
+"""
+from base64 import b64encode
+from hashlib import sha256
 from pathlib import Path
-import re,json,hashlib,base64
+import json, random
+
+HERE = Path(__file__).parent
+EVIDENCE = Path("docs/v2")
+WASM = "872c83dafd19dbc732297380fa3acf445b1a22ab6a654346c13031ae9659351b"
 
 
-def generate():
-    root=Path('docs')
-    f=root/'signoff8'
-    def load(name):
-        return json.loads((f/name).read_bytes())
-    def txt(name):
-        return (f/name).read_text(encoding='utf8')
-    def trace(name):
-        return [[int(t),v] for t,v in [l.split(',') for l in txt('trace-'+name+'.csv').splitlines()[1:]]]
-    frozen=json.loads((root/'FROZEN_SILICON_MANIFEST.json').read_bytes())
-    assert frozen['precheck_passed']==10 and frozen['jobs']['gl_test']=='success'
-    data=dict(rev=frozen['commit'][:12],status='Frozen routed model',precheck='10/10 PASS',gl='PASS',
-              slack=float(re.search('nom_slow_.* worst ns (\\S+)',txt('budget.log'))[1]),
-              targets={},proofs={},protocols=[],devices=load('device-results.json'),pair=load('pair.json'),
-              frozen=frozen,deskew=txt('deskew.txt'),curves={})
-    for corner in ['fast','typ','slow']:
-        for direction in ['rise','fall']:
-            seq=[int(t) for i,t in re.findall('^'+direction+r' (\d+) (\d+)',txt(corner+'.chain.log'),re.M)]
-            assert len(seq)==66
-            data['curves'][corner+' '+direction]=[v-seq[0] for v in seq[:64]]
-    phase=root/'phase6'
-    decoders=json.loads((phase/'sigrok/coverage.json').read_bytes())
-    data['cdf']=json.loads((phase/'cdf.json').read_bytes())['results']
-    waves=load('waves.json')
-    for name,r in load('results.json').items():
-        assert (root/'waves'/r['vcd']).exists()
-        data['protocols'].append(dict(name=name,mode=r['mode'],lanes=r['lanes'],rate=r['rate'],
-            rows=r['sram'],cam=str(r['cam']),verdict=r['decoder'],capture=waves[name],sigrok='Field + timing' if Path(r['vcd']).stem in decoders else 'Timing only'))
-    cases=load('cam-routed.json')
-    data['protocols'].append(dict(name='Hot-edge control',mode='CAM 1-cycle reactive',lanes=1,rate=60000000,
-        rows=4,cam='4',verdict='PASS',capture=cases[1]['capture'],cases=cases,sigrok='N/A'))
-    for name in 'DE':
-        p=load('probes-'+name+'.json')
-        transcript=txt('deep.txt')
-        p['log']=transcript[transcript.index(name+' period '):].split('holdout')[0]+'holdout'+transcript[transcript.index(name+' period '):].split('holdout')[1].splitlines()[0]
-        assert 'holdout 2000 symbols 38000 mismatches=0' in p['log']
-        p.update(holdout=2000,trace=trace(name))
-        data['targets'][name]=p
-    for name,r in data['devices'].items():
-        r['trace']=trace(name)
-    for module in ['top','lane','codec','period','live']:
-        for task in ['prove','cover']:
-            data['proofs'][module+' '+task]=txt(module+'_'+task+'.txt')
-    data['mutations']=[[s.strip() for s in l.strip('|').split('|')] for l in
-                       (root/'history/MUTATION_REPORT.md').read_text(encoding='utf8').splitlines() if re.match(r'\| \d+ \|',l)]
-    data['hashes']={p.name:hashlib.sha256(p.read_bytes().replace(b'\r\n',b'\n')).hexdigest() for p in sorted(f.iterdir()) if p.is_file()}
-    recovered=root/'phase6/recovered'
-    data['exports']={v.stem:{ext:v.with_suffix('.'+ext).read_text(encoding='utf8')
-                              for ext in ('v','sdc','json')} for v in sorted(recovered.glob('*.v'))}
-    assert len(data['exports'])==10
-    output=root/'arena'
-    body=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
-    (output/'captures.json').write_bytes((body+'\n').encode())
-    template=Path(__file__).parent/'arena'
-    html=(template/'template.html').read_text(encoding='utf8')
-    for token,path in [('__ENGINE__','learner.js'),('__UI__','ui.js')]:
-        html=html.replace(token,(template/path).read_text(encoding='utf8').strip())
-    wasm=template.parent/'wasm'
-    glue=(wasm/'rtl_sim.js').read_text(encoding='utf8')
-    driver=(template/'driver.js').read_text(encoding='utf8')
-    html=html.replace('const $=id',glue+'\n'+driver+'\nconst $=id')
-    html=html.replace('__WASM64__',base64.b64encode((wasm/'rtl_sim.wasm').read_bytes()).decode())
-    (output/'index.html').write_bytes(html.replace('__DATA__',body).encode())
-    print('Frozen entries',len(data['protocols']),'including CAM control')
+def payload():
+    from verification.v2_lab import FORMAL, check
+    check()
+    v2 = json.loads((EVIDENCE/"manifest.json").read_bytes())
+    parity = json.loads((HERE/"wasm/parity.json").read_bytes())
+    wasm = (HERE/"wasm/rtl_sim.wasm").read_bytes()
+    assert sha256(wasm).hexdigest() == WASM
+    assert parity["mismatches"] == 0 and parity["cycles"] == 42061
+    captures = json.loads((EVIDENCE/"captures.json").read_bytes())["captures"]
+    keys = {c["key"] for c in captures}
+    assert {f"spi{m}" for m in range(4)} <= keys
+    text = lambda name: (EVIDENCE/name).read_text(encoding="utf8")
+    trace = lambda name: [[int(a), int(b, 16)] for a, b in (r.split(",") for r in text(name).split()[1:])]
+    # The same words the routed regression uses. They do not depend on the device.
+    rng = random.Random(207)
+    assert v2["precheck"] == 10 and v2["jobs"]["gl_test"] == "success" and len(FORMAL) == 12
+    tiles = [["60 MHz", f"+{v2['slack']['SS']['setup']:.3f} ns SS, post-route"],
+             ["4× Stock SRAM", "0 LEF Edits"],
+             [f"{v2['precheck']}/10 Precheck", "Tiny Tapeout, hosted"],
+             ["Hosted GL PASS", "gate-level test on GitHub"],
+             [f"{len(FORMAL)}/12 Bitwuzla Formal", "6 targets, prove and cover"],
+             [f"{v2['flops']:,}-FF SAT", "routed netlist equals RTL"],
+             ["128/128 I²C", "target addresses, routed simulation"],
+             ["10 MHz SPI", "modes 0 to 3, routed simulation"]]
+    return dict(v2=v2, wasm=dict(sha256=WASM, parity=parity), tiles=tiles, captures=captures,
+                random=[format(rng.getrandbits(27), "027b") for _ in range(96)],
+                recorder={k: trace(k+".csv") for k in ("conversion", "read", "write")},
+                proofs={f"{m} {t}": text(f"formal/{m}_{t}.txt") for m, t in FORMAL},
+                files={f: text(f) for f in ("recovered_switch.v", "recovered_switch.sdc", "recovered_switch.json")}), wasm
 
 
-if __name__=='__main__':
+def generate(output=Path("docs/arena/index.html")):
+    data, wasm = payload()
+    read = lambda path: (HERE/path).read_text(encoding="utf8").strip()
+    parts = {"__ENGINE__": read("arena/learner.js")+"\n"+read("arena/driver.js"),
+             "__GLUE__": read("wasm/rtl_sim.js"), "__UI__": read("arena/ui.js"),
+             "__WASM64__": b64encode(wasm).decode(),
+             "__DATA__": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")}
+    page = read("arena/template.html")+"\n"
+    for token, value in parts.items():
+        assert page.count(token) == 1, token
+        page = page.replace(token, value)
+    output.write_bytes(page.encode())
+    print(output, len(page.encode()), "bytes,", len(data["captures"]), "routed captures")
+
+
+if __name__ == "__main__":
     generate()

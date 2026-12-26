@@ -81,8 +81,7 @@ def quick():
         vectors(Path(tmp)/"pins.hex", trials=3)
         bench(tmp, "tb_pins", B/"routed.v")
     page = Path("docs/arena/index.html")
-    data = json.loads(page.with_name("captures.json").read_bytes())
-    assert data["frozen"] == F
+    data = json.loads((Path("verification/v3_curves.json")).read_bytes())
     for name, digest in data["hashes"].items():
         assert sha((D/name).read_bytes().replace(b"\r\n", b"\n")) == digest, name
     for curve in data["curves"].values():
