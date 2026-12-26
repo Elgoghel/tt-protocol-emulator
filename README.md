@@ -1,6 +1,6 @@
 # A chip that learns a protocol from its pins
 
-**V2 is a 60 MHz, four-lane ASIC that runs protocols as timed state tables in SRAM, with no CPU. It can probe a digital device it has no description of, load what it learns as a working replacement, flag the exact clock where a live device deviates, and export the result as readable Verilog.**
+**V2 is a 60 MHz, four-lane ASIC that runs protocols as timed state tables in SRAM, with no CPU. It can probe a digital device it has no description of, load what it learns as a working replacement, catch a wrong reply from a live device on the exact compare clock, and export the result as readable Verilog.**
 
 Built for the [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/) on Tiny Tapeout, IHP SG13CMOS5L, 8x4 tiles. Everything below refers to frozen commit [`60198ea`](https://github.com/Elgoghel/tt-protocol-emulator/commit/60198eaee59094707d3866153355cde98ed78d60). All results are from simulation, formal proof and layout signoff. No fabricated chip or FPGA has been measured yet.
 
@@ -27,7 +27,7 @@ We connected the chip to a simulated threshold switch. The host knew the wiring,
 
 1. **Probe.** The host asked 343 questions through the pins. Each wrong guess was caught in hardware and became the next lesson. It took four rounds.
 2. **Clone.** The learned machine has 14 states and 28 rules. Loaded into SRAM, it answered 10,000 valid transactions with no mismatch.
-3. **Watch.** We then broke the original switch. The chip flagged the first wrong reply at **clock 643** and kept the 447 clocks before it.
+3. **Watch.** We then broke the original switch. The first wrong reply was caught on the exact compare clock, **643**, and the recorder kept the 447 clocks before it.
 4. **Export.** The same table became [28 lines of synthesizable case rules](docs/judge/recovered_switch.v), checked exhaustively against the reference at the symbol level.
 
 This ran on the routed netlist, not only the source. [Full output](docs/v2-evidence/TESTS.md#discovering-cloning-and-monitoring-a-switch)
@@ -60,7 +60,7 @@ This was a trade, and it has a real cost.
 | Hand-writing a new, math-heavy protocol | **Better.** Ordinary code | Often needs the host in the loop |
 | Reaction time | Depends on the instruction path | Fixed: 2 clocks from SRAM, same clock from the CAM |
 | Loading a learned state machine | Must be compiled into code | **Direct.** One learned transition is one SRAM word |
-| Checking a live device on the exact clock | Needs spare cycles or extra hardware | **Built in.** Compared on the edge the rule takes effect |
+| Catching a wrong reply on the exact compare clock | Needs spare cycles or extra hardware | **Built in.** Compared on the edge the rule takes effect |
 | Recovering readable hardware | Must be inferred from a program | **Direct.** The table is already a state machine |
 
 The first three rows are decisive for some protocols. A 16-bit CRC has 65,536 possible values and a lane has 512 words, so no clever encoding will fit it. If the job is to hand-write one standalone, math-heavy protocol, a small timed CPU is the better chip.
@@ -83,7 +83,7 @@ V2 is built for the other job: finding out what an unknown device does, standing
 ### Blind protocol gauntlet
 
 <!-- GAUNTLET_RESULTS_SLOT -->
-**12 of 12 passed. 0 partial, 0 failed.** Twelve protocols were drawn at random from 23 eligible `sigrok` decoders. The pool and rules were public before the random number existed: they were pushed about nine minutes before drand Quicknet round 35159832. No draw was dropped or repeated.
+**12 of 12 passed, drawn from 23 eligible `libsigrokdecode` decoders, with zero RTL edits.** 0 partial, 0 failed. The draw was random. The pool and rules were public before the random number existed: they were pushed about nine minutes before drand Quicknet round 35159832. No draw was dropped or repeated.
 
 | Protocol | Result | What was covered | SRAM words of 2,048 | Lanes | Fields checked by sigrok | Routed netlist matches RTL |
 |---|---|---|---:|---:|---|---|
@@ -103,8 +103,9 @@ V2 is built for the other job: finding out what an unknown device does, standing
 Read the score with these limits:
 
 - It is simulation of the frozen RTL, not a chip on a bench.
-- Several entries cover part of a standard, as the table says. The host supplies the payload, and the chip makes the framing and timing.
-- The programs were written and debugged after the draw. The result shows V2 can be programmed for these protocols, not that a first attempt works.
+- "Pass" means the listed coverage decoded correctly. Several entries cover only part of their standard, as the table says. The host supplies the payload, and the chip makes the framing and timing.
+- All programs were written and debugged after the draw. The result shows V2 can be programmed for these protocols, not that a first attempt works.
+- Three were adjusted after the draw to match how `sigrok` frames the signal. `ook` gained a stop bit. `ir_rc6` got a longer gap between frames. `em4305` kept its 125 kHz wire timing, but the decoder's timing options were changed because its default limit cuts long runs of ones.
 - 88 of the 111 installed decoders were ruled out before the draw, with a reason for each. Two were excluded because their CRCs are wider than V2 supports.
 
 [Full report and how to check the draw](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/GAUNTLET_REPORT.md) · [Raw results](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/results.json) · [Exclusions](https://github.com/Elgoghel/tt-protocol-emulator/blob/27900fae67c5cdcb4d1648b83799c34192ca81b1/experiments/blind_gauntlet/pool_manifest.json)
@@ -188,11 +189,12 @@ The first block took about 2 minutes on a four-core machine and the second about
 - **Protocol programs count words, not states.** A state that waits, or looks at more than one bit, costs extra words, and long or variable-length payloads use them quickly.
 - **The host is part of the system.** It frames messages, runs the learning algorithm, and must empty and fill eight-byte FIFOs in time.
 - **The recorder costs a lane.** It uses one of the four SRAM banks.
+- **The shadow input has no internal synchronizer.** The comparator reads `UIO5` [straight from the pad](docs/ARCHITECTURE_V2.md#shadow-comparison), so that a mismatch can halt on the same clock. A device that is not synchronous to the chip's clock needs a two-flip-flop synchronizer on the board or wrapper. That adds about two clocks, so the reply must settle that much earlier. Ordinary lane inputs are already synchronized on chip.
 
 **Evidence**
 
 - **Learning is testing, not proof, on a truly unknown device.** The switch could be checked exhaustively because we had its reference model. The device was simulated, digital and deterministic.
-- **The learning comparator looks once per symbol.** While the chip drives its own test sequences, it compares on the clock the rule fires. A one-clock flip elsewhere in the symbol is missed. Ordinary shadow mode also checks the held level on every clock.
+- **The learning comparator looks once per symbol.** While the chip drives its own test sequences, a wrong reply is caught on the exact compare clock, which is the clock the rule fires. A one-clock flip elsewhere in the symbol is missed. Ordinary shadow mode also checks the held level on every clock.
 - **10 MHz SPI is a digital result.** The stimulus changes on the 60 MHz clock grid. It gives no analog pad margin.
 - **Gate simulation has no delays.** Timing rests on static analysis at three corners with nominal extraction.
 - **Magic still reports seven Metal2 markers, and they are false positives.** All seven sit on our own routing, 0.22 to 0.54 µm outside the two left-hand SRAMs. Magic was given only the outline view of the SRAM, so it treats the macro as solid metal. In the real layout the nearest metal is at least 0.275 µm away where the rule needs 0.24 µm, and no Metal2 shape is wide enough to trigger the 0.6 µm rule. KLayout and Precheck run the same two rules on the real layout and find 0 errors. [Marker by marker](docs/v2-evidence/SIGNOFF.md#magic-markers)

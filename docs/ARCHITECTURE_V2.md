@@ -37,7 +37,7 @@ The host is an external microcontroller. It loads tables, services FIFOs, runs t
 | n+1 | SRAM samples its registered address | |
 | n+2 | Action takes effect | |
 
-Pad inputs pass through two flip-flops first. Two dependent cold rules are at least three clocks apart, which is 50 ns at 60 MHz. A lane has four CAM entries. The [SPI target](../compiler/protocols/stride.py) fits entirely in them, and that is how it keeps up with three clocks per SPI half period.
+Lane inputs pass through two flip-flops first. Two dependent cold rules are at least three clocks apart, which is 50 ns at 60 MHz. A lane has four CAM entries. The [SPI target](../compiler/protocols/stride.py) fits entirely in them, and that is how it keeps up with three clocks per SPI half period.
 
 The latency of a rule is a property of the engine, not of the program. A pin edge that arrives during a lookup waits for it to finish. Two edges can wait. A third raises the lane's sticky error flag, so an overrun is reported and not silently lost.
 
@@ -84,6 +84,8 @@ The comparator also works on tables in the variable-stride format. There, five b
 
 In shadow mode a lane runs its table but cannot drive its pad. A [proved property](v2-evidence/PROOFS.md) says the output enable stays off. The comparator checks the predicted level against the real pad on the clock the rule takes effect, and by default on every later clock while that level is held. During equivalence queries it checks only when a rule retires.
 
+**The observed level is not synchronized on chip.** It goes from the pad to the comparator with no flip-flop in between ([pad list](../src/rtl/tt_um_transducer_top.v#L9), [monitor select](../src/rtl/tt_um_transducer_top.v#L487), [comparator](../src/tt_lane.v#L589)). With split observation, the mode used for shadowing, that pad is `UIO5`. This is what allows a halt on the compare clock, and it means the reply must meet setup and hold there. An asynchronous device needs an external two-flip-flop synchronizer, and its reply must then settle about two clocks earlier.
+
 The first disagreement does three things:
 
 1. Latches a 32-bit witness holding the clock count, state, event, expected bit and sampled bit. Later mismatches cannot overwrite it. The state field is five bits, the top of the table address. That names the exact state in the 32-state format and a 16-word group in the compact one.
@@ -98,7 +100,7 @@ One SRAM bank can be given to the recorder instead of a lane. It stores all pads
 
 1. The host drives queries through the pins and builds a Mealy machine with the L* algorithm.
 2. It loads that guess into lane SRAM and shadows the device with random and structured sequences.
-3. A mismatch halts on the failing clock. The witness gives the counterexample, and learning resumes.
+3. A mismatch halts on the exact compare clock. The witness gives the counterexample, and learning resumes.
 4. When a full round passes, the host loads the table as a working replacement and [writes the same machine as Verilog](../decompiler/recover.py).
 
 For the [threshold switch](../sim/threshold_switch.py) this took 343 queries and four rounds, and produced 14 states and 28 rules. [The Verilog](judge/recovered_switch.v) was then checked exhaustively against the reference at every reachable symbol boundary.
