@@ -1,0 +1,1 @@
+{"name": "v2-bench-sim", "private": true, "type": "module", "dependencies": {"rp2040js": "1.4.4"}}

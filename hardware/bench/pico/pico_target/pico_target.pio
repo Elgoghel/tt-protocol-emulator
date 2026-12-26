@@ -1,0 +1,44 @@
+; MISO driver and fault injector.
+; One word per reply, LSB first:
+;   [0] level  [1] fault  [9:2] bench clocks to wait  [10] !level  [11] level
+; Normal replies come out as soon as the CPU pushes them, during SCLK high.
+; A faulted reply is also correct while SCLK is high, so the bus master samples
+; the right bit. After SCLK falls the pin flips for exactly one period of V2's
+; clock, counted in PIO cycles: clk_sys is 135 MHz, so 27 MHz is 5 cycles. A
+; pulse one period wide holds exactly one rising edge wherever it lands. The
+; start is locked to a falling bench clock so it stays clear of the edges.
+; `phase` patches the delay before the flip, `clock` the delay after it.
+.program reply
+.wrap_target
+fresh:
+    pull block
+    out pins, 1
+    out y, 1
+    jmp !y fresh
+    wait 0 gpio 2           ; PIN_SCLK
+    out y, 8
+count:
+    wait 1 gpio 10          ; PIN_BENCH_CLK
+    wait 0 gpio 10
+    jmp y-- count
+public phase:
+    nop
+public flip:
+    out pins, 1 [4]
+    out pins, 1
+.wrap
+
+; SPI mode 0 slave, byte wide. RX samples on rising SCLK, TX moves on falling.
+.program spi_rx
+.wrap_target
+    wait 0 gpio 2
+    wait 1 gpio 2
+    in pins, 1
+.wrap
+
+.program spi_tx
+.wrap_target
+    out pins, 1             ; first bit goes out before the first rise
+    wait 1 gpio 2
+    wait 0 gpio 2
+.wrap
