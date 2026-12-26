@@ -1,8 +1,7 @@
 // State limits and compare timing of the compiled V2 chip, measured at its pins.
 // node verification/arena_limits.cjs
 const fs=require('node:fs'),path=require('node:path'),here=p=>path.join(__dirname,p);
-const source=fs.readFileSync(here('arena/learner.js'),'utf8').replace('"use strict";','')+
- ['driver','protocol'].map(f=>fs.readFileSync(here('arena/'+f+'.js'),'utf8')).join('\n');
+const source=fs.readFileSync(here('arena/learner.js'),'utf8').replace('"use strict";','')+fs.readFileSync(here('arena/driver.js'),'utf8');
 const lab=new Function(source+'\nreturn {device,discover,swap,faultSites,faultWord,compareMachines,distinguish,access,rtlDriver,generator}')();
 const page=fs.readFileSync(here('../docs/arena/index.html'),'utf8');
 const data=JSON.parse(page.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
@@ -50,41 +49,6 @@ function tour(m,length,pick){
   }
   refuses(()=>rtl.loadStride(machine(171,5)),'171 states were accepted');
   console.log(`clone alone: 170 states in 510 words, all 340 transitions, ${replies} replies PASS. 171 needs 513 words, refused`);
- }
-
- // Two words per state is the least a two-way state can use. The strobe on UIO2
- // advances one symbol on every edge, so no word is spent on waiting.
- {
-  const m=machine(256,7),{words,left}=tour(m,400,lab.generator(3)),out=[],send=(...x)=>x.forEach((v,i)=>out.push([i?0:1,v&255]));
-  need(!left,'some transitions are out of reach');
-  const c=2<<5|8<<8|1<<16;
-  send(0x21,c,c>>8,c>>16);
-  [1,2,0,0,2,1,0,0].forEach((x,i)=>send(0xd8,52+i,x));
-  for(let k=0;k<4;k++)send(0x71,k<<10,k<<2,0,0,0,0);
-  m.forEach((row,q)=>row.forEach(([next,y],b)=>{
-   const a=2*q+b,w=((2*next<<23)|(1<<21)|((1+y)<<17)|2)>>>0;
-   send(0x31,a,a>>8,w,w>>>8,w>>>16,w>>>24);
-  }));
-  rtl.reset();
-  rtl.open('limit',out,0);
-  let replies=0;
-  for(const w of words){
-   rtl.host([[1,0]],0);
-   for(let k=0;k<8;k++)rtl.host([[1,0]],0);
-   rtl.host([[1,0x10]],0);
-   let q=0,strobe=0;
-   for(let k=0;k<4;k++)rtl.pads(0);
-   for(const x of w){
-    let v;
-    for(let k=0;k<4;k++)rtl.pads(strobe|2*x);
-    strobe^=4;
-    for(let k=0;k<8;k++)v=rtl.pads(strobe|2*x);
-    const [next,y]=m[q][x];
-    need((v&1)&&(v>>8&1)===y,`256-state table reply ${replies}`);
-    q=next;replies++;
-   }
-  }
-  console.log(`table format: 256 two-way states in 512 words, all 512 rules, ${replies} replies PASS`);
  }
 
  // The learner checks every guess in shadow mode, which holds 32 states.

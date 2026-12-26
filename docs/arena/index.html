@@ -233,6 +233,7 @@ details pre,.digest{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;
 <section aria-label="Raw pins and memory"><h2>Pins at the cursor</h2><pre class="raw" id="pins"></pre><h2>Flight recorder</h2><pre class="raw" id="tapeRaw"></pre><div class="between"><h2 style="margin:0">SRAM words</h2><label class="small">Lane <select id="bank"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label></div><div id="words"></div></section>
 </div></details>
 <p class="note">The chip is the V2 source at 60198ea, compiled to WebAssembly and stepped one clock at a time. The devices and bus partners are small models in this page, wired to the chip's pins. In shadow mode the chip compares once per symbol, on the clock the clone's rule fires, so TARGET can move up to two clocks before CLONE without a mismatch. No fabricated silicon was measured.</p>
+<p class="note">Each lane has 512 words of SRAM (8 KiB across the four lanes). Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.</p>
 </main>
 <main id="evidence" role="tabpanel" aria-labelledby="proofTab" hidden>
 <section class="hero"><h1>V2 silicon and evidence</h1><p id="origin"></p></section>
@@ -2686,7 +2687,7 @@ function note(html,kind=""){
 /* SRAM budget. `memory` is {lanes:[{role,words:Map,states}],main,text}. */
 const snapshot=roles=>rtl.banks.map((bank,i)=>({role:roles[i]??"free",words:new Map(bank),states:0}));
 function paintBudget(){
- const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane has 512 words, 8 KiB in total. Shadow mode holds 32 states. A clone running alone has room for 170."};
+ const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane has 512 words of SRAM (8 KiB across the four lanes)."};
  const lane=m.lanes[m.main],used=lane.words.size,share=used/5.12;
  $("budget").innerHTML='<div class="big"><b>'+lane.states+"</b><span>"+(lane.states===1?"state":"states")+"</span><b>"+used+"</b><span>/ 512 words</span></div>"+
   '<div class="bar" role="meter" aria-label="Lane '+m.main+' SRAM words used" aria-valuemin="0" aria-valuemax="512" aria-valuenow="'+used+'"><i style="width:'+share+"%"+(used?"":";min-width:0")+'"></i></div><p>'+(used?share.toFixed(1)+"% of lane "+m.main+". ":"")+m.text+'</p><div class="banks">'+

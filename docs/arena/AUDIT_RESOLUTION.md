@@ -62,7 +62,7 @@ Needs Icarus, Yosys, GTKWave, Node and Playwright. On Linux, set `CHROMIUM` to a
 
 ## Limits to know
 
-- **State limits.** Each lane has 512 words of SRAM, 8 KiB in total. Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.
+- **State limits.** Each lane has 512 words of SRAM (8 KiB across the four lanes). Shadow mode holds 32 states, because the mismatch witness has 5 state bits. A clone running alone has room for 170 states at 3 words each. Learning stops at 32, because each guess is checked in shadow mode.
 - **Shadow mode compares once per symbol.** The compare lands on the clock the clone's rule fires, clock 3 of 16. A one-clock flip there is caught. The same flip on any other clock of the symbol is not. The demo flips the reply for the rest of the symbol.
 - **Protocol partners are models.** The I2C, SPI and UART hosts are JavaScript wired to the chip's pins. Nothing here was measured on silicon.
 - **`verify_submission.py --quick` fails** on broken links in `README.md` and other docs. It fails the same way on untouched `60198ea`. `verification/record_demo.py` runs it first, so it stops there too.

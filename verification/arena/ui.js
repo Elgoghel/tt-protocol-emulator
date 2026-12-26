@@ -418,7 +418,7 @@ function note(html,kind=""){
 /* SRAM budget. `memory` is {lanes:[{role,words:Map,states}],main,text}. */
 const snapshot=roles=>rtl.banks.map((bank,i)=>({role:roles[i]??"free",words:new Map(bank),states:0}));
 function paintBudget(){
- const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane has 512 words, 8 KiB in total. Shadow mode holds 32 states. A clone running alone has room for 170."};
+ const m=memory??{lanes:[0,1,2,3].map(()=>({role:"empty",words:new Map(),states:0})),main:1,text:"Each lane has 512 words of SRAM (8 KiB across the four lanes)."};
  const lane=m.lanes[m.main],used=lane.words.size,share=used/5.12;
  $("budget").innerHTML='<div class="big"><b>'+lane.states+"</b><span>"+(lane.states===1?"state":"states")+"</span><b>"+used+"</b><span>/ 512 words</span></div>"+
   '<div class="bar" role="meter" aria-label="Lane '+m.main+' SRAM words used" aria-valuemin="0" aria-valuemax="512" aria-valuenow="'+used+'"><i style="width:'+share+"%"+(used?"":";min-width:0")+'"></i></div><p>'+(used?share.toFixed(1)+"% of lane "+m.main+". ":"")+m.text+'</p><div class="banks">'+
